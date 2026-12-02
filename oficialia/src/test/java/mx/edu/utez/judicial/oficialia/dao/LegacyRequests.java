@@ -26,10 +26,21 @@ final class LegacyRequests {
             insertParty(connection, request.getFolio(), request.getPlaintiff());
             insertParty(connection, request.getFolio(), request.getDefendant());
             for (Annex annex : request.getAnnexes()) {
-                JdbcDemandRequestDao.insertAnnex(connection, request.getFolio(), annex);
+                insertAnnex(connection, request.getFolio(), annex);
             }
         } catch (Exception e) {
             throw new IllegalStateException("Could not save " + request.getFolio(), e);
+        }
+    }
+
+    /** The columns annexes had in V002, before stored_path (V011). */
+    private static void insertAnnex(Connection connection, String folio, Annex annex) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+            "INSERT INTO annexes (folio, file_name, size_kb) VALUES (?, ?, ?)")) {
+            statement.setString(1, folio);
+            statement.setString(2, annex.getFileName());
+            statement.setInt(3, annex.getSizeKb());
+            statement.executeUpdate();
         }
     }
 

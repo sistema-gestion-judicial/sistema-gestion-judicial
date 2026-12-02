@@ -519,7 +519,8 @@ public class JdbcDemandRequestDao implements DemandRequestDao {
                 while (rows.next()) {
                     ResultRow owner = rowsByFolio.get(rows.getString("folio"));
                     if (owner != null) {
-                        owner.annexes.add(new Annex(rows.getString("file_name"), rows.getInt("size_kb")));
+                        owner.annexes.add(new Annex(rows.getString("file_name"), rows.getInt("size_kb"),
+                            rows.getString("stored_path")));
                     }
                 }
             }
@@ -575,10 +576,11 @@ public class JdbcDemandRequestDao implements DemandRequestDao {
 
     static void insertAnnex(Connection connection, String folio, Annex annex) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-            "INSERT INTO annexes (folio, file_name, size_kb) VALUES (?, ?, ?)")) {
+            "INSERT INTO annexes (folio, file_name, size_kb, stored_path) VALUES (?, ?, ?, ?)")) {
             statement.setString(1, folio);
             statement.setString(2, annex.getFileName());
             statement.setInt(3, annex.getSizeKb());
+            statement.setString(4, annex.getStoredPath());
             statement.executeUpdate();
         }
     }
