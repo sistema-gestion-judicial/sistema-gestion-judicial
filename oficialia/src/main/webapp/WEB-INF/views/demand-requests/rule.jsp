@@ -81,6 +81,17 @@
         </div>
       </div>
 
+      <div class="mt-4">
+        <label for="observations" class="form-label">Observaciones</label>
+        <textarea id="observations" name="observations" rows="3" maxlength="${maxObservationsLength}"
+                  class="form-control ${not empty errors.observations ? 'is-invalid' : ''}"
+                  aria-describedby="observationsHelp"><c:out value="${form.observations}" /></textarea>
+        <c:if test="${not empty errors.observations}">
+          <div class="invalid-feedback"><c:out value="${errors.observations}" /></div>
+        </c:if>
+        <div id="observationsHelp" class="form-text">Opcional. Quedan en la bitácora de la calificación.</div>
+      </div>
+
       <div class="alert alert-mor-info mt-4 mb-0" role="note">
         La calificación no se puede revertir. Antes de guardarla, el sistema le pedirá confirmar.
       </div>
