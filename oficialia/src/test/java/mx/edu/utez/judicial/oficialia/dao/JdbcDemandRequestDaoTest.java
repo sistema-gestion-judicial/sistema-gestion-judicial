@@ -229,7 +229,7 @@ class JdbcDemandRequestDaoTest {
         DemandRequest draft = new DemandRequest("", LocalDate.parse("2026-11-27"), "Juzgado de Cuautla", "12",
             "Civil", new Party(PartyRole.PLAINTIFF, "Juan López", "Persona física", "LOJU900512KL3", "7351124598",
                 null, "Av. Reforma 10, Cuautla"), Party.unidentified(PartyRole.DEFENDANT), null, "Laura Méndez",
-            List.of(new Annex("Escrito inicial.pdf", 1465)), null);
+            List.of(new Annex("Escrito inicial.pdf", 1465, "2026/escrito.pdf"), new Annex("INE.pdf", 380)), null);
         draft.setFilingType(FilingType.MAIL);
 
         String first = dao.register(draft, clerk, LocalDateTime.parse("2026-11-27T09:30"));
@@ -241,7 +241,10 @@ class JdbcDemandRequestDaoTest {
         assertTrue(saved.isPending());
         assertEquals(FilingType.MAIL, saved.getFilingType());
         assertEquals("Av. Reforma 10, Cuautla", saved.getPlaintiff().getAddress());
-        assertEquals(1, saved.getAnnexes().size());
+        assertEquals(2, saved.getAnnexes().size());
+        // Where the PDF was kept comes back, and an annex without its file stays without one
+        assertEquals("2026/escrito.pdf", saved.getAnnexes().get(0).getStoredPath());
+        assertNull(saved.getAnnexes().get(1).getStoredPath());
         assertTrue(auditEntries().contains("USER|lmendez@utez.edu.mx|REQUEST_REGISTERED|S-000128/2026"));
         assertEquals("S-000001/2027", dao.register(draft, clerk, LocalDateTime.parse("2027-01-02T09:00")));
     }

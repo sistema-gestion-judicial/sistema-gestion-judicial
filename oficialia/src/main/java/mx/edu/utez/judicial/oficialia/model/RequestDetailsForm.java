@@ -1,5 +1,7 @@
 package mx.edu.utez.judicial.oficialia.model;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,8 +33,21 @@ public class RequestDetailsForm {
     private String filingType = "";
     private final List<AnnexUpload> annexes = new ArrayList<>();
 
-    /** A file chosen as annex: only its name and size are kept, as the annexes table stores them. */
-    public record AnnexUpload(String fileName, long sizeBytes, String contentType) {
+    /** Opens the bytes of a chosen file; it can be called more than once. */
+    @FunctionalInterface
+    public interface AnnexContent {
+        InputStream open() throws IOException;
+    }
+
+    /**
+     * A file chosen as annex. Its content is read only once the request can be saved, to keep the PDF
+     * (DFR 3.3); it is null when there is nothing to keep, as in the tests of the form.
+     */
+    public record AnnexUpload(String fileName, long sizeBytes, String contentType, AnnexContent content) {
+
+        public AnnexUpload(String fileName, long sizeBytes, String contentType) {
+            this(fileName, sizeBytes, contentType, null);
+        }
     }
 
     /**
@@ -75,11 +90,14 @@ public class RequestDetailsForm {
         return errors;
     }
 
-    /** The annexes as stored: file name and size in KB, at least 1. */
+    /** The annexes as stored, without their files: file name and size in KB, at least 1. */
     public List<Annex> toAnnexes() {
-        return annexes.stream()
-            .map(annex -> new Annex(annex.fileName(), (int) Math.max(1, Math.ceil(annex.sizeBytes() / 1024.0))))
-            .toList();
+        return annexes.stream().map(annex -> new Annex(annex.fileName(), sizeKb(annex.sizeBytes()))).toList();
+    }
+
+    /** The size the annexes table keeps: kilobytes, rounded up and at least 1. */
+    public static int sizeKb(long sizeBytes) {
+        return (int) Math.max(1, Math.ceil(sizeBytes / 1024.0));
     }
 
     private static boolean isPdf(AnnexUpload annex) {

@@ -117,15 +117,28 @@
       </div>
       <div class="section-card-body">
         <ul class="doc-list">
-          <c:forEach var="annex" items="${demandRequest.annexes}">
+          <c:forEach var="annex" items="${demandRequest.annexes}" varStatus="annexStatus">
             <li class="doc-row">
               <span class="doc-row-icon" aria-hidden="true"></span>
               <div class="doc-row-body">
                 <p class="doc-row-title"><c:out value="${annex.fileName}" /></p>
                 <p class="doc-row-meta"><c:out value="${annex.sizeText}" /></p>
               </div>
-              <span class="btn btn-outline-primary disabled" aria-disabled="true"
-                    title="Se podrá abrir cuando exista el almacenamiento de archivos">Abrir</span>
+              <c:choose>
+                <c:when test="${annex.stored}">
+                  <c:url var="annexUrl" value="/demand-requests/annex">
+                    <c:param name="folio" value="${demandRequest.folio}" />
+                    <c:param name="n" value="${annexStatus.count}" />
+                  </c:url>
+                  <a class="btn btn-outline-primary" href="<c:out value='${annexUrl}' />" target="_blank"
+                     rel="noopener">Abrir</a>
+                </c:when>
+                <c:otherwise>
+                  <%-- Annexes saved before the files were kept only have their name and size --%>
+                  <span class="btn btn-outline-primary disabled" aria-disabled="true"
+                        title="Este anexo se registró sin su archivo">Abrir</span>
+                </c:otherwise>
+              </c:choose>
             </li>
           </c:forEach>
         </ul>

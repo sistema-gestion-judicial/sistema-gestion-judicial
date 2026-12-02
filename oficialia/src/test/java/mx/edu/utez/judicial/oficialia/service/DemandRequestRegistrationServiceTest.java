@@ -7,12 +7,18 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Stream;
 import mx.edu.utez.judicial.oficialia.dao.InMemoryCatalogDao;
 import mx.edu.utez.judicial.oficialia.dao.InMemoryDemandRequestDao;
 import mx.edu.utez.judicial.oficialia.exception.AccessDeniedException;
 import mx.edu.utez.judicial.oficialia.model.ActiveDemand;
+import mx.edu.utez.judicial.oficialia.model.Annex;
 import mx.edu.utez.judicial.oficialia.model.DemandRequest;
 import mx.edu.utez.judicial.oficialia.model.DuplicityCheckForm;
 import mx.edu.utez.judicial.oficialia.model.FilingType;
@@ -21,6 +27,7 @@ import mx.edu.utez.judicial.oficialia.model.RequestStatus;
 import mx.edu.utez.judicial.oficialia.model.User;
 import mx.edu.utez.judicial.oficialia.model.UserRole;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class DemandRequestRegistrationServiceTest {
 
@@ -121,5 +128,65 @@ class DemandRequestRegistrationServiceTest {
 
         assertThrows(AccessDeniedException.class,
             () -> service.register(unknownCourt, parties("LOJU900512KL3"), details(), false));
+    }
+
+    private DemandRequestRegistrationService keepingFilesIn(InMemoryDemandRequestDao dao, Path folder) {
+        return new DemandRequestRegistrationService(dao, new InMemoryCatalogDao(), new DuplicityService(List.of()),
+            () -> LocalDateTime.parse("2026-11-27T09:30"), new AnnexStorage(folder));
+    }
+
+    private static RequestDetailsForm detailsWithFile(String fileName, String content) {
+        RequestDetailsForm details = details();
+        details.getAnnexes().clear();
+        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+        details.addAnnex(new RequestDetailsForm.AnnexUpload(fileName, bytes.length, "application/pdf",
+            () -> new ByteArrayInputStream(bytes)));
+        return details;
+    }
+
+    private static long filesIn(Path folder) throws Exception {
+        try (Stream<Path> files = Files.walk(folder)) {
+            return files.filter(Files::isRegularFile).count();
+        }
+    }
+
+    @Test
+    void keepsThePdfOfEachAnnexSoItCanBeOpened(@TempDir Path folder) throws Exception {
+        DemandRequestRegistrationService keeping = keepingFilesIn(requests, folder);
+
+        String folio = keeping.register(clerk, parties("LOJU900512KL3"),
+            detailsWithFile("Escrito inicial.pdf", "%PDF-1.7 escrito"), false).folio();
+
+        Annex annex = requests.findByFolio(folio).orElseThrow().getAnnexes().get(0);
+        assertTrue(annex.isStored());
+        assertEquals("%PDF-1.7 escrito", Files.readString(new AnnexStorage(folder).find(annex.getStoredPath())
+            .orElseThrow()));
+    }
+
+    @Test
+    void refusesAFileThatIsNotReallyAPdfAndKeepsNothing(@TempDir Path folder) throws Exception {
+        DemandRequestRegistrationService keeping = keepingFilesIn(requests, folder);
+
+        DemandRequestRegistrationService.Registration registration = keeping.register(clerk,
+            parties("LOJU900512KL3"), detailsWithFile("demanda.pdf", "PK zip renombrado"), false);
+
+        assertFalse(registration.isSaved());
+        assertEquals(DemandRequestRegistrationService.NOT_A_PDF, registration.errors().get("annexes"));
+        assertEquals(0, filesIn(folder));
+    }
+
+    @Test
+    void removesTheKeptFilesWhenTheRequestCannotBeSaved(@TempDir Path folder) throws Exception {
+        InMemoryDemandRequestDao failing = new InMemoryDemandRequestDao(List.of()) {
+            @Override
+            public synchronized String register(DemandRequest draft, User clerk, LocalDateTime registeredAt) {
+                throw new IllegalStateException("database down");
+            }
+        };
+        DemandRequestRegistrationService keeping = keepingFilesIn(failing, folder);
+
+        assertThrows(IllegalStateException.class, () -> keeping.register(clerk, parties("LOJU900512KL3"),
+            detailsWithFile("Escrito inicial.pdf", "%PDF-1.7 escrito"), false));
+        assertEquals(0, filesIn(folder));
     }
 }
