@@ -1,3 +1,42 @@
   </main>
 </div>
+<div class="toast-container position-fixed top-0 end-0 p-4">
+  <c:if test="${not empty sessionScope.flashSuccess}">
+    <div class="toast toast-mor is-success" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="5000">
+      <div class="toast-mor-body">
+        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+        <span><c:out value="${sessionScope.flashSuccess}" /></span>
+        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+      </div>
+    </div>
+    <c:remove var="flashSuccess" scope="session" />
+  </c:if>
+  <c:if test="${not empty sessionScope.flashError}">
+    <div class="toast toast-mor is-error" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="8000">
+      <div class="toast-mor-body">
+        <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+        <span><c:out value="${sessionScope.flashError}" /></span>
+        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+      </div>
+    </div>
+    <c:remove var="flashError" scope="session" />
+  </c:if>
+</div>
+<div class="modal fade modal-mor" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="confirmTitle"></h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0" id="confirmText"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="confirmCancel"></button>
+        <button type="button" class="btn btn-primary" id="confirmAccept"></button>
+      </div>
+    </div>
+  </div>
+</div>
 <%@ include file="/WEB-INF/views/layout/scripts.jspf" %>
