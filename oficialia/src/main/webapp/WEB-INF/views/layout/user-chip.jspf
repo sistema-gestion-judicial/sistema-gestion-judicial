@@ -1,4 +1,5 @@
-<%-- Name of the signed-in user, with the court for clerks and the role for administrators.
+<%-- Name of the signed-in user, with their court (RF 1.1); the judicial body administrator has none, so
+     their role is shown instead.
      Shown at the top right of every page, by the greeting; it opens the user menu. --%>
 <div class="dropdown">
   <button type="button" class="user-chip user-chip-button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -6,7 +7,7 @@
     <span>
       <span class="user-chip-name d-block"><c:out value="${sessionScope.currentUser.fullName}" /></span>
       <span class="user-chip-role d-block">
-        <c:out value="${sessionScope.currentUser.clerk ? sessionScope.currentUser.courtName : sessionScope.currentUser.roleLabel}" />
+        <c:out value="${empty sessionScope.currentUser.courtName ? sessionScope.currentUser.roleLabel : sessionScope.currentUser.courtName}" />
       </span>
     </span>
     <span class="user-chip-chevron" aria-hidden="true"></span>
