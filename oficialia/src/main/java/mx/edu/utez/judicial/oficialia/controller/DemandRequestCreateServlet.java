@@ -158,7 +158,7 @@ public class DemandRequestCreateServlet extends HttpServlet {
                 if ("annexes".equals(part.getName()) && part.getSize() > 0 && part.getSubmittedFileName() != null) {
                     details.addAnnex(new RequestDetailsForm.AnnexUpload(
                         Paths.get(part.getSubmittedFileName()).getFileName().toString(), part.getSize(),
-                        part.getContentType()));
+                        part.getContentType(), part::getInputStream));
                 }
             }
         } catch (IllegalStateException e) {

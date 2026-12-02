@@ -1,7 +1,14 @@
 package mx.edu.utez.judicial.oficialia.service;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -9,6 +16,7 @@ import mx.edu.utez.judicial.oficialia.dao.CatalogDao;
 import mx.edu.utez.judicial.oficialia.dao.DemandRequestDao;
 import mx.edu.utez.judicial.oficialia.dao.OficialiaDaos;
 import mx.edu.utez.judicial.oficialia.exception.AccessDeniedException;
+import mx.edu.utez.judicial.oficialia.model.Annex;
 import mx.edu.utez.judicial.oficialia.model.Court;
 import mx.edu.utez.judicial.oficialia.model.DemandRequest;
 import mx.edu.utez.judicial.oficialia.model.DuplicityCheckForm;
@@ -26,12 +34,15 @@ import mx.edu.utez.judicial.oficialia.model.User;
 public class DemandRequestRegistrationService {
 
     static final String CONTINUED = "Continuó con el registro";
+    static final String NOT_A_PDF = "Los anexos deben ser archivos PDF.";
+    private static final byte[] PDF_SIGNATURE = "%PDF".getBytes(StandardCharsets.US_ASCII);
 
     private final DemandRequestDao demandRequestDao;
     private final CatalogDao catalogDao;
     private final DuplicityService duplicityService;
     private final SubjectMatterService subjectMatterService;
     private final Supplier<LocalDateTime> clock;
+    private final AnnexStorage annexStorage;
 
     public DemandRequestRegistrationService() {
         this(OficialiaDaos.demandRequests(), OficialiaDaos.catalogs(), new DuplicityService(), LocalDateTime::now);
@@ -39,11 +50,18 @@ public class DemandRequestRegistrationService {
 
     public DemandRequestRegistrationService(DemandRequestDao demandRequestDao, CatalogDao catalogDao,
                                             DuplicityService duplicityService, Supplier<LocalDateTime> clock) {
+        this(demandRequestDao, catalogDao, duplicityService, clock, AnnexStorage.getDefault());
+    }
+
+    public DemandRequestRegistrationService(DemandRequestDao demandRequestDao, CatalogDao catalogDao,
+                                            DuplicityService duplicityService, Supplier<LocalDateTime> clock,
+                                            AnnexStorage annexStorage) {
         this.demandRequestDao = demandRequestDao;
         this.catalogDao = catalogDao;
         this.duplicityService = duplicityService;
         this.subjectMatterService = new SubjectMatterService(catalogDao);
         this.clock = clock;
+        this.annexStorage = annexStorage;
     }
 
     /**
@@ -71,6 +89,11 @@ public class DemandRequestRegistrationService {
         if (!errors.isEmpty()) {
             return Registration.rejected(errors);
         }
+        // The name and the type the browser sent can lie, so the content itself has to be a PDF
+        if (!details.getAnnexes().stream().allMatch(DemandRequestRegistrationService::looksLikePdf)) {
+            return Registration.rejected(Map.of("annexes", NOT_A_PDF));
+        }
+        List<Annex> annexes = keep(details.getAnnexes());
         LocalDateTime now = clock.get();
         DuplicityWarning warning = match
             .map(found -> new DuplicityWarning(found.getCourtName(), found.getMatter(), CONTINUED))
@@ -81,9 +104,48 @@ public class DemandRequestRegistrationService {
                 parties.getPlaintiffName(), parties.getPlaintiffId())),
             details.defendant(party(PartyRole.DEFENDANT, parties.isDefendantUnknown(), parties.getDefendantType(),
                 parties.getDefendantName(), parties.getDefendantId())),
-            details.getLegalRepresentativeOrNull(), clerk.getFullName(), details.toAnnexes(), warning);
+            details.getLegalRepresentativeOrNull(), clerk.getFullName(), annexes, warning);
         draft.setFilingType(details.getFilingTypeValue());
-        return Registration.saved(demandRequestDao.register(draft, clerk, now));
+        try {
+            return Registration.saved(demandRequestDao.register(draft, clerk, now));
+        } catch (RuntimeException e) {
+            // Nothing was registered, so no annex points to the files kept for it
+            annexes.forEach(annex -> annexStorage.delete(annex.getStoredPath()));
+            throw e;
+        }
+    }
+
+    /** Keeps the PDF of each annex that brings its content (DFR 3.3). */
+    private List<Annex> keep(List<RequestDetailsForm.AnnexUpload> uploads) {
+        List<Annex> annexes = new ArrayList<>();
+        try {
+            for (RequestDetailsForm.AnnexUpload upload : uploads) {
+                String storedPath = null;
+                if (upload.content() != null) {
+                    try (InputStream content = upload.content().open()) {
+                        storedPath = annexStorage.save(content);
+                    }
+                }
+                annexes.add(new Annex(upload.fileName(), RequestDetailsForm.sizeKb(upload.sizeBytes()), storedPath));
+            }
+        } catch (IOException | RuntimeException e) {
+            annexes.forEach(annex -> annexStorage.delete(annex.getStoredPath()));
+            throw e instanceof IOException io ? new UncheckedIOException("Could not read an annex", io)
+                : (RuntimeException) e;
+        }
+        return annexes;
+    }
+
+    /** Whether the file starts as every PDF does; an annex without content cannot be checked. */
+    private static boolean looksLikePdf(RequestDetailsForm.AnnexUpload upload) {
+        if (upload.content() == null) {
+            return true;
+        }
+        try (InputStream content = upload.content().open()) {
+            return Arrays.equals(content.readNBytes(PDF_SIGNATURE.length), PDF_SIGNATURE);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read an annex", e);
+        }
     }
 
     /**
