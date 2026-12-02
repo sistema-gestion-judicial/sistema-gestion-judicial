@@ -1,0 +1,32 @@
+package mx.edu.utez.judicial.peritos.model;
+
+public enum AuditAction {
+    EXPERT_REGISTERED("Registró al perito"),
+    EXPERT_UPDATED("Editó los datos del perito"),
+    DOCUMENT_UPLOADED("Subió un documento del perito"),
+    EXPERT_DEACTIVATED("Desactivó al perito"),
+    EXPERT_ACTIVATED("Activó al perito");
+
+    private final String label;
+
+    AuditAction(String label) {
+        this.label = label;
+    }
+
+    public String getCode() {
+        return name();
+    }
+
+    public String getLabel() {
+        return label;
+    }
+
+    public static String labelOf(String code) {
+        for (AuditAction action : values()) {
+            if (action.name().equals(code)) {
+                return action.label;
+            }
+        }
+        return code;
+    }
+}
