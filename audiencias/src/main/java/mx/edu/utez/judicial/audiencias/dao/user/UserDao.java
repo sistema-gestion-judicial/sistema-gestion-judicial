@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface UserDao {
-
     Optional<User> findByEmail(String email);
 
     User update(User usuario);
@@ -19,4 +18,6 @@ public interface UserDao {
     List<User> findActiveLawyers(Role role);
 
     Optional<User> findById(int id);
+    //recuperar contraseña
+    void updatePassword(String email, String newPassword);
 }

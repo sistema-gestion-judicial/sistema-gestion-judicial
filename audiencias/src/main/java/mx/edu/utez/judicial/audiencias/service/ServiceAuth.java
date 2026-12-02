@@ -1,25 +1,30 @@
 package mx.edu.utez.judicial.audiencias.service;
 
-import mx.edu.utez.judicial.audiencias.model.Usuario;
-import mx.edu.utez.judicial.audiencias.repository.RepositoryUsuario;
+import java.util.Optional;
+import mx.edu.utez.judicial.audiencias.dao.user.UserDao;
+import mx.edu.utez.judicial.audiencias.model.user.User;
 
 public class ServiceAuth {
 
-    private final RepositoryUsuario repositoryUsuario;
+    private final UserDao userDao;
 
-    public ServiceAuth(RepositoryUsuario repositoryUsuario) {
-        this.repositoryUsuario = repositoryUsuario;
+    public ServiceAuth(UserDao userDao) {
+        this.userDao = userDao;
     }
 
-
-    public Usuario autenticar(String correo, String contra) {
-        Usuario usuario = new Usuario("1",1,"ADMIN",1L);
-
-        if(correo.equals("Ale")&&contra.equals("1234")){
-            return usuario;
+    public Optional<User> authenticate(String email, String password) {
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            return Optional.empty();
         }
-        else {
-            return null;
+
+        String normalizedEmail = email.trim();
+        String storedPassword = userDao.authenticate(normalizedEmail);
+
+        if (storedPassword == null || !storedPassword.equals(password)) {
+            return Optional.empty();
         }
+
+        return userDao.findByEmail(normalizedEmail)
+            .filter(user -> Boolean.TRUE.equals(user.getStatus()));
     }
 }

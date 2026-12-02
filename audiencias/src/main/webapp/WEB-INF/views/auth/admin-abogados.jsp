@@ -49,7 +49,7 @@
     </div>
 
     <div class="sidebar-footer">
-      <a href="${pageContext.request.contextPath}/views/auth/login.jsp" class="sidebar-logout">
+      <a href="${pageContext.request.contextPath}/logout" class="sidebar-logout">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -61,7 +61,7 @@
   <!-- Columna Derecha: Topbar + Contenido -->
   <div class="content-shell">
 
-    <!-- Topbar Flotante (sin flecha en perfil) -->
+    <!-- Topbar Flotante -->
     <header class="topbar">
       <div class="topbar-left">
         <div class="topbar-brand-compact">
@@ -80,20 +80,13 @@
 
       <div class="topbar-right">
         <div class="profile-wrap">
-          <button class="profile" id="profileButton" aria-expanded="false" aria-haspopup="true" aria-controls="profileMenu" type="button">
+          <div class="profile" style="cursor: default;">
             <span class="avatar" aria-hidden="true">RS</span>
             <span class="profile-text">
               <span class="profile-name">Ricardo Salgado</span>
               <span class="profile-role">Administrador</span>
             </span>
-          </button>
-
-          <span class="profile-menu" id="profileMenu" role="menu">
-            <button type="button" role="menuitem">Mi perfil</button>
-            <a href="${pageContext.request.contextPath}/views/auth/login.jsp" style="text-decoration: none;">
-              <button type="button" role="menuitem" style="width:100%; border:0; background:transparent; text-align:left; cursor:pointer;">Cerrar sesión</button>
-            </a>
-          </span>
+          </div>
         </div>
       </div>
     </header>

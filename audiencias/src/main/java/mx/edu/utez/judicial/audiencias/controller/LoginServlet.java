@@ -1,67 +1,107 @@
 package mx.edu.utez.judicial.audiencias.controller;
 
-
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import mx.edu.utez.judicial.audiencias.model.Usuario;
-import mx.edu.utez.judicial.audiencias.service.ServiceAuth;
-
 import java.io.IOException;
+import java.util.Optional;
+import mx.edu.utez.judicial.audiencias.dao.HearingsDaos;
+import mx.edu.utez.judicial.audiencias.model.user.Role;
+import mx.edu.utez.judicial.audiencias.model.user.User;
+import mx.edu.utez.judicial.audiencias.service.ServiceAuth;
 
 @WebServlet("/login")
 public class LoginServlet extends HttpServlet {
 
-    private final static String VIEW= "WEB-INF/views/auth/login.jsp";
-
+    private static final String VIEW = "/WEB-INF/views/auth/login.jsp";
 
     private final ServiceAuth serviceAuth;
+
+    public LoginServlet() {
+        this(new ServiceAuth(HearingsDaos.userDao()));
+    }
 
     public LoginServlet(ServiceAuth serviceAuth) {
         this.serviceAuth = serviceAuth;
     }
 
-
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        disableCache(resp);
+        HttpSession session = req.getSession(false);
 
-        String correo = req.getParameter("email");
-        String contra= req.getParameter("password");
-
-        if(correo==null||correo.isBlank()||contra==null||contra.isBlank()){
-            showError(req,resp,correo,"Introduzca un correo y contraseña para iniciar sesion");
+        if (session != null && session.getAttribute("user") instanceof User currentUser) {
+            redirectByRole(req, resp, currentUser);
             return;
         }
-        Usuario usuario = serviceAuth.autenticar(correo,contra);
 
-        if(usuario==null){
-            showError(req,resp,correo,"Correo o contraseña incorrecta");
+        if (session != null) {
+            Object flashError = session.getAttribute("loginError");
+            Object flashEmail = session.getAttribute("loginEmail");
+            if (flashError != null) {
+                req.setAttribute("error", flashError);
+                session.removeAttribute("loginError");
+            }
+            if (flashEmail != null) {
+                req.setAttribute("email", flashEmail);
+                session.removeAttribute("loginEmail");
+            }
         }
+
+        req.getRequestDispatcher(VIEW).forward(req, resp);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        String email = req.getParameter("email");
+        String password = req.getParameter("password");
+
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            redirectWithError(req, resp, email, "Introduzca su correo electrónico y contraseña.");
+            return;
+        }
+
+        Optional<User> authenticated = serviceAuth.authenticate(email, password);
+        if (authenticated.isEmpty()) {
+            redirectWithError(req, resp, email.trim(), "Correo o contraseña incorrectos.");
+            return;
+        }
+
+        User user = authenticated.get();
 
         HttpSession oldSession = req.getSession(false);
         if (oldSession != null) {
             oldSession.invalidate();
         }
         HttpSession session = req.getSession(true);
-        session.setAttribute("Usuario", usuario);
+        session.setAttribute("user", user);
 
-
-        if ("ADMIN".equalsIgnoreCase(usuario.getRol())) {
-            resp.sendRedirect("");
-        } else {
-            resp.sendRedirect("");
-        }
-
-
+        redirectByRole(req, resp, user);
     }
 
-    private void showError(HttpServletRequest request, HttpServletResponse response, String email,
-                           String message) throws ServletException, IOException {
-        request.setAttribute("errorMessage", message);
-        request.setAttribute("email", email);
-        request.getRequestDispatcher(VIEW).forward(request, response);
+    private void redirectByRole(HttpServletRequest req, HttpServletResponse resp, User user) throws IOException {
+        String contextPath = req.getContextPath();
+        if (user.getRole() == Role.ADMINISTRATOR) {
+            resp.sendRedirect(contextPath + "/mesas.jsp");
+        } else {
+            resp.sendRedirect(contextPath + "/inicioabogados.jsp");
+        }
+    }
+
+    private void redirectWithError(HttpServletRequest req, HttpServletResponse resp, String email,
+                                   String message) throws IOException {
+        HttpSession session = req.getSession(true);
+        session.setAttribute("loginError", message);
+        session.setAttribute("loginEmail", email);
+        resp.sendRedirect(req.getContextPath() + "/login");
+    }
+
+    private void disableCache(HttpServletResponse resp) {
+        resp.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        resp.setHeader("Pragma", "no-cache");
+        resp.setDateHeader("Expires", 0);
     }
 }

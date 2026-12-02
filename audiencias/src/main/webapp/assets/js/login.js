@@ -1,29 +1,20 @@
 function togglePassword() {
   const input = document.getElementById('password');
-  const btn = document.getElementById('btnTogglePassword');
+  const iconOpen = document.getElementById('iconEyeOpen');
+  const iconClosed = document.getElementById('iconEyeClosed');
+
   if (input.type === 'password') {
     input.type = 'text';
-    btn.textContent = 'Ocultar';
+    iconOpen.classList.add('d-none');
+    iconClosed.classList.remove('d-none');
   } else {
     input.type = 'password';
-    btn.textContent = 'Mostrar';
+    iconOpen.classList.remove('d-none');
+    iconClosed.classList.add('d-none');
   }
-}
-
-// Redirección temporal para probar la interfaz antes de crear el LoginServlet
-document.addEventListener('DOMContentLoaded', () => {
-  const loginForm = document.querySelector('form');
-  if (!loginForm) return;
-
-  loginForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const correo = document.getElementById('email').value.trim().toLowerCase();
-    const context = window.APP_CONTEXT || '';
-
-    if (correo.includes('admin')) {
-      window.location.href = `${context}/mesas.jsp`;
-    } else {
-      window.location.href = `${context}/inicioabogados.jsp`;
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      window.location.reload();
     }
   });
-});
+}
