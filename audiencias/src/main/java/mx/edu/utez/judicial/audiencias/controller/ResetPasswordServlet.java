@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.regex.Pattern;
 import mx.edu.utez.judicial.audiencias.dao.HearingsDaos;
+import mx.edu.utez.judicial.audiencias.security.PasswordHasher;
 
 @WebServlet("/reset-password")
 public class ResetPasswordServlet extends HttpServlet {
@@ -51,7 +52,8 @@ public class ResetPasswordServlet extends HttpServlet {
             return;
         }
 
-        HearingsDaos.userDao().updatePassword(email, newPassword);
+        String hashedPassword = PasswordHasher.hash(newPassword);
+        HearingsDaos.userDao().updatePassword(email, hashedPassword);
 
         session.removeAttribute("recoveryEmail");
         session.removeAttribute("recoveryVerified");

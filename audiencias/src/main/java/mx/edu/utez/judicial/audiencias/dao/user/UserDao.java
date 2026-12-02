@@ -11,13 +11,20 @@ public interface UserDao {
 
     User update(User usuario);
 
-    int insert(User user,String pass);
+    int insert(User user, String pass);
 
     String authenticate(String email);
 
     List<User> findActiveLawyers(Role role);
 
+    List<User> findByRole(Role role);
+
     Optional<User> findById(int id);
-    //recuperar contraseña
-    void updatePassword(String email, String newPassword);
+
+    // Recuperar contraseña
+    void updatePassword(String email, String passwordHash);
+
+    void setStatus(int userId, boolean status);
+
+    void updatePassword(int userId, String passwordHash, boolean mustChangePassword);
 }

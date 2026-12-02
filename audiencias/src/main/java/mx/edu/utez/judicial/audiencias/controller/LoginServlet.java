@@ -7,101 +7,100 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
-import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import mx.edu.utez.judicial.audiencias.dao.DataAccessException;
 import mx.edu.utez.judicial.audiencias.dao.HearingsDaos;
-import mx.edu.utez.judicial.audiencias.model.user.Role;
-import mx.edu.utez.judicial.audiencias.model.user.User;
+import mx.edu.utez.judicial.audiencias.security.AuthSession;
 import mx.edu.utez.judicial.audiencias.service.ServiceAuth;
+import mx.edu.utez.judicial.audiencias.service.ServiceAuth.AuthResult;
 
+/** GET /login shows the form; POST /login checks the credentials and starts the session. */
 @WebServlet("/login")
 public class LoginServlet extends HttpServlet {
 
+    private static final Logger LOG = Logger.getLogger(LoginServlet.class.getName());
     private static final String VIEW = "/WEB-INF/views/auth/login.jsp";
 
-    private final ServiceAuth serviceAuth;
+    /** Null when the database is not configured. One instance, so the attempt limiter is shared. */
+    private ServiceAuth serviceAuth;
 
-    public LoginServlet() {
-        this(new ServiceAuth(HearingsDaos.userDao()));
-    }
-
-    public LoginServlet(ServiceAuth serviceAuth) {
-        this.serviceAuth = serviceAuth;
+    @Override
+    public void init() {
+        serviceAuth = HearingsDaos.database()
+            .map(database -> new ServiceAuth(HearingsDaos.userDao()))
+            .orElse(null);
+        if (serviceAuth == null) {
+            LOG.warning("AUDIENCIAS_DB_URL is not set: nobody can log in");
+        }
     }
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        disableCache(resp);
-        HttpSession session = req.getSession(false);
-
-        if (session != null && session.getAttribute("user") instanceof User currentUser) {
-            redirectByRole(req, resp, currentUser);
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+        throws ServletException, IOException {
+        var current = AuthSession.current(req);
+        if (current.isPresent()) {
+            resp.sendRedirect(req.getContextPath() + AuthSession.homePath(current.get().getRole()));
             return;
         }
-
-        if (session != null) {
-            Object flashError = session.getAttribute("loginError");
-            Object flashEmail = session.getAttribute("loginEmail");
-            if (flashError != null) {
-                req.setAttribute("error", flashError);
-                session.removeAttribute("loginError");
-            }
-            if (flashEmail != null) {
-                req.setAttribute("email", flashEmail);
-                session.removeAttribute("loginEmail");
-            }
-        }
-
-        req.getRequestDispatcher(VIEW).forward(req, resp);
+        showForm(req, resp, HttpServletResponse.SC_OK, null, null);
     }
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp)
+        throws ServletException, IOException {
+        req.setCharacterEncoding("UTF-8");
         String email = req.getParameter("email");
         String password = req.getParameter("password");
 
-        if (email == null || email.isBlank() || password == null || password.isBlank()) {
-            redirectWithError(req, resp, email, "Introduzca su correo electrónico y contraseña.");
+        if (email == null || email.isBlank() || password == null || password.isEmpty()) {
+            showForm(req, resp, HttpServletResponse.SC_BAD_REQUEST, email,
+                "Introduzca un correo y una contraseña para iniciar sesión.");
+            return;
+        }
+        if (serviceAuth == null) {
+            showForm(req, resp, HttpServletResponse.SC_SERVICE_UNAVAILABLE, email,
+                "El servicio no está disponible. Inténtelo más tarde.");
             return;
         }
 
-        Optional<User> authenticated = serviceAuth.authenticate(email, password);
-        if (authenticated.isEmpty()) {
-            redirectWithError(req, resp, email.trim(), "Correo o contraseña incorrectos.");
+        AuthResult result;
+        try {
+            result = serviceAuth.authenticate(email, password);
+        } catch (DataAccessException e) {
+            LOG.log(Level.SEVERE, "Database error while logging in", e);
+            showForm(req, resp, HttpServletResponse.SC_SERVICE_UNAVAILABLE, email,
+                "El servicio no está disponible. Inténtelo más tarde.");
             return;
         }
 
-        User user = authenticated.get();
-
-        HttpSession oldSession = req.getSession(false);
-        if (oldSession != null) {
-            oldSession.invalidate();
+        switch (result.outcome()) {
+            case SUCCESS -> {
+                // A new session id after login stops session fixation
+                HttpSession old = req.getSession(false);
+                if (old != null) {
+                    old.invalidate();
+                }
+                AuthSession.start(req, result.user());
+                resp.sendRedirect(req.getContextPath() + AuthSession.homePath(result.user().getRole()));
+            }
+            case LOCKED -> {
+                resp.setHeader("Retry-After", String.valueOf(result.retryAfterSeconds()));
+                long minutes = (result.retryAfterSeconds() + 59) / 60;
+                showForm(req, resp, 429, email, "Demasiados intentos fallidos. Inténtelo de nuevo en "
+                    + minutes + (minutes == 1 ? " minuto." : " minutos."));
+            }
+            case INVALID_CREDENTIALS -> showForm(req, resp, HttpServletResponse.SC_UNAUTHORIZED, email,
+                "Correo o contraseña incorrectos.");
         }
-        HttpSession session = req.getSession(true);
-        session.setAttribute("user", user);
-
-        redirectByRole(req, resp, user);
     }
 
-    private void redirectByRole(HttpServletRequest req, HttpServletResponse resp, User user) throws IOException {
-        String contextPath = req.getContextPath();
-        if (user.getRole() == Role.ADMINISTRATOR) {
-            resp.sendRedirect(contextPath + "/mesas.jsp");
-        } else {
-            resp.sendRedirect(contextPath + "/inicioabogados.jsp");
-        }
-    }
-
-    private void redirectWithError(HttpServletRequest req, HttpServletResponse resp, String email,
-                                   String message) throws IOException {
-        HttpSession session = req.getSession(true);
-        session.setAttribute("loginError", message);
-        session.setAttribute("loginEmail", email);
-        resp.sendRedirect(req.getContextPath() + "/login");
-    }
-
-    private void disableCache(HttpServletResponse resp) {
-        resp.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-        resp.setHeader("Pragma", "no-cache");
-        resp.setDateHeader("Expires", 0);
+    private void showForm(HttpServletRequest req, HttpServletResponse resp, int status, String email,
+                          String errorMessage) throws ServletException, IOException {
+        resp.setStatus(status);
+        resp.setHeader("Cache-Control", "no-store");
+        req.setAttribute("errorMessage", errorMessage);
+        req.setAttribute("email", email);
+        req.getRequestDispatcher(VIEW).forward(req, resp);
     }
 }
