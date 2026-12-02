@@ -91,19 +91,7 @@ public class JdbcExpertDao implements ExpertDao {
             try {
                 long id;
                 try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-                    statement.setString(1, expert.getFirstName());
-                    statement.setString(2, expert.getLastName());
-                    statement.setString(3, expert.getEmail());
-                    statement.setString(4, expert.getPhone());
-                    statement.setString(5, expert.getProfessionalLicense());
-                    statement.setString(6, expert.getSpecialty());
-                    if (expert.getCertificationStatus() == null) {
-                        statement.setNull(7, Types.VARCHAR);
-                    } else {
-                        statement.setString(7, expert.getCertificationStatus().name());
-                    }
-                    statement.setDate(8, expert.getCertificationExpiry() == null ? null
-                        : Date.valueOf(expert.getCertificationExpiry()));
+                    bind(statement, expert);
                     statement.setBoolean(9, expert.isActive());
                     statement.executeUpdate();
                     try (ResultSet keys = statement.getGeneratedKeys()) {
@@ -111,15 +99,7 @@ public class JdbcExpertDao implements ExpertDao {
                         id = keys.getLong(1);
                     }
                 }
-                try (PreparedStatement statement = connection.prepareStatement(
-                         "INSERT INTO expert_subjects (expert_id, subject_code) VALUES (?, ?)")) {
-                    for (Subject subject : expert.getSubjects()) {
-                        statement.setLong(1, id);
-                        statement.setString(2, subject.name());
-                        statement.addBatch();
-                    }
-                    statement.executeBatch();
-                }
+                insertSubjects(connection, id, expert.getSubjects());
                 connection.commit();
                 return id;
             } catch (SQLException e) {
@@ -127,17 +107,81 @@ public class JdbcExpertDao implements ExpertDao {
                 throw e;
             }
         } catch (SQLIntegrityConstraintViolationException e) {
-            if (e.getErrorCode() == MYSQL_DUPLICATE_ENTRY) {
-                boolean licenseClashed = e.getMessage() != null && e.getMessage().contains("professional_license");
-                throw licenseClashed
-                    ? new DuplicateExpertException(DuplicateExpertException.Field.PROFESSIONAL_LICENSE,
-                        expert.getProfessionalLicense(), e)
-                    : new DuplicateExpertException(DuplicateExpertException.Field.EMAIL, expert.getEmail(), e);
-            }
-            throw new DataAccessException("Could not save the expert " + expert.getEmail(), e);
+            throw duplicateOrFailure(e, expert);
         } catch (SQLException e) {
             throw new DataAccessException("Could not save the expert " + expert.getEmail(), e);
         }
+    }
+
+    @Override
+    public void update(Expert expert) {
+        String sql = "UPDATE experts SET first_name = ?, last_name = ?, email = ?, phone = ?, "
+            + "professional_license = ?, specialty = ?, certification_status = ?, certification_expiry = ? "
+            + "WHERE id = ?";
+        try (Connection connection = database.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                    bind(statement, expert);
+                    statement.setLong(9, expert.getId());
+                    statement.executeUpdate();
+                }
+                try (PreparedStatement statement = connection.prepareStatement(
+                         "DELETE FROM expert_subjects WHERE expert_id = ?")) {
+                    statement.setLong(1, expert.getId());
+                    statement.executeUpdate();
+                }
+                insertSubjects(connection, expert.getId(), expert.getSubjects());
+                connection.commit();
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
+        } catch (SQLIntegrityConstraintViolationException e) {
+            throw duplicateOrFailure(e, expert);
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not update the expert " + expert.getId(), e);
+        }
+    }
+
+    private static void bind(PreparedStatement statement, Expert expert) throws SQLException {
+        statement.setString(1, expert.getFirstName());
+        statement.setString(2, expert.getLastName());
+        statement.setString(3, expert.getEmail());
+        statement.setString(4, expert.getPhone());
+        statement.setString(5, expert.getProfessionalLicense());
+        statement.setString(6, expert.getSpecialty());
+        if (expert.getCertificationStatus() == null) {
+            statement.setNull(7, Types.VARCHAR);
+        } else {
+            statement.setString(7, expert.getCertificationStatus().name());
+        }
+        statement.setDate(8, expert.getCertificationExpiry() == null ? null
+            : Date.valueOf(expert.getCertificationExpiry()));
+    }
+
+    private static void insertSubjects(Connection connection, long expertId, List<Subject> subjects)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                 "INSERT INTO expert_subjects (expert_id, subject_code) VALUES (?, ?)")) {
+            for (Subject subject : subjects) {
+                statement.setLong(1, expertId);
+                statement.setString(2, subject.name());
+                statement.addBatch();
+            }
+            statement.executeBatch();
+        }
+    }
+
+    private static RuntimeException duplicateOrFailure(SQLIntegrityConstraintViolationException e, Expert expert) {
+        if (e.getErrorCode() == MYSQL_DUPLICATE_ENTRY) {
+            boolean licenseClashed = e.getMessage() != null && e.getMessage().contains("professional_license");
+            return licenseClashed
+                ? new DuplicateExpertException(DuplicateExpertException.Field.PROFESSIONAL_LICENSE,
+                    expert.getProfessionalLicense(), e)
+                : new DuplicateExpertException(DuplicateExpertException.Field.EMAIL, expert.getEmail(), e);
+        }
+        return new DataAccessException("Could not save the expert " + expert.getEmail(), e);
     }
 
     private static Expert toExpert(ResultSet row, List<Subject> subjects) throws SQLException {

@@ -74,12 +74,27 @@ public class Expert {
         return subjects;
     }
 
+    public String getSubjectsText() {
+        return String.join(", ", subjects.stream().map(Subject::getLabel).toList());
+    }
+
     public CertificationStatus getCertificationStatus() {
         return certificationStatus;
     }
 
     public LocalDate getCertificationExpiry() {
         return certificationExpiry;
+    }
+
+    public CertificationStatus getCurrentCertificationStatus() {
+        return certificationStatusOn(LocalDate.now());
+    }
+
+    public CertificationStatus certificationStatusOn(LocalDate day) {
+        if (certificationExpiry == null) {
+            return null;
+        }
+        return certificationExpiry.isBefore(day) ? CertificationStatus.EXPIRED : CertificationStatus.VALID;
     }
 
     public boolean isActive() {

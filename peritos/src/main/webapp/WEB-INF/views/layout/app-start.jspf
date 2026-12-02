@@ -37,9 +37,9 @@
             </span>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'experts' ? 'active' : ''}">
-              <i class="bi bi-people"></i> Peritos <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'experts' ? 'active' : ''}" href="${ctx}/experts">
+              <i class="bi bi-people"></i> Peritos
+            </a>
           </li>
           <li>
             <span class="app-nav-link is-soon ${activeNav == 'requests' ? 'active' : ''}">
