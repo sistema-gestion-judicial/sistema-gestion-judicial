@@ -112,6 +112,14 @@ public class InMemoryExpertRequestDao implements ExpertRequestDao {
     }
 
     @Override
+    public void recordNotice(long id, String actorType, String actorName) {
+        ExpertRequest request = requestsById.get(id);
+        if (request != null) {
+            auditLog.record(AuditEntry.ofRequest(AuditAction.REQUEST_NOTIFIED, request, actorType, actorName, null));
+        }
+    }
+
+    @Override
     public List<AssignmentRecord> findHistory(long requestId) {
         return history.stream()
             .filter(record -> record.getRequestId() == requestId)

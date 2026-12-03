@@ -256,6 +256,19 @@ public class JdbcExpertRequestDao implements ExpertRequestDao {
         }
     }
 
+    @Override
+    public void recordNotice(long id, String actorType, String actorName) {
+        try (Connection connection = database.getConnection()) {
+            ExpertRequest request = findOne(connection, " WHERE id = ?", String.valueOf(id));
+            if (request != null) {
+                JdbcAuditLogDao.record(connection, AuditEntry.ofRequest(AuditAction.REQUEST_NOTIFIED, request,
+                    actorType, actorName, null));
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not record the notice of the expert request " + id, e);
+        }
+    }
+
     private static void updateAssignment(Connection connection, long id, RequestStatus status, Long expertId)
             throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(

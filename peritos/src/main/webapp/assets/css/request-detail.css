@@ -133,3 +133,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.assignment-current {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #e4ece0;
+}

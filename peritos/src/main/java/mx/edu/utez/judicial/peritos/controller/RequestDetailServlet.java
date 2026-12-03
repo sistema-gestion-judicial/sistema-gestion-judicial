@@ -5,6 +5,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import mx.edu.utez.judicial.peritos.exception.NotFoundException;
 import mx.edu.utez.judicial.peritos.model.RequestRow;
@@ -36,6 +37,17 @@ public class RequestDetailServlet extends HttpServlet {
         request.setAttribute("timeline", requestService.timeline(id));
         request.setAttribute("expertCases", row.getExpert() == null ? 0
             : assignmentService.activeCasesOf(row.getExpert().getId()));
+        request.setAttribute("candidates", assignmentService.candidateOptions(row.getRequest()));
+        moveFlash(request, RequestAssignmentServlet.FLASH_ASSIGNMENT_ERROR);
+        moveFlash(request, RequestAssignmentServlet.FLASH_ASSIGNED);
         request.getRequestDispatcher(VIEW).forward(request, response);
+    }
+
+    private static void moveFlash(HttpServletRequest request, String name) {
+        HttpSession session = request.getSession(false);
+        if (session != null && session.getAttribute(name) != null) {
+            request.setAttribute(name, session.getAttribute(name));
+            session.removeAttribute(name);
+        }
     }
 }

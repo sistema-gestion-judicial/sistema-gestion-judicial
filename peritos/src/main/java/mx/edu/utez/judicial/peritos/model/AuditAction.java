@@ -10,7 +10,8 @@ public enum AuditAction {
     REQUEST_PENDING("Dejó la solicitud pendiente de asignación"),
     REQUEST_AUTO_ASSIGNED("Asignó al perito automáticamente"),
     REQUEST_ASSIGNED("Asignó al perito"),
-    REQUEST_REASSIGNED("Reasignó al perito");
+    REQUEST_REASSIGNED("Reasignó al perito"),
+    REQUEST_NOTIFIED("Notificó al perito asignado");
 
     private final String label;
 

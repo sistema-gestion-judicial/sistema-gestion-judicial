@@ -22,6 +22,8 @@ public interface ExpertRequestDao {
 
     void assign(long id, AssignmentRecord assignment, AuditAction action, String actorType, String actorName);
 
+    void recordNotice(long id, String actorType, String actorName);
+
     List<AssignmentRecord> findHistory(long requestId);
 
     List<AssignmentRecord> findAllHistory();

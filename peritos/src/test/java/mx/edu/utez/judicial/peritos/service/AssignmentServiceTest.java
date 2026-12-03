@@ -155,4 +155,25 @@ class AssignmentServiceTest {
     void anUnknownRequestCannotBeAssigned() {
         assertThrows(NotFoundException.class, () -> service.assignAutomatically(99));
     }
+
+    @Test
+    void notifiesOnlyWhenThereIsAnExpert() {
+        long pending = service.assignAutomatically(request("1")).getId();
+        assertEquals(AssignmentService.NO_EXPERT_TO_NOTIFY, service.notifyExpert(pending, null));
+
+        expert("a@x.mx");
+        long assigned = service.assignAutomatically(request("2")).getId();
+        assertNull(service.notifyExpert(assigned, null));
+        assertEquals("REQUEST_NOTIFIED", log.findAll().get(0).getAction());
+    }
+
+    @Test
+    void theOptionsSayWhichCandidatesMatchTheSpecialty() {
+        expert("a@x.mx");
+        expert("b@x.mx", "Contabilidad", Subject.PEN, null, true);
+        ExpertRequest request = requests.findById(request("1")).orElseThrow();
+
+        assertEquals(List.of(true, false), service.candidateOptions(request).stream()
+            .map(option -> option.isMatchesSpecialty()).toList());
+    }
 }
