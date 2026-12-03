@@ -31,7 +31,7 @@
       </span>
     </div>
     <p class="page-subtitle">
-      Expediente <c:out value="${req.caseFileNumber}" /> &middot; <c:out value="${req.subject.label}" /><c:if test="${not empty caseFile}"> &middot; <c:out value="${caseFile.court.name}" /></c:if>
+      Expediente <c:out value="${req.caseFileNumber}" /> &middot; <c:out value="${req.subject.label}" /><c:if test="${not empty caseFile.courtName}"> &middot; <c:out value="${caseFile.courtName}" /></c:if>
     </p>
   </div>
   <div class="page-head-side">

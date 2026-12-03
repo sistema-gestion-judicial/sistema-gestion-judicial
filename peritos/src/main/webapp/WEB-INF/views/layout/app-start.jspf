@@ -47,9 +47,9 @@
             </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'case-files' ? 'active' : ''}">
-              <i class="bi bi-folder2"></i> Expedientes <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'case-files' ? 'active' : ''}" href="${ctx}/case-files">
+              <i class="bi bi-folder2"></i> Expedientes
+            </a>
           </li>
           <li>
             <a class="app-nav-link ${activeNav == 'log' ? 'active' : ''}" href="${ctx}/audit-log">

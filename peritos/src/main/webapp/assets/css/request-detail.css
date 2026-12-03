@@ -296,3 +296,127 @@ button.detail-tab:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.case-file-facts {
+  padding: 20px 24px;
+}
+
+.detail-grid.is-five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.detail-grid.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.detail-grid .is-wide {
+  grid-column: 1 / -1;
+}
+
+.case-file-facts dt {
+  font-size: 14px;
+}
+
+.detail-count {
+  font-size: 16px;
+  color: var(--mor-text-secondary, #404540);
+}
+
+.doc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.doc-filter {
+  padding: 6px 14px;
+  border: 1px solid #6f7f6a;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.doc-filter.active {
+  border-color: var(--mor-primary);
+  background: var(--mor-primary);
+  color: #fff;
+}
+
+.doc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(111, 127, 106, 0.25);
+}
+
+.doc-list li > div,
+.doc-list li > a {
+  flex: 1;
+  min-width: 0;
+  color: var(--mor-text);
+  text-decoration: none;
+}
+
+.doc-list strong,
+.doc-list span {
+  display: block;
+}
+
+.doc-list span {
+  color: var(--mor-text-secondary, #404540);
+}
+
+.doc-list.is-picker li {
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.doc-list.is-picker li.active {
+  background: #e4ece0;
+}
+
+.doc-empty {
+  padding: 16px 0;
+  color: var(--mor-text-secondary, #404540);
+}
+
+.doc-source {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--mor-text-secondary, #404540);
+}
+
+.viewer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.viewer-frame {
+  width: 100%;
+  height: 720px;
+  border: 0;
+  border-radius: 10px;
+  background: #e4ece0;
+}
+
+@media (max-width: 991px) {
+  .viewer-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail-grid.is-five {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

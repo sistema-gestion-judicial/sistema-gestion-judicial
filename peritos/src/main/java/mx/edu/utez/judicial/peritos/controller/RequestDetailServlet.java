@@ -10,6 +10,7 @@ import java.io.IOException;
 import mx.edu.utez.judicial.peritos.exception.NotFoundException;
 import mx.edu.utez.judicial.peritos.model.RequestRow;
 import mx.edu.utez.judicial.peritos.service.AssignmentService;
+import mx.edu.utez.judicial.peritos.service.CaseFileService;
 import mx.edu.utez.judicial.peritos.service.ExpertRequestService;
 
 @WebServlet("/requests/detail")
@@ -19,6 +20,7 @@ public class RequestDetailServlet extends HttpServlet {
 
     private final ExpertRequestService requestService = new ExpertRequestService();
     private final AssignmentService assignmentService = new AssignmentService();
+    private final CaseFileService caseFileService = new CaseFileService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -34,6 +36,7 @@ public class RequestDetailServlet extends HttpServlet {
         long id = row.getRequest().getId();
         request.setAttribute("row", row);
         request.setAttribute("history", requestService.history(id));
+        request.setAttribute("caseFile", caseFileService.caseFile(row.getRequest().getCaseFileNumber()).orElse(null));
         request.setAttribute("expertCases", row.getExpert() == null ? 0
             : assignmentService.activeCasesOf(row.getExpert().getId()));
         request.setAttribute("candidates", assignmentService.candidateOptions(row.getRequest()));
