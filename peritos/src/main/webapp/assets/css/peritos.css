@@ -764,6 +764,57 @@ a.app-bar-notifications:hover {
   font-size: 18px;
 }
 
+.list-table.is-cases {
+  table-layout: fixed;
+}
+
+.list-table.is-cases tbody td {
+  font-size: 16px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.list-table.is-cases thead th,
+.list-table.is-cases tbody td {
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.list-table.is-cases thead th:first-child,
+.list-table.is-cases tbody td:first-child {
+  padding-left: 24px;
+}
+
+.list-table.is-cases thead th:last-child,
+.list-table.is-cases tbody td:last-child {
+  padding-right: 24px;
+}
+
+.list-table.is-cases th:nth-child(1) {
+  width: 164px;
+}
+
+.list-table.is-cases th:nth-child(2) {
+  width: 135px;
+}
+
+.list-table.is-cases th:nth-child(3) {
+  width: 100px;
+}
+
+.list-table.is-cases th:nth-child(4) {
+  width: 120px;
+}
+
+.list-table.is-cases th:nth-child(5) {
+  width: 170px;
+}
+
+.list-table.is-cases th:nth-child(6) {
+  width: 145px;
+}
+
+
 .list-table .badge-mor {
   font-size: 14px;
   line-height: 20px;
@@ -939,6 +990,10 @@ button.list-action {
 
 .summary-cards.is-four {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.summary-cards.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .home-card {

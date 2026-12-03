@@ -13,14 +13,14 @@
       <c:choose>
         <c:when test="${navRole == 'expert'}">
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'home' ? 'active' : ''}">
-              <i class="bi bi-house"></i> Inicio <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'home' ? 'active' : ''}" href="${ctx}/home">
+              <i class="bi bi-house"></i> Inicio
+            </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'assignments' ? 'active' : ''}">
-              <i class="bi bi-file-earmark-text"></i> Mis peritajes <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'assignments' ? 'active' : ''}" href="${ctx}/my-cases">
+              <i class="bi bi-file-earmark-text"></i> Mis peritajes
+            </a>
           </li>
           <li>
             <span class="app-nav-link is-soon ${activeNav == 'opinions' ? 'active' : ''}">
