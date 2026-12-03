@@ -36,7 +36,15 @@
       data-leave-cancel="Seguir editando" data-leave-accept="Salir sin guardar">
   <section class="section-card">
     <div class="section-card-body">
-      <h2 class="section-card-title">Datos generales</h2>
+      <div class="section-card-head">
+        <h2 class="section-card-title">Datos generales</h2>
+        <c:if test="${editing}">
+          <button type="submit" form="passwordForm" class="btn btn-secondary btn-sm access-button"
+                  title="Para un perito sin contraseña o que la olvidó. La anterior dejará de funcionar.">
+            <i class="bi bi-key" aria-hidden="true"></i> Generar contraseña temporal
+          </button>
+        </c:if>
+      </div>
       <div class="row g-3">
         <div class="col-lg-4">
           <label for="firstName" class="form-label ${not empty errors.firstName ? 'is-invalid' : ''}">Nombre(s) *</label>
@@ -156,24 +164,12 @@
 </form>
 
 <c:if test="${editing}">
-  <div id="expertAccess">
-    <section class="section-card">
-      <div class="section-card-body">
-        <h2 class="section-card-title">Acceso al sistema</h2>
-        <p class="section-card-text mb-3">
-          El perito entra con su correo electrónico. Si todavía no tiene contraseña o la olvidó, genere una contraseña
-          temporal; la anterior dejará de funcionar.
-        </p>
-        <form method="post" action="${ctx}/experts/password" data-confirm
-              data-confirm-title="Generar contraseña temporal"
-              data-confirm-text="Se generará una contraseña nueva para <c:out value='${form.firstName} ${form.lastName}' />. La contraseña anterior dejará de funcionar."
-              data-confirm-cancel="Cancelar" data-confirm-accept="Generar contraseña">
-          <input type="hidden" name="id" value="${expertId}">
-          <button type="submit" class="btn btn-secondary"><i class="bi bi-key" aria-hidden="true"></i> Generar contraseña temporal</button>
-        </form>
-      </div>
-    </section>
-  </div>
+  <form id="passwordForm" method="post" action="${ctx}/experts/password" data-confirm
+        data-confirm-title="Generar contraseña temporal"
+        data-confirm-text="Se generará una contraseña nueva para <c:out value='${form.firstName} ${form.lastName}' />. Si ya tenía una, dejará de funcionar."
+        data-confirm-cancel="Cancelar" data-confirm-accept="Generar contraseña">
+    <input type="hidden" name="id" value="${expertId}">
+  </form>
 </c:if>
 
 <c:if test="${not empty issuedPassword}">
