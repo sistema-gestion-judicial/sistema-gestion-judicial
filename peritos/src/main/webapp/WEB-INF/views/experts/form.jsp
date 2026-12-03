@@ -150,14 +150,56 @@
   <section class="section-card">
     <div class="section-card-body">
       <h2 class="section-card-title">Documentos</h2>
-      <p class="section-card-text">Adjunte la cédula y la certificación en PDF.</p>
-      <label class="upload-zone ${not empty errors.documents ? 'is-invalid' : ''}" for="documents">
-        <i class="bi bi-upload" aria-hidden="true"></i>
-        <strong>Arrastre o seleccione archivos</strong>
-        <span>PDF &middot; máximo 10 MB</span>
-        <input id="documents" name="documents" type="file" accept=".pdf,application/pdf" multiple class="visually-hidden">
-      </label>
-      <ul id="selectedDocuments" class="upload-list"></ul>
+      <p class="section-card-text">
+        Adjunte la cédula profesional y la certificación en PDF<c:if test="${editing}">; si sube un archivo nuevo, reemplaza al actual</c:if>.
+      </p>
+      <div class="document-slots">
+        <c:forEach var="kind" items="${documentKinds}">
+          <c:set var="current" value="${currentDocuments[kind]}" />
+          <c:set var="slotError" value="${errors[kind.field]}" />
+          <div class="document-slot">
+            <p class="form-label mb-2 ${not empty slotError ? 'is-invalid' : ''}">
+              <c:out value="${kind.label}" /><c:if test="${not editing}"> *</c:if>
+            </p>
+            <c:if test="${not empty current}">
+              <c:url var="currentUrl" value="/experts/document">
+                <c:param name="expert" value="${expertId}" />
+                <c:param name="id" value="${current.id}" />
+              </c:url>
+              <p class="document-current">
+                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                <a href="${currentUrl}" target="_blank" rel="noopener"><c:out value="${current.fileName}" /></a>
+                <small><c:out value="${current.sizeText}" /> &middot; <c:out value="${current.uploadedDateText}" /></small>
+              </p>
+            </c:if>
+            <label class="upload-zone is-compact ${not empty slotError ? 'is-invalid' : ''}" for="${kind.field}">
+              <i class="bi bi-upload" aria-hidden="true"></i>
+              <strong>${not empty current ? 'Reemplazar archivo' : 'Arrastre o seleccione el archivo'}</strong>
+              <span>PDF &middot; máximo 10 MB</span>
+              <input id="${kind.field}" name="${kind.field}" type="file" accept=".pdf,application/pdf"
+                     class="visually-hidden" data-file-list="${kind.field}Selected">
+            </label>
+            <ul id="${kind.field}Selected" class="upload-list"></ul>
+            <div class="invalid-feedback ${not empty slotError ? 'd-block' : ''}"><c:out value="${slotError}" /></div>
+          </div>
+        </c:forEach>
+      </div>
+      <c:if test="${not empty otherDocuments}">
+        <p class="form-label mt-3 mb-2">Otros documentos</p>
+        <ul class="document-others">
+          <c:forEach var="other" items="${otherDocuments}">
+            <c:url var="otherUrl" value="/experts/document">
+              <c:param name="expert" value="${expertId}" />
+              <c:param name="id" value="${other.id}" />
+            </c:url>
+            <li>
+              <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+              <a href="${otherUrl}" target="_blank" rel="noopener"><c:out value="${other.fileName}" /></a>
+              <small><c:out value="${other.sizeText}" /> &middot; <c:out value="${other.uploadedDateText}" /></small>
+            </li>
+          </c:forEach>
+        </ul>
+      </c:if>
       <div class="invalid-feedback ${not empty errors.documents ? 'd-block' : ''}"><c:out value="${errors.documents}" /></div>
     </div>
   </section>

@@ -12,6 +12,7 @@ import mx.edu.utez.judicial.common.db.Database;
 import mx.edu.utez.judicial.peritos.model.AuditAction;
 import mx.edu.utez.judicial.peritos.model.AuditEntry;
 import mx.edu.utez.judicial.peritos.model.Expert;
+import mx.edu.utez.judicial.peritos.model.DocumentKind;
 import mx.edu.utez.judicial.peritos.model.ExpertDocument;
 
 public class JdbcExpertDocumentDao implements ExpertDocumentDao {
@@ -24,7 +25,7 @@ public class JdbcExpertDocumentDao implements ExpertDocumentDao {
 
     @Override
     public List<ExpertDocument> findByExpert(long expertId) {
-        String sql = "SELECT id, expert_id, file_name, size_bytes, stored_path, uploaded_at FROM expert_documents "
+        String sql = "SELECT id, expert_id, kind, file_name, size_bytes, stored_path, uploaded_at FROM expert_documents "
             + "WHERE expert_id = ? ORDER BY uploaded_at, id";
         List<ExpertDocument> documents = new ArrayList<>();
         try (Connection connection = database.getConnection();
@@ -33,7 +34,7 @@ public class JdbcExpertDocumentDao implements ExpertDocumentDao {
             try (ResultSet rows = statement.executeQuery()) {
                 while (rows.next()) {
                     documents.add(new ExpertDocument(rows.getLong("id"), rows.getLong("expert_id"),
-                        rows.getString("file_name"), rows.getInt("size_bytes"), rows.getString("stored_path"),
+                        DocumentKind.fromCode(rows.getString("kind")), rows.getString("file_name"), rows.getInt("size_bytes"), rows.getString("stored_path"),
                         rows.getTimestamp("uploaded_at").toLocalDateTime()));
                 }
             }
@@ -45,18 +46,19 @@ public class JdbcExpertDocumentDao implements ExpertDocumentDao {
 
     @Override
     public long insert(ExpertDocument document) {
-        String sql = "INSERT INTO expert_documents (expert_id, file_name, size_bytes, stored_path, uploaded_at) "
-            + "VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO expert_documents (expert_id, kind, file_name, size_bytes, stored_path, uploaded_at) "
+            + "VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection connection = database.getConnection()) {
             connection.setAutoCommit(false);
             try {
                 long id;
                 try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                     statement.setLong(1, document.getExpertId());
-                    statement.setString(2, document.getFileName());
-                    statement.setInt(3, document.getSizeBytes());
-                    statement.setString(4, document.getStoredPath());
-                    statement.setTimestamp(5, Timestamp.valueOf(document.getUploadedAt()));
+                    statement.setString(2, document.getKind() == null ? null : document.getKind().name());
+                    statement.setString(3, document.getFileName());
+                    statement.setInt(4, document.getSizeBytes());
+                    statement.setString(5, document.getStoredPath());
+                    statement.setTimestamp(6, Timestamp.valueOf(document.getUploadedAt()));
                     statement.executeUpdate();
                     try (ResultSet keys = statement.getGeneratedKeys()) {
                         keys.next();

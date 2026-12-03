@@ -1130,6 +1130,62 @@ a.app-bar-notifications {
   color: var(--mor-text-secondary, #404540);
 }
 
+/* "Documentos": one slot for the professional license and one for the certification */
+.document-slots {
+  display: grid;
+  margin-top: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.upload-zone.is-compact {
+  min-height: 132px;
+  padding: 18px;
+}
+
+.upload-zone.is-invalid {
+  border-color: #b3261e;
+}
+
+.document-current,
+.document-others li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.document-current .bi,
+.document-others .bi {
+  color: var(--mor-primary);
+}
+
+.document-current a,
+.document-others a {
+  font-weight: 700;
+  color: var(--mor-text);
+  overflow-wrap: anywhere;
+}
+
+.document-current small,
+.document-others small {
+  color: var(--mor-text-muted);
+}
+
+.document-others {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 767.98px) {
+  .document-slots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ---- Fit to any screen ---------------------------------------------------
    Wide screens keep the Figma layout. Below that the page tightens step by step instead of scrolling
    sideways: smaller spacing and table cells, an icon-only menu, and on phones a bar menu and tables

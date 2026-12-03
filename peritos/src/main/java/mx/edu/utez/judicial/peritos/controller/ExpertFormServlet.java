@@ -10,14 +10,15 @@ import jakarta.servlet.http.Part;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import mx.edu.utez.judicial.common.api.ApiJson;
 import mx.edu.utez.judicial.peritos.dao.SpecialtyCatalog;
 import mx.edu.utez.judicial.peritos.exception.NotFoundException;
+import mx.edu.utez.judicial.peritos.model.DocumentKind;
 import mx.edu.utez.judicial.peritos.model.ExpertForm;
 import mx.edu.utez.judicial.peritos.model.PhoneCountry;
 import mx.edu.utez.judicial.peritos.model.Subject;
@@ -79,7 +80,7 @@ public class ExpertFormServlet extends HttpServlet {
         form.setSubjects(subjects == null ? List.of() : Arrays.asList(subjects));
         form.setCertificationExpiry(request.getParameter("certificationExpiry"));
 
-        List<Upload> uploads = List.of();
+        Map<DocumentKind, Upload> uploads = Map.of();
         String uploadProblem = null;
         try {
             uploads = readUploads(request);
@@ -95,12 +96,8 @@ public class ExpertFormServlet extends HttpServlet {
         }
         if (uploadProblem != null) {
             errors.put("documents", uploadProblem);
-        }
-        for (Upload upload : uploads) {
-            String problem = documentService.problemWith(upload.fileName(), upload.data());
-            if (problem != null) {
-                errors.putIfAbsent("documents", upload.fileName() + ": " + problem);
-            }
+        } else {
+            errors.putAll(documentErrors(uploads, id == null));
         }
         if (!errors.isEmpty()) {
             show(request, response, id, form, errors);
@@ -118,9 +115,10 @@ public class ExpertFormServlet extends HttpServlet {
             show(request, response, id, form, saving.errors());
             return;
         }
-        for (Upload upload : uploads) {
-            try (InputStream content = new ByteArrayInputStream(upload.data())) {
-                documentService.upload(saving.expert().getId(), upload.fileName(), content);
+        for (Map.Entry<DocumentKind, Upload> upload : uploads.entrySet()) {
+            try (InputStream content = new ByteArrayInputStream(upload.getValue().data())) {
+                documentService.upload(saving.expert().getId(), upload.getKey(), upload.getValue().fileName(),
+                    content);
             }
         }
         if (id == null) {
@@ -133,17 +131,40 @@ public class ExpertFormServlet extends HttpServlet {
         response.sendRedirect(request.getContextPath() + LIST);
     }
 
-    private static List<Upload> readUploads(HttpServletRequest request) throws IOException, ServletException {
-        List<Upload> uploads = new ArrayList<>();
+    /** One PDF per kind, read from the form field of that kind. */
+    private static Map<DocumentKind, Upload> readUploads(HttpServletRequest request)
+            throws IOException, ServletException {
+        Map<DocumentKind, Upload> uploads = new EnumMap<>(DocumentKind.class);
         for (Part part : request.getParts()) {
-            if ("documents".equals(part.getName()) && part.getSize() > 0) {
-                try (InputStream content = part.getInputStream()) {
-                    uploads.add(new Upload(part.getSubmittedFileName(),
-                        content.readNBytes((int) ExpertDocumentService.MAX_BYTES + 1)));
+            for (DocumentKind kind : DocumentKind.values()) {
+                if (kind.getField().equals(part.getName()) && part.getSize() > 0) {
+                    try (InputStream content = part.getInputStream()) {
+                        uploads.put(kind, new Upload(part.getSubmittedFileName(),
+                            content.readNBytes((int) ExpertDocumentService.MAX_BYTES + 1)));
+                    }
                 }
             }
         }
         return uploads;
+    }
+
+    /** Both files are required when registering; when editing a new file only replaces the current one. */
+    private Map<String, String> documentErrors(Map<DocumentKind, Upload> uploads, boolean registering) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        for (DocumentKind kind : DocumentKind.values()) {
+            Upload upload = uploads.get(kind);
+            if (upload == null) {
+                if (registering) {
+                    errors.put(kind.getField(), ExpertForm.REQUIRED);
+                }
+                continue;
+            }
+            String problem = documentService.problemWith(upload.fileName(), upload.data());
+            if (problem != null) {
+                errors.put(kind.getField(), problem);
+            }
+        }
+        return errors;
     }
 
     private static String tooLargeMessage(IllegalStateException e) {
@@ -164,9 +185,13 @@ public class ExpertFormServlet extends HttpServlet {
         }
     }
 
-    private static void show(HttpServletRequest request, HttpServletResponse response, Long id, ExpertForm form,
-                             Map<String, String> errors) throws ServletException, IOException {
+    private void show(HttpServletRequest request, HttpServletResponse response, Long id, ExpertForm form,
+                      Map<String, String> errors) throws ServletException, IOException {
+        boolean editing = id != null && id > 0;
         request.setAttribute("expertId", id);
+        request.setAttribute("documentKinds", DocumentKind.values());
+        request.setAttribute("currentDocuments", editing ? documentService.current(id) : Map.of());
+        request.setAttribute("otherDocuments", editing ? documentService.others(id) : List.of());
         request.setAttribute("form", form);
         request.setAttribute("errors", errors);
         request.setAttribute("missingCount", ExpertForm.missingCount(errors));

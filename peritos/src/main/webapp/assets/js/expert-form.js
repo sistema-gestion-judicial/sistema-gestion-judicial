@@ -13,49 +13,53 @@
   subjectBoxes.forEach(function (box) { box.addEventListener('change', showSubjects); });
   showSubjects();
 
-  const input = document.getElementById('documents');
-  const zone = document.querySelector('.upload-zone');
-  const list = document.getElementById('selectedDocuments');
+  // Each document slot holds one PDF: choosing or dropping a file replaces the one selected before.
+  document.querySelectorAll('.upload-zone').forEach(function (zone) {
+    const input = zone.querySelector('input[type="file"]');
+    const list = document.getElementById(input.dataset.fileList);
 
-  function showFiles() {
-    list.replaceChildren();
-    Array.from(input.files).forEach(function (file) {
-      const item = document.createElement('li');
-      const icon = document.createElement('i');
-      icon.className = 'bi bi-file-earmark-pdf';
-      icon.setAttribute('aria-hidden', 'true');
-      const name = document.createElement('span');
-      name.textContent = file.name;
-      const size = document.createElement('small');
-      size.textContent = (file.size / (1024 * 1024)).toFixed(1) + ' MB';
-      item.append(icon, name, size);
-      list.append(item);
+    function showFile() {
+      list.replaceChildren();
+      Array.from(input.files).forEach(function (file) {
+        const item = document.createElement('li');
+        const icon = document.createElement('i');
+        icon.className = 'bi bi-file-earmark-pdf';
+        icon.setAttribute('aria-hidden', 'true');
+        const name = document.createElement('span');
+        name.textContent = file.name;
+        const size = document.createElement('small');
+        size.textContent = (file.size / (1024 * 1024)).toFixed(1) + ' MB';
+        item.append(icon, name, size);
+        list.append(item);
+      });
+    }
+
+    input.addEventListener('change', showFile);
+
+    ['dragenter', 'dragover'].forEach(function (type) {
+      zone.addEventListener(type, function (event) {
+        event.preventDefault();
+        zone.classList.add('is-dragging');
+      });
     });
-  }
 
-  input.addEventListener('change', showFiles);
-
-  ['dragenter', 'dragover'].forEach(function (type) {
-    zone.addEventListener(type, function (event) {
-      event.preventDefault();
-      zone.classList.add('is-dragging');
+    ['dragleave', 'drop'].forEach(function (type) {
+      zone.addEventListener(type, function (event) {
+        event.preventDefault();
+        zone.classList.remove('is-dragging');
+      });
     });
-  });
 
-  ['dragleave', 'drop'].forEach(function (type) {
-    zone.addEventListener(type, function (event) {
-      event.preventDefault();
-      zone.classList.remove('is-dragging');
+    zone.addEventListener('drop', function (event) {
+      const dropped = event.dataTransfer.files[0];
+      if (!dropped) {
+        return;
+      }
+      const files = new DataTransfer();
+      files.items.add(dropped);
+      input.files = files.files;
+      showFile();
     });
-  });
-
-  zone.addEventListener('drop', function (event) {
-    const files = new DataTransfer();
-    Array.from(input.files).concat(Array.from(event.dataTransfer.files)).forEach(function (file) {
-      files.items.add(file);
-    });
-    input.files = files.files;
-    showFiles();
   });
 })();
 
