@@ -46,7 +46,6 @@
       <option value="week" ${selectedPeriod == 'week' ? 'selected' : ''}>Fechas: Esta semana</option>
     </select>
     <a class="link-dark text-nowrap" href="${ctx}/requests">Limpiar filtros</a>
-    <button type="submit" class="btn btn-primary text-nowrap">Aplicar filtros</button>
   </form>
 
   <div class="list-band">

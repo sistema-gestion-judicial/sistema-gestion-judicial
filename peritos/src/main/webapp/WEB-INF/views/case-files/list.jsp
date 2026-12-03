@@ -41,7 +41,6 @@
       </c:forEach>
     </select>
     <a class="link-dark text-nowrap" href="${ctx}/case-files">Limpiar filtros</a>
-    <button type="submit" class="btn btn-primary text-nowrap">Aplicar filtros</button>
   </form>
 
   <div class="list-band">
