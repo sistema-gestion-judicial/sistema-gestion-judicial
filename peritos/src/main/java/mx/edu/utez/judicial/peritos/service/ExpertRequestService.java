@@ -2,9 +2,12 @@ package mx.edu.utez.judicial.peritos.service;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.TemporalAdjusters;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -17,6 +20,7 @@ import mx.edu.utez.judicial.peritos.model.Expert;
 import mx.edu.utez.judicial.peritos.model.ExpertRequest;
 import mx.edu.utez.judicial.peritos.model.RequestAnnex;
 import mx.edu.utez.judicial.peritos.model.RequestRow;
+import mx.edu.utez.judicial.peritos.model.RequestStatus;
 import mx.edu.utez.judicial.peritos.model.RequestSummary;
 import mx.edu.utez.judicial.peritos.model.ResultPage;
 import mx.edu.utez.judicial.peritos.util.SearchText;
@@ -64,6 +68,14 @@ public class ExpertRequestService {
             .limit(count)
             .map(request -> new RequestRow(request, experts.get(request.getExpertId())))
             .toList();
+    }
+
+    public Optional<ExpertRequest> nextHearing(LocalDateTime now) {
+        return requestDao.findAll().stream()
+            .filter(request -> request.getNextHearingAt() != null && !request.getNextHearingAt().isBefore(now))
+            .filter(request -> request.getStatus() != RequestStatus.CANCELLED
+                && request.getStatus() != RequestStatus.CONCLUDED)
+            .min(Comparator.comparing(ExpertRequest::getNextHearingAt));
     }
 
     public RequestSummary summary() {

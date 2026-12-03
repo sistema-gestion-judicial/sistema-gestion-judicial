@@ -26,7 +26,7 @@
       <ul class="notice-list">
         <c:forEach var="notice" items="${notices}">
           <li class="notice-item">
-            <i class="bi bi-calendar3" aria-hidden="true"></i>
+            <i class="bi ${notice.icon}" aria-hidden="true"></i>
             <div class="notice-body">
               <strong><c:out value="${notice.title}" /></strong>
               <span><c:out value="${notice.detail}" /> &middot; ${notice.dateText}</span>

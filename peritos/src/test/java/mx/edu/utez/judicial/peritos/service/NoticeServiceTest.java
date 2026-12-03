@@ -5,9 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.time.LocalDate;
 import java.util.List;
 import mx.edu.utez.judicial.peritos.dao.InMemoryExpertDao;
+import mx.edu.utez.judicial.peritos.dao.InMemoryExpertRequestDao;
 import mx.edu.utez.judicial.peritos.model.CertificationStatus;
 import mx.edu.utez.judicial.peritos.model.Expert;
+import mx.edu.utez.judicial.peritos.model.ExpertRequest;
 import mx.edu.utez.judicial.peritos.model.Notice;
+import mx.edu.utez.judicial.peritos.model.RequestStatus;
 import mx.edu.utez.judicial.peritos.model.Subject;
 import org.junit.jupiter.api.Test;
 
@@ -39,5 +42,21 @@ class NoticeServiceTest {
     private void add(String firstName, String lastName, LocalDate expiry, boolean active) {
         dao.insert(new Expert(null, firstName, lastName, firstName.toLowerCase() + "@peritos.mx", null,
             firstName, "Arquitectura", List.of(Subject.CIV), CertificationStatus.VALID, expiry, active));
+    }
+
+    @Test
+    void warnsAboutRequestsWithoutAnExpert() {
+        InMemoryExpertRequestDao requests = new InMemoryExpertRequestDao();
+        long id = requests.insert(new ExpertRequest(null, null, null, "k",
+            "2026/00431/12", Subject.PEN, "Criminalística", "Motivo",
+            RequestStatus.RECEIVED, null, null, null,
+            TODAY.atTime(9, 0), List.of()), "API_CLIENT", "audiencias").getId();
+        requests.markPending(id, "SYSTEM", null);
+
+        List<Notice> notices = new NoticeService(dao, requests, () -> TODAY).adminNotices();
+
+        assertEquals(1, notices.size());
+        assertEquals(NoticeService.UNASSIGNED_TITLE, notices.get(0).getTitle());
+        assertEquals("/requests/detail?folio=PER-2026-0001", notices.get(0).getLink());
     }
 }

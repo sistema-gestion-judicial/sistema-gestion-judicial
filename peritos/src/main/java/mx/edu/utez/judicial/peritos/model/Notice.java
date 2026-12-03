@@ -11,12 +11,14 @@ public class Notice {
     private final String detail;
     private final LocalDate date;
     private final String link;
+    private final String icon;
 
-    public Notice(String title, String detail, LocalDate date, String link) {
+    public Notice(String title, String detail, LocalDate date, String link, String icon) {
         this.title = title;
         this.detail = detail;
         this.date = date;
         this.link = link;
+        this.icon = icon;
     }
 
     public String getTitle() {
@@ -37,5 +39,9 @@ public class Notice {
 
     public String getLink() {
         return link;
+    }
+
+    public String getIcon() {
+        return icon;
     }
 }
