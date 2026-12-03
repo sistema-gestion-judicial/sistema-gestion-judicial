@@ -1,3 +1,105 @@
   </main>
 </div>
+<div class="toast-container position-fixed top-0 end-0 p-4">
+  <c:if test="${not empty sessionScope.flashSuccess}">
+    <div class="toast toast-mor is-success" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="5000">
+      <div class="toast-mor-body">
+        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+        <span><c:out value="${sessionScope.flashSuccess}" /></span>
+        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+      </div>
+    </div>
+    <c:remove var="flashSuccess" scope="session" />
+  </c:if>
+  <c:if test="${not empty sessionScope.flashError}">
+    <div class="toast toast-mor is-error" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="8000">
+      <div class="toast-mor-body">
+        <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+        <span><c:out value="${sessionScope.flashError}" /></span>
+        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+      </div>
+    </div>
+    <c:remove var="flashError" scope="session" />
+  </c:if>
+</div>
+<div class="modal fade modal-mor" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="confirmTitle"></h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0" id="confirmText"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="confirmCancel"></button>
+        <button type="button" class="btn btn-primary" id="confirmAccept"></button>
+      </div>
+    </div>
+  </div>
+</div>
+<c:if test="${not empty sessionScope.currentUser}">
+  <c:set var="passwordErrors" value="${sessionScope.passwordErrors}" />
+  <c:remove var="passwordErrors" scope="session" />
+  <c:set var="passwordForced" value="${sessionScope.currentUser.mustChangePassword}" />
+  <c:set var="returnPath" value="${requestScope['jakarta.servlet.forward.servlet_path']}" />
+  <c:if test="${not empty requestScope['jakarta.servlet.forward.query_string']}">
+    <c:set var="returnPath" value="${returnPath}?${requestScope['jakarta.servlet.forward.query_string']}" />
+  </c:if>
+  <div class="modal fade password-modal" id="passwordModal" tabindex="-1" aria-labelledby="passwordTitle" aria-hidden="true"
+       data-auto-open="${passwordForced or not empty passwordErrors}"
+       ${passwordForced ? 'data-bs-backdrop="static" data-bs-keyboard="false"' : ''}>
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" method="post" action="${ctx}/password/change" novalidate>
+        <input type="hidden" name="returnTo" value="<c:out value='${returnPath}' />">
+        <div class="password-modal-head">
+          <h2 class="modal-title" id="passwordTitle">Cambiar contraseña</h2>
+          <c:if test="${not passwordForced}">
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </c:if>
+        </div>
+        <c:if test="${passwordForced}">
+          <p class="password-modal-lead">Su contraseña es temporal. Cámbiela para continuar.</p>
+        </c:if>
+        <p class="password-modal-text">
+          Escriba su contraseña actual y la nueva. La nueva contraseña debe tener al menos 8 caracteres.
+        </p>
+        <div class="password-field">
+          <label for="currentPassword" class="form-label">Contraseña actual *</label>
+          <input type="password" class="form-control ${not empty passwordErrors.currentPassword ? 'is-invalid' : ''}"
+                 id="currentPassword" name="currentPassword" autocomplete="current-password"
+                 placeholder="Escriba su contraseña actual" required>
+          <c:if test="${not empty passwordErrors.currentPassword}">
+            <div class="invalid-feedback"><c:out value="${passwordErrors.currentPassword}" /></div>
+          </c:if>
+        </div>
+        <div class="password-field">
+          <label for="newPassword" class="form-label">Nueva contraseña *</label>
+          <input type="password" class="form-control ${not empty passwordErrors.newPassword ? 'is-invalid' : ''}"
+                 id="newPassword" name="newPassword" autocomplete="new-password" minlength="8"
+                 placeholder="Mínimo 8 caracteres" required>
+          <c:if test="${not empty passwordErrors.newPassword}">
+            <div class="invalid-feedback"><c:out value="${passwordErrors.newPassword}" /></div>
+          </c:if>
+        </div>
+        <div class="password-field">
+          <label for="confirmation" class="form-label">Confirmar nueva contraseña *</label>
+          <input type="password" class="form-control ${not empty passwordErrors.confirmation ? 'is-invalid' : ''}"
+                 id="confirmation" name="confirmation" autocomplete="new-password"
+                 placeholder="Repita la nueva contraseña" required>
+          <c:if test="${not empty passwordErrors.confirmation}">
+            <div class="invalid-feedback"><c:out value="${passwordErrors.confirmation}" /></div>
+          </c:if>
+        </div>
+        <div class="password-modal-actions">
+          <c:if test="${not passwordForced}">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          </c:if>
+          <button type="submit" class="btn btn-primary">Guardar contraseña</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</c:if>
 <%@ include file="/WEB-INF/views/layout/scripts.jspf" %>
