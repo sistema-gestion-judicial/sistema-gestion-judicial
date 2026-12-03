@@ -6,7 +6,10 @@ import java.time.format.DateTimeFormatter;
 public class AuditEntry {
 
     public static final String ENTITY_EXPERT = "EXPERT";
+    public static final String ENTITY_EXPERT_REQUEST = "EXPERT_REQUEST";
     public static final String ACTOR_USER = "USER";
+    public static final String ACTOR_SYSTEM = "SYSTEM";
+    public static final String ACTOR_API_CLIENT = "API_CLIENT";
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
@@ -43,6 +46,13 @@ public class AuditEntry {
         return new AuditEntry(null, LocalDateTime.now(), ACTOR_USER, null, action.name(), ENTITY_EXPERT,
             String.valueOf(expert.getId()), expert.getFullName(), null, expert.isActive() ? "ACTIVE" : "INACTIVE",
             reason);
+    }
+
+    public static AuditEntry ofRequest(AuditAction action, ExpertRequest request, String actorType,
+                                       String actorName, String reason) {
+        return new AuditEntry(null, LocalDateTime.now(), actorType, actorName, action.name(), ENTITY_EXPERT_REQUEST,
+            String.valueOf(request.getId()), request.getCaseFileNumber(), request.getFolio(),
+            request.getStatus().name(), reason);
     }
 
     public AuditEntry withId(Long newId) {
@@ -109,7 +119,7 @@ public class AuditEntry {
         if ("INACTIVE".equals(status)) {
             return "Inactivo";
         }
-        return status;
+        return RequestStatus.labelOf(status);
     }
 
     public String getReason() {

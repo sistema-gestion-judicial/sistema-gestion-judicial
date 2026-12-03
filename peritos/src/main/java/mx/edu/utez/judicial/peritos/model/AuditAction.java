@@ -5,7 +5,12 @@ public enum AuditAction {
     EXPERT_UPDATED("Editó los datos del perito"),
     DOCUMENT_UPLOADED("Subió un documento del perito"),
     EXPERT_DEACTIVATED("Desactivó al perito"),
-    EXPERT_ACTIVATED("Activó al perito");
+    EXPERT_ACTIVATED("Activó al perito"),
+    REQUEST_RECEIVED("Recibió la solicitud de peritaje"),
+    REQUEST_PENDING("Dejó la solicitud pendiente de asignación"),
+    REQUEST_AUTO_ASSIGNED("Asignó al perito automáticamente"),
+    REQUEST_ASSIGNED("Asignó al perito"),
+    REQUEST_REASSIGNED("Reasignó al perito");
 
     private final String label;
 
