@@ -7,11 +7,21 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.regex.Pattern;
+import mx.edu.utez.judicial.audiencias.dao.DataAccessException;
+import mx.edu.utez.judicial.audiencias.dao.HearingsDaos;
+import mx.edu.utez.judicial.audiencias.dao.user.UserDao;
+import mx.edu.utez.judicial.audiencias.model.user.User;
+import mx.edu.utez.judicial.audiencias.security.PasswordHasher;
 
 @WebServlet("/activar-cuenta")
 public class ActivateAccountServlet extends HttpServlet {
 
+    private static final Logger LOG = Logger.getLogger(ActivateAccountServlet.class.getName());
     private static final String VIEW = "/WEB-INF/views/auth/activar-cuenta.jsp";
     private static final Pattern STRONG_PASSWORD =
         Pattern.compile("^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!._\\-*?])(?=\\S+$).{8,}$");
@@ -31,32 +41,71 @@ public class ActivateAccountServlet extends HttpServlet {
                 session.removeAttribute("activateEmail");
             }
         }
+        resp.setHeader("Cache-Control", "no-store");
         req.getRequestDispatcher(VIEW).forward(req, resp);
     }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        String email = req.getParameter("email");
+        req.setCharacterEncoding("UTF-8");
+
+        String rawEmail = req.getParameter("email");
         String newPassword = req.getParameter("newPassword");
         String confirmPassword = req.getParameter("confirmPassword");
 
-        if (email == null || email.isBlank() || newPassword == null || !STRONG_PASSWORD.matcher(newPassword).matches()) {
-            redirectError(req, resp, email, "Verifica que el correo sea válido y la contraseña cumpla los requisitos.");
+        if (rawEmail == null || rawEmail.isBlank()
+            || newPassword == null
+            || !STRONG_PASSWORD.matcher(newPassword).matches()
+            || !PasswordHasher.isUsable(newPassword)) {
+            redirectError(req, resp, rawEmail,
+                "Verifica que el correo sea válido y la contraseña cumpla todos los requisitos.");
             return;
         }
+
+        String email = rawEmail.trim().toLowerCase(Locale.ROOT);
 
         if (!newPassword.equals(confirmPassword)) {
-            redirectError(req, resp, email.trim(), "Las contraseñas no coinciden.");
+            redirectError(req, resp, email, "Las contraseñas no coinciden.");
             return;
         }
 
-        // TODO: Cuando esté listo el DAO de registro de abogados, buscar el correo con status = 0,
-        // guardar la contraseña y actualizar status = 1. Por ahora informa que requiere aprobación:
-        redirectError(req, resp, email.trim(),
-            "Este correo aún no ha sido aprobado por un administrador. Solicita tu alta antes de activar tu cuenta.");
+        try {
+            UserDao userDao = HearingsDaos.userDao();
+            Optional<User> userOpt = userDao.findByEmail(email);
+
+            if (userOpt.isEmpty()) {
+                redirectError(req, resp, email,
+                    "Este correo aún no ha sido aprobado por un administrador. Solicita tu alta antes de activar tu cuenta.");
+                return;
+            }
+
+            User user = userOpt.get();
+            boolean pendingActivation = user.isMustChangePassword() || !Boolean.TRUE.equals(user.getStatus());
+
+            if (!pendingActivation) {
+                redirectError(req, resp, email,
+                    "Esta cuenta ya fue activada anteriormente. Inicia sesión o usa '¿Olvidó su contraseña?'.");
+                return;
+            }
+
+            String hashedPassword = PasswordHasher.hash(newPassword);
+            userDao.updatePassword(email, hashedPassword);
+            if (!Boolean.TRUE.equals(user.getStatus())) {
+                userDao.setStatus(user.getId(), true);
+            }
+
+            HttpSession session = req.getSession(true);
+            session.setAttribute("activateSuccess", true);
+            resp.sendRedirect(req.getContextPath() + "/login?activated=1");
+
+        } catch (DataAccessException | IllegalStateException e) {
+            LOG.log(Level.SEVERE, "Error al activar cuenta en MySQL", e);
+            redirectError(req, resp, email, "No se pudo completar la activación. Inténtalo más tarde.");
+        }
     }
 
-    private void redirectError(HttpServletRequest req, HttpServletResponse resp, String email, String message) throws IOException {
+    private void redirectError(HttpServletRequest req, HttpServletResponse resp, String email, String message)
+        throws IOException {
         HttpSession session = req.getSession(true);
         session.setAttribute("activateError", message);
         session.setAttribute("activateEmail", email);

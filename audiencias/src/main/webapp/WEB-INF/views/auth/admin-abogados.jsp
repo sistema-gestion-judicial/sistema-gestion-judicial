@@ -6,19 +6,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e9e9e2">
+  <meta name="csrf-token" content="${csrfToken}">
   <title>SGA Audiencias | Abogados de audiencia</title>
 
-  <!-- Hojas de estilo compartidas -->
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/abogados.css?v=<%= System.currentTimeMillis() %>">
 </head>
-<body>
+<body data-ctx="${pageContext.request.contextPath}">
 <div class="page layout-figma">
 
-  <!-- Barra Lateral Institucional -->
   <aside class="sidebar" aria-label="Menú lateral">
     <div>
-      <a class="sidebar-brand" href="${pageContext.request.contextPath}/mesas.jsp" aria-label="SGA Audiencias, inicio">
+      <a class="sidebar-brand" href="${pageContext.request.contextPath}/mesas" aria-label="SGA Audiencias, inicio">
         <svg width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true">
           <path d="M24 7v33M15 40h18M11 15h26" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
           <path d="M11 15 6 26h10l-5-11ZM37 15l-5 11h10l-5-11Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
@@ -28,7 +27,7 @@
       </a>
 
       <nav class="sidebar-nav" aria-label="Navegación principal">
-        <a href="${pageContext.request.contextPath}/mesas.jsp" class="sidebar-link">
+        <a href="${pageContext.request.contextPath}/mesas" class="sidebar-link">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <rect x="3" y="4" width="18" height="16" rx="2.5" stroke="currentColor" stroke-width="1.7"/>
             <path d="M3 10h18M9 4v16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
@@ -58,10 +57,8 @@
     </div>
   </aside>
 
-  <!-- Columna Derecha: Topbar + Contenido -->
   <div class="content-shell">
 
-    <!-- Topbar Flotante -->
     <header class="topbar">
       <div class="topbar-left">
         <div class="topbar-brand-compact">
@@ -72,7 +69,7 @@
         <span class="topbar-divider" aria-hidden="true"></span>
 
         <nav class="breadcrumb-nav" aria-label="Ruta de navegación">
-          <a href="${pageContext.request.contextPath}/mesas.jsp">Inicio</a>
+          <a href="${pageContext.request.contextPath}/mesas">Inicio</a>
           <span aria-hidden="true">&rsaquo;</span>
           <span class="breadcrumb-current">Abogados de audiencia</span>
         </nav>
@@ -92,7 +89,6 @@
     </header>
 
     <main>
-      <!-- Encabezado con Fondo de Estatua de la Justicia -->
       <section aria-labelledby="page-title" class="hero-banner-justice">
         <div class="heading-rule"></div>
         <h1 id="page-title" class="font-serif fw-normal text-dark mb-1">Abogados de audiencia</h1>
@@ -126,7 +122,6 @@
         </form>
       </section>
 
-      <!-- Contenedor Tabla de Abogados -->
       <section class="agenda" aria-labelledby="table-title">
         <div class="agenda-heading">
           <div>
@@ -154,7 +149,7 @@
         </div>
 
         <footer class="table-footer">
-          <span id="paginationSummary" aria-live="polite">Mostrando 1–4 de 36</span>
+          <span id="paginationSummary" aria-live="polite"></span>
           <nav class="pagination" aria-label="Paginación de abogados" id="pagination"></nav>
         </footer>
       </section>
@@ -200,11 +195,8 @@
 
       <div class="form-group full-width">
         <label for="regMesa">Mesa asignada</label>
-        <select id="regMesa" class="form-select" required>
-          <option value="Sin asignar">Sin asignar</option>
-          <option value="M-01">M-01</option>
-          <option value="M-02">M-02</option>
-          <option value="M-03">M-03</option>
+        <select id="regMesa" class="form-select">
+          <option value="">Sin asignar</option>
         </select>
       </div>
 
@@ -262,11 +254,8 @@
 
       <div class="form-group full-width">
         <label for="editMesa">Mesa asignada</label>
-        <select id="editMesa" class="form-select" required>
-          <option value="Sin asignar">Sin asignar</option>
-          <option value="M-01">M-01</option>
-          <option value="M-02">M-02</option>
-          <option value="M-03">M-03</option>
+        <select id="editMesa" class="form-select">
+          <option value="">Sin asignar</option>
         </select>
       </div>
 
@@ -286,6 +275,6 @@
   </div>
 </dialog>
 
-<script src="${pageContext.request.contextPath}/assets/js/abogados.js?v=1.0"></script>
+<script src="${pageContext.request.contextPath}/assets/js/abogados.js?v=2.0"></script>
 </body>
 </html>

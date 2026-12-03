@@ -13,21 +13,17 @@ import java.util.Set;
 import mx.edu.utez.judicial.audiencias.security.AuthSession;
 import mx.edu.utez.judicial.audiencias.security.SessionUser;
 
-/**
- * Everything that is not public needs a session. Pages under WEB-INF are only reached through a
- * servlet or a forward from one of these pages, so protecting these paths protects them too.
- */
 @WebFilter("/*")
 public class AuthFilter extends HttpFilter {
 
-    /** Reachable without a session. */
     private static final Set<String> PUBLIC_PATHS = Set.of(
-        "/", "/index.jsp", "/login", "/logout", "/recover.jsp", "/verify.jsp", "/newPassword.jsp");
+        "/", "/index.jsp", "/login", "/logout",
+        "/recover", "/verify-code", "/reset-password", "/activar-cuenta",
+        "/recover.jsp", "/verify.jsp", "/newPassword.jsp");
 
     private static final List<String> PUBLIC_PREFIXES = List.of("/assets/");
 
-    /** These answer for themselves: /mesas answers JSON 401 to fetch(), /api/ uses the API key. */
-    private static final Set<String> SELF_PROTECTED_PATHS = Set.of("/mesas");
+    private static final Set<String> SELF_PROTECTED_PATHS = Set.of("/mesas", "/abogados");
     private static final List<String> SELF_PROTECTED_PREFIXES = List.of("/api/");
 
     private static final Set<String> ADMIN_ONLY_PATHS = Set.of("/mesas.jsp", "/abogados.jsp");
@@ -42,7 +38,6 @@ public class AuthFilter extends HttpFilter {
             return;
         }
 
-        // Private pages must not be kept by the browser: "back" after logging out would show them
         response.setHeader("Cache-Control", "no-store");
 
         if (isSelfProtected(path)) {

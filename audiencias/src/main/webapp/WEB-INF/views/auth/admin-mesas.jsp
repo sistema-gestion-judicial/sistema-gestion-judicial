@@ -79,19 +79,12 @@
 
       <div class="topbar-right">
         <div class="profile-wrap">
-          <button type="button" class="profile" id="profileButton" aria-haspopup="menu" aria-expanded="false">
+          <div class="profile">
             <span class="avatar" aria-hidden="true">RS</span>
             <span class="profile-text">
               <span class="profile-name">Ricardo Salgado</span>
               <span class="profile-role">Administrador</span>
             </span>
-          </button>
-
-          <div class="profile-menu" id="profileMenu" role="menu">
-            <button type="button" role="menuitem">Mi perfil</button>
-            <form method="post" action="${pageContext.request.contextPath}/logout" style="margin:0;">
-              <button type="submit" role="menuitem">Cerrar sesión</button>
-            </form>
           </div>
         </div>
       </div>
@@ -206,7 +199,7 @@
         </select>
       </div>
 
-      <div class="form-group">
+      <div class="form-group full-width">
         <label for="regEstado">Estado inicial</label>
         <div class="d-flex align-items-center gap-2 mt-1">
           <label class="switch-toggle">
@@ -300,6 +293,6 @@
   </div>
 </dialog>
 
-<script src="${pageContext.request.contextPath}/assets/js/mesas.js?v=1.4"></script>
+<script src="${pageContext.request.contextPath}/assets/js/mesas.js?v=1.5"></script>
 </body>
 </html>
