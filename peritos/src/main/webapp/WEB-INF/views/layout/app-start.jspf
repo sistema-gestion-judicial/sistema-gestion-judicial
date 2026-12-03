@@ -32,19 +32,19 @@
         </c:when>
         <c:otherwise>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'home' ? 'active' : ''}">
-              <i class="bi bi-house"></i> Inicio <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'home' ? 'active' : ''}" href="${ctx}/home">
+              <i class="bi bi-house"></i> Inicio
+            </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'experts' ? 'active' : ''}">
-              <i class="bi bi-people"></i> Peritos <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'experts' ? 'active' : ''}" href="${ctx}/experts">
+              <i class="bi bi-people"></i> Peritos
+            </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'requests' ? 'active' : ''}">
-              <i class="bi bi-file-earmark-text"></i> Solicitudes <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'requests' ? 'active' : ''}" href="${ctx}/requests">
+              <i class="bi bi-file-earmark-text"></i> Solicitudes
+            </a>
           </li>
           <li>
             <span class="app-nav-link is-soon ${activeNav == 'case-files' ? 'active' : ''}">
@@ -52,9 +52,9 @@
             </span>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'log' ? 'active' : ''}">
-              <i class="bi bi-journal-text"></i> Bitácora <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'log' ? 'active' : ''}" href="${ctx}/audit-log">
+              <i class="bi bi-journal-text"></i> Bitácora
+            </a>
           </li>
         </c:otherwise>
       </c:choose>
@@ -84,8 +84,11 @@
               <c:when test="${not empty crumbParentUrl}">
                 <a href="${ctx}${crumbParentUrl}"><c:out value="${empty crumbParent ? 'Inicio' : crumbParent}" /></a>
               </c:when>
+              <c:when test="${empty crumbParent}">
+                <a href="${ctx}/home">Inicio</a>
+              </c:when>
               <c:otherwise>
-                <span><c:out value="${empty crumbParent ? 'Inicio' : crumbParent}" /></span>
+                <span><c:out value="${crumbParent}" /></span>
               </c:otherwise>
             </c:choose>
             <span class="app-bar-separator" aria-hidden="true">&rsaquo;</span>
@@ -94,9 +97,9 @@
         </c:choose>
       </nav>
       <div class="app-bar-end">
-        <span class="app-bar-notifications">
+        <a class="app-bar-notifications" href="${ctx}/notifications">
           <i class="bi bi-bell" aria-hidden="true"></i> Notificaciones
-        </span>
+        </a>
         <c:if test="${not empty sessionScope.currentUser}">
           <span class="app-bar-divider" aria-hidden="true"></span>
           <%@ include file="/WEB-INF/views/layout/user-chip.jspf" %>

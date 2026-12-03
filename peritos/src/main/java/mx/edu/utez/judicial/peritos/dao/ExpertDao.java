@@ -11,4 +11,8 @@ public interface ExpertDao {
     Optional<Expert> findById(long id);
 
     long insert(Expert expert);
+
+    void update(Expert expert);
+
+    void changeStatus(long id, boolean active, String reason);
 }
