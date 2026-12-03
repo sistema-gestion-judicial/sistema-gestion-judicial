@@ -97,6 +97,9 @@ echo "audiencias: $KEY_AUDIENCIAS"; echo "tocas: $KEY_TOCAS"; echo "peritos: $KE
 
 Guarda las claves: cada equipo recibe solo la suya, por mensaje privado, nunca en el repo.
 
+Cuando Audiencias ya esté desplegado, agrega `OFICIALIA_AUDIENCIAS_URL` (su URL, sin `/api/v1`) y
+`OFICIALIA_AUDIENCIAS_API_KEY` (la clave que te dé ese equipo). Sin la URL, Oficialía reparte mesas de ejemplo.
+
 ## 5. Compilar y desplegar
 
 ```bash
