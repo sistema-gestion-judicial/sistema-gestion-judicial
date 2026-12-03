@@ -1,0 +1,368 @@
+{
+  "info": {
+    "name": "Gestión de Peritos (SGP-2026)",
+    "description": "API de Peritos para Audiencias: enviar solicitudes de peritaje y consultar su estado. Pon la clave que te dio el equipo de Peritos en la variable apiKey (Current value, para que no se comparta). Contrato: contracts/peritos.yaml.\n\nOjo: \"Enviar solicitud de peritaje\" crea una solicitud real en la base a la que apunte baseUrl; para probar usa tu Peritos local.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "X-Api-Key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{apiKey}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/peritos",
+      "type": "string"
+    },
+    {
+      "key": "apiKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "folio",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Responds with JSON\", () => pm.response.to.be.json);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "health"
+          ]
+        },
+        "description": "Estado del sistema y de su base. No pide clave.",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "Enviar solicitud de peritaje",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Each run sends a new request: a new idempotencyKey makes Peritos create another folio.",
+              "pm.collectionVariables.set(\"idempotencyKey\", \"POSTMAN-\" + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json().data;",
+              "pm.test(\"Returns a folio PER-AAAA-NNNN\", () => pm.expect(data.folio).to.match(/^PER-\\d{4}-\\d{4}$/));",
+              "pm.test(\"Location header points to the request\", () => pm.expect(pm.response.headers.get(\"Location\")).to.include(data.folio));",
+              "pm.collectionVariables.set(\"folio\", data.folio);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/expert-requests",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "expert-requests"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idempotencyKey\": \"{{idempotencyKey}}\",\n  \"sourceRequestId\": \"POSTMAN-1\",\n  \"caseFileNumber\": \"2026/00431/12\",\n  \"subjectMatter\": \"PEN\",\n  \"specialty\": \"Psicología\",\n  \"justification\": \"Se requiere valoración psicológica de la víctima para determinar afectaciones emocionales.\",\n  \"nextHearingAt\": \"2026-12-15T10:00:00\",\n  \"annexes\": [\n    {\n      \"fileName\": \"oficio-de-solicitud.pdf\",\n      \"contentBase64\": \"JVBERi0xLjQKMSAwIG9iaiA8PCAvVHlwZSAvQ2F0YWxvZyA+PiBlbmRvYmoKdHJhaWxlciA8PCAvUm9vdCAxIDAgUiA+PgolJUVPRgo=\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Lo que Audiencias manda cuando el abogado envía la Nueva solicitud. Crea una solicitud REAL en la base a la que apunte baseUrl. Guarda el folio en la variable folio.\n\nspecialty debe ser exactamente un nombre del catálogo de Peritos, con acentos (por ejemplo Psicología o Grafoscopía). subjectMatter: CIV, FAM, MER o PEN. Anexos: hasta 10 PDF de 10 MB en Base64."
+      }
+    },
+    {
+      "name": "Reenviar la misma solicitud (no se duplica)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Same folio as before\", () => pm.expect(pm.response.json().data.folio).to.eql(pm.collectionVariables.get(\"folio\")));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/expert-requests",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "expert-requests"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idempotencyKey\": \"{{idempotencyKey}}\",\n  \"sourceRequestId\": \"POSTMAN-1\",\n  \"caseFileNumber\": \"2026/00431/12\",\n  \"subjectMatter\": \"PEN\",\n  \"specialty\": \"Psicología\",\n  \"justification\": \"Se requiere valoración psicológica de la víctima para determinar afectaciones emocionales.\",\n  \"nextHearingAt\": \"2026-12-15T10:00:00\",\n  \"annexes\": [\n    {\n      \"fileName\": \"oficio-de-solicitud.pdf\",\n      \"contentBase64\": \"JVBERi0xLjQKMSAwIG9iaiA8PCAvVHlwZSAvQ2F0YWxvZyA+PiBlbmRvYmoKdHJhaWxlciA8PCAvUm9vdCAxIDAgUiA+PgolJUVPRgo=\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Con el mismo idempotencyKey Peritos no crea otra: responde 200 con la que ya existe. Sirve si Audiencias no recibió la respuesta y reintenta."
+      }
+    },
+    {
+      "name": "Consultar solicitud por folio",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json().data;",
+              "pm.test(\"Same folio\", () => pm.expect(data.folio).to.eql(pm.collectionVariables.get(\"folio\")));",
+              "pm.test(\"Has status and statusLabel\", () => { pm.expect(data.status).to.be.a(\"string\"); pm.expect(data.statusLabel).to.be.a(\"string\"); });",
+              "pm.test(\"Says if an expert is assigned\", () => pm.expect(data.expertAssigned).to.be.a(\"boolean\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/expert-requests/{{folio}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "expert-requests",
+            "{{folio}}"
+          ]
+        },
+        "description": "Estado de una solicitud: status (RECEIVED, ASSIGNED, IN_PROGRESS, CONCLUDED), statusLabel en español y expertAssigned."
+      }
+    },
+    {
+      "name": "Solicitud con datos inválidos (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+              "const error = pm.response.json().error;",
+              "pm.test(\"Code INVALID_REQUEST\", () => pm.expect(error.code).to.eql(\"INVALID_REQUEST\"));",
+              "pm.test(\"Says which fields are wrong\", () => pm.expect(error.details.length).to.be.above(0));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/expert-requests",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "expert-requests"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idempotencyKey\": \"POSTMAN-INVALIDA\",\n  \"caseFileNumber\": \"431/2026\",\n  \"subjectMatter\": \"PENAL\",\n  \"specialty\": \"Grafoscopia\",\n  \"justification\": \"\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Ejemplo de lo que responde Peritos cuando algo está mal: en error.details viene cada campo. Aquí fallan el número de expediente, la materia, la especialidad (Grafoscopia sin acento) y la justificación vacía. No crea nada."
+      }
+    },
+    {
+      "name": "Folio que no existe (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Code EXPERT_REQUEST_NOT_FOUND\", () => pm.expect(pm.response.json().error.code).to.eql(\"EXPERT_REQUEST_NOT_FOUND\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/expert-requests/PER-2000-9999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "expert-requests",
+            "PER-2000-9999"
+          ]
+        },
+        "description": "Un folio con el formato correcto que no existe."
+      }
+    },
+    {
+      "name": "Sin clave (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/expert-requests/PER-2000-9999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "expert-requests",
+            "PER-2000-9999"
+          ]
+        },
+        "description": "Sin X-Api-Key Peritos rechaza todo excepto /api/v1/health.",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    }
+  ]
+}
