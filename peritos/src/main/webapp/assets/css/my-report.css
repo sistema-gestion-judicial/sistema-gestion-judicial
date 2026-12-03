@@ -328,3 +328,24 @@
 #draftSavedModal .modal-footer > * {
   margin: 0;
 }
+
+.report-pre {
+  white-space: pre-line;
+}
+
+.report-sent-note {
+  margin: 20px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #e4e9e0;
+  font-size: 13px;
+  line-height: 20px;
+  color: #404540;
+}
+
+.report-hearing-note {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 18px;
+  color: #6b4a22;
+}

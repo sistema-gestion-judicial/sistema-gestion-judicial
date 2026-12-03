@@ -15,4 +15,7 @@
   <c:if test="${not empty pageStyle}">
     <link rel="stylesheet" href="${ctx}/assets/css/${pageStyle}">
   </c:if>
+  <c:if test="${not empty pageStyleExtra}">
+    <link rel="stylesheet" href="${ctx}/assets/css/${pageStyleExtra}">
+  </c:if>
 </head>

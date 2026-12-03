@@ -18,6 +18,7 @@ import java.util.Map;
 import mx.edu.utez.judicial.peritos.exception.NotFoundException;
 import mx.edu.utez.judicial.peritos.exception.ReportLockedException;
 import mx.edu.utez.judicial.peritos.filter.AuthFilter;
+import mx.edu.utez.judicial.peritos.model.AssignmentRecord;
 import mx.edu.utez.judicial.peritos.model.ExpertCase;
 import mx.edu.utez.judicial.peritos.model.ExpertReport;
 import mx.edu.utez.judicial.peritos.model.ReportForm;
@@ -26,6 +27,7 @@ import mx.edu.utez.judicial.peritos.service.CaseFileService;
 import mx.edu.utez.judicial.peritos.service.ExpertCaseService;
 import mx.edu.utez.judicial.peritos.service.ExpertDocumentService;
 import mx.edu.utez.judicial.peritos.service.ExpertReportService;
+import mx.edu.utez.judicial.peritos.service.ExpertRequestService;
 
 @WebServlet("/my-cases/report")
 @MultipartConfig(maxFileSize = 60L * 1024 * 1024, maxRequestSize = 60L * 1024 * 1024)
@@ -34,11 +36,13 @@ public class MyReportServlet extends HttpServlet {
     public static final String FLASH_DRAFT_SAVED = "reportDraftSaved";
 
     private static final String VIEW = "/WEB-INF/views/my-cases/report.jsp";
+    private static final String SENT_VIEW = "/WEB-INF/views/my-cases/report-sent.jsp";
     private static final String LIST = "/my-cases";
 
     private final ExpertCaseService caseService = new ExpertCaseService();
     private final ExpertReportService reportService = new ExpertReportService();
     private final CaseFileService caseFileService = new CaseFileService();
+    private final ExpertRequestService requestService = new ExpertRequestService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -48,9 +52,19 @@ public class MyReportServlet extends HttpServlet {
             return;
         }
         ExpertReport report = reportService.report(item).orElse(null);
-        if (report != null && report.isLocked() || report == null && item.isDelivered()) {
-            request.getSession().setAttribute(ExpertFormServlet.FLASH_SUCCESS,
-                "El dictamen de " + item.request().getFolio() + " ya se envió.");
+        if (report != null && report.isLocked()) {
+            User user = (User) request.getSession().getAttribute(AuthFilter.SESSION_USER);
+            List<AssignmentRecord> history = requestService.history(item.request().getId());
+            request.setAttribute("item", item);
+            request.setAttribute("report", report);
+            request.setAttribute("expertName", user.getFullName());
+            request.setAttribute("lastAssignment", history.isEmpty() ? null : history.get(history.size() - 1));
+            request.setAttribute("caseFile",
+                caseFileService.caseFile(item.request().getCaseFileNumber()).orElse(null));
+            request.getRequestDispatcher(SENT_VIEW).forward(request, response);
+            return;
+        }
+        if (item.isDelivered()) {
             response.sendRedirect(request.getContextPath() + LIST);
             return;
         }
@@ -99,7 +113,7 @@ public class MyReportServlet extends HttpServlet {
         if (issue) {
             request.getSession().setAttribute(ExpertFormServlet.FLASH_SUCCESS,
                 "Se envió el dictamen de " + item.request().getFolio() + ".");
-            response.sendRedirect(request.getContextPath() + LIST);
+            response.sendRedirect(request.getContextPath() + "/my-cases/report?folio=" + folio);
         } else {
             request.getSession().setAttribute(FLASH_DRAFT_SAVED, true);
             response.sendRedirect(request.getContextPath() + "/my-cases/report?folio=" + folio);

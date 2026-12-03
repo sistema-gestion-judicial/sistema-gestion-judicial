@@ -1,10 +1,14 @@
 package mx.edu.utez.judicial.peritos.model;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ExpertReport {
+
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
     private final Long id;
     private final long requestId;
@@ -91,6 +95,14 @@ public class ExpertReport {
 
     public LocalDateTime getIssuedAt() {
         return issuedAt;
+    }
+
+    public String getIssuedDateText() {
+        return issuedAt == null ? "" : issuedAt.format(DATE);
+    }
+
+    public String getIssuedTimeText() {
+        return issuedAt == null ? "" : issuedAt.format(TIME);
     }
 
     public LocalDateTime getUpdatedAt() {
