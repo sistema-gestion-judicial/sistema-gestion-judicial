@@ -13,50 +13,50 @@
       <c:choose>
         <c:when test="${navRole == 'expert'}">
           <li>
-            <a class="app-nav-link ${activeNav == 'home' ? 'active' : ''}" href="${ctx}/home">
-              <i class="bi bi-house"></i> Inicio
+            <a class="app-nav-link ${activeNav == 'home' ? 'active' : ''}" href="${ctx}/home" title="Inicio">
+              <i class="bi bi-house"></i> <span class="app-nav-label">Inicio</span>
             </a>
           </li>
           <li>
-            <a class="app-nav-link ${activeNav == 'assignments' ? 'active' : ''}" href="${ctx}/my-cases">
-              <i class="bi bi-file-earmark-text"></i> Mis peritajes
+            <a class="app-nav-link ${activeNav == 'assignments' ? 'active' : ''}" href="${ctx}/my-cases" title="Mis peritajes">
+              <i class="bi bi-file-earmark-text"></i> <span class="app-nav-label">Mis peritajes</span>
             </a>
           </li>
           <li>
-            <a class="app-nav-link ${activeNav == 'reports' ? 'active' : ''}" href="${ctx}/my-cases/reports">
-              <i class="bi bi-pencil"></i> Dictámenes
+            <a class="app-nav-link ${activeNav == 'reports' ? 'active' : ''}" href="${ctx}/my-cases/reports" title="Dictámenes">
+              <i class="bi bi-pencil"></i> <span class="app-nav-label">Dictámenes</span>
             </a>
           </li>
           <li>
-            <a class="app-nav-link ${activeNav == 'notifications' ? 'active' : ''}" href="${ctx}/my-cases/notifications">
-              <i class="bi bi-bell"></i> Notificaciones
+            <a class="app-nav-link ${activeNav == 'notifications' ? 'active' : ''}" href="${ctx}/my-cases/notifications" title="Notificaciones">
+              <i class="bi bi-bell"></i> <span class="app-nav-label">Notificaciones</span>
             </a>
           </li>
         </c:when>
         <c:otherwise>
           <li>
-            <a class="app-nav-link ${activeNav == 'home' ? 'active' : ''}" href="${ctx}/home">
-              <i class="bi bi-house"></i> Inicio
+            <a class="app-nav-link ${activeNav == 'home' ? 'active' : ''}" href="${ctx}/home" title="Inicio">
+              <i class="bi bi-house"></i> <span class="app-nav-label">Inicio</span>
             </a>
           </li>
           <li>
-            <a class="app-nav-link ${activeNav == 'experts' ? 'active' : ''}" href="${ctx}/experts">
-              <i class="bi bi-people"></i> Peritos
+            <a class="app-nav-link ${activeNav == 'experts' ? 'active' : ''}" href="${ctx}/experts" title="Peritos">
+              <i class="bi bi-people"></i> <span class="app-nav-label">Peritos</span>
             </a>
           </li>
           <li>
-            <a class="app-nav-link ${activeNav == 'requests' ? 'active' : ''}" href="${ctx}/requests">
-              <i class="bi bi-file-earmark-text"></i> Solicitudes
+            <a class="app-nav-link ${activeNav == 'requests' ? 'active' : ''}" href="${ctx}/requests" title="Solicitudes">
+              <i class="bi bi-file-earmark-text"></i> <span class="app-nav-label">Solicitudes</span>
             </a>
           </li>
           <li>
-            <a class="app-nav-link ${activeNav == 'case-files' ? 'active' : ''}" href="${ctx}/case-files">
-              <i class="bi bi-folder2"></i> Expedientes
+            <a class="app-nav-link ${activeNav == 'case-files' ? 'active' : ''}" href="${ctx}/case-files" title="Expedientes">
+              <i class="bi bi-folder2"></i> <span class="app-nav-label">Expedientes</span>
             </a>
           </li>
           <li>
-            <a class="app-nav-link ${activeNav == 'log' ? 'active' : ''}" href="${ctx}/audit-log">
-              <i class="bi bi-journal-text"></i> Bitácora
+            <a class="app-nav-link ${activeNav == 'log' ? 'active' : ''}" href="${ctx}/audit-log" title="Bitácora">
+              <i class="bi bi-journal-text"></i> <span class="app-nav-label">Bitácora</span>
             </a>
           </li>
         </c:otherwise>
@@ -64,8 +64,8 @@
     </ul>
 
     <form class="app-sidebar-footer" method="post" action="${ctx}/logout">
-      <button type="submit" class="app-nav-link">
-        <span class="icon-sign-out" aria-hidden="true"></span> Cerrar sesión
+      <button type="submit" class="app-nav-link" title="Cerrar sesión">
+        <span class="icon-sign-out" aria-hidden="true"></span> <span class="app-nav-label">Cerrar sesión</span>
       </button>
     </form>
   </aside>

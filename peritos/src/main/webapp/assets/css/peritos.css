@@ -1129,3 +1129,423 @@ a.app-bar-notifications {
   line-height: 22px;
   color: var(--mor-text-secondary, #404540);
 }
+
+/* ---- Fit to any screen ---------------------------------------------------
+   Wide screens keep the Figma layout. Below that the page tightens step by step instead of scrolling
+   sideways: smaller spacing and table cells, an icon-only menu, and on phones a bar menu and tables
+   shown as one card per row (peritos.js copies each column name into data-label). */
+
+.page-title {
+  font-size: clamp(32px, 1.6vw + 22px, 48px);
+  line-height: 1.25;
+}
+
+/* Laptops: everything in the tables fits without a side scroll */
+@media (max-width: 1440px) {
+  .table-mor thead th,
+  .list-table thead th {
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: normal;
+  }
+
+  .table-mor tbody td,
+  .list-table tbody td {
+    padding: 10px 12px;
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .table-mor thead th:first-child,
+  .table-mor tbody td:first-child {
+    padding-left: 24px;
+  }
+
+  .table-mor thead th:last-child,
+  .table-mor tbody td:last-child {
+    padding-right: 24px;
+  }
+
+  .list-table tbody td {
+    height: 56px;
+  }
+
+  /* Expert lists drop their fixed Figma column widths so every column shares the space */
+  .list-table.is-cases {
+    table-layout: auto;
+  }
+
+  .list-table.is-cases th {
+    width: auto !important;
+  }
+
+  .list-table.is-cases tbody td {
+    white-space: normal;
+  }
+
+  .summary-cards {
+    gap: 16px;
+  }
+
+  .summary-card {
+    min-height: 0;
+    padding: 12px 20px;
+  }
+
+  .summary-card strong {
+    font-size: 30px;
+    line-height: 38px;
+  }
+}
+
+/* Short screens (laptops at 768 or 720 high): less empty space above the content */
+@media (max-height: 860px) and (min-width: 993px) {
+  .app-bar {
+    margin-bottom: 28px;
+  }
+
+  .app-sidebar {
+    min-height: 0;
+  }
+
+  .app-nav {
+    padding-top: 16px;
+  }
+
+  .app-nav-link {
+    min-height: 46px;
+  }
+
+  .app-brand-logo {
+    width: 64px;
+    height: 64px;
+  }
+
+  .list-filters {
+    padding: 14px 24px;
+  }
+
+  .list-footer {
+    min-height: 0;
+    padding: 10px 24px;
+  }
+}
+
+/* Small laptops and tablets across: the menu keeps only its icons */
+@media (max-width: 1240px) and (min-width: 993px) {
+  .app-shell {
+    --mor-sidebar-width: 76px;
+    --mor-sidebar-gap: 20px;
+  }
+
+  .app-main {
+    padding-right: 24px;
+  }
+
+  .app-sidebar {
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+
+  .app-brand {
+    margin: 0 6px;
+  }
+
+  .app-brand-logo {
+    width: 48px;
+    height: 48px;
+  }
+
+  .app-brand-name,
+  .app-nav-label {
+    display: none;
+  }
+
+  .app-nav-link {
+    justify-content: center;
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .app-bar .user-chip-role {
+    display: none;
+  }
+
+  .summary-cards {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+
+/* The bar keeps the page name and gives up the parent step first */
+@media (max-width: 1240px) {
+  .app-bar-breadcrumb {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .app-bar-breadcrumb > :not(:last-child) {
+    display: none;
+  }
+
+  .app-bar-breadcrumb [aria-current="page"] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Tablets and phones: the menu becomes a bar across the top */
+@media (max-width: 992px) {
+  .app-sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 0 0 18px 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .app-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-brand {
+    flex-direction: row;
+    flex-shrink: 0;
+    gap: 6px;
+    margin: 0;
+    padding: 0 8px 0 0;
+    border-right: 1px solid rgba(111, 127, 106, 0.5);
+    border-bottom: 0;
+  }
+
+  .app-brand-logo {
+    width: 32px;
+    height: 32px;
+  }
+
+  .app-brand-name {
+    margin-top: 0;
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .app-nav {
+    flex-direction: row;
+    gap: 4px;
+    padding: 0;
+  }
+
+  .app-nav-link {
+    min-height: 40px;
+    padding: 6px 12px;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .app-nav-link .bi {
+    flex-basis: 18px;
+    font-size: 18px;
+  }
+
+  .app-sidebar-footer {
+    flex-shrink: 0;
+    margin-top: 0;
+    margin-left: auto;
+  }
+
+  .summary-cards,
+  .summary-cards.is-four,
+  .summary-cards.is-three {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  .home-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .list-filters .list-search {
+    max-width: none;
+  }
+}
+
+@media (max-width: 992px) and (min-width: 768px) {
+  .app-nav-link:not(.active) .app-nav-label,
+  .app-sidebar-footer .app-nav-label {
+    display: none;
+  }
+}
+
+/* Phones */
+@media (max-width: 767.98px) {
+  .app-nav-label,
+  .app-brand-name {
+    display: none;
+  }
+
+  .summary-cards > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .app-sidebar-footer .app-nav-label {
+    display: none;
+  }
+
+  .app-nav-link {
+    padding: 6px 10px;
+  }
+
+  .app-bar {
+    margin-bottom: 20px;
+  }
+
+  .page-head,
+  .page-head.is-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-head-side,
+  .page-head.is-form .page-head-side {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+
+  .page-head-side .btn {
+    flex: 1 1 auto;
+  }
+
+  .summary-cards,
+  .summary-cards.is-four,
+  .summary-cards.is-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .summary-card {
+    padding: 10px 14px;
+  }
+
+  .summary-card strong {
+    font-size: 26px;
+    line-height: 32px;
+  }
+
+  .summary-card span {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .list-filters {
+    padding: 14px 16px;
+  }
+
+  .list-filters > * {
+    flex: 1 1 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .list-filters .list-select {
+    flex-basis: calc(50% - 8px);
+  }
+
+  .list-filters .btn {
+    margin-left: 0 !important;
+  }
+
+  .list-band,
+  .list-footer {
+    flex-wrap: wrap;
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .list-footer .pagination {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .home-card-header {
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+
+  #expertForm .section-card-body {
+    padding: 20px 16px;
+  }
+
+  #expertForm .section-card-head {
+    flex-wrap: wrap;
+  }
+
+  #expertForm .access-button {
+    margin-bottom: 12px;
+  }
+}
+
+/* Tablets in portrait and phones: one card per row, the column name to the left of each value */
+@media (max-width: 900px) {
+  .table-responsive {
+    overflow-x: visible;
+  }
+
+  .table-mor,
+  .table-mor tbody,
+  .table-mor tr,
+  .table-mor td {
+    display: block;
+    width: 100% !important;
+  }
+
+  .table-mor thead {
+    display: none;
+  }
+
+  .table-mor tbody tr {
+    padding: 10px 16px;
+    background-size: calc(100% - 32px) 1px;
+    background-position: 16px 100%;
+  }
+
+  .table-mor tbody td,
+  .list-table tbody td,
+  .table-mor tbody td:first-child,
+  .table-mor tbody td:last-child {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    height: auto;
+    padding: 4px 0;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .table-mor tbody td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    max-width: 45%;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 700;
+    text-align: left;
+    text-transform: uppercase;
+    color: var(--mor-text-secondary, #404540);
+  }
+
+  .table-mor tbody td[colspan] {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .table-mor tbody td > * {
+    min-width: 0;
+  }
+}

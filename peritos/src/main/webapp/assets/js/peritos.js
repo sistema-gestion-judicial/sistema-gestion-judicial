@@ -8,6 +8,20 @@
     bootstrap.Modal.getOrCreateInstance(passwordModal).show();
   }
 
+  // On small screens each table row is shown as a card, so every cell needs the name of its column.
+  document.querySelectorAll('table.table-mor').forEach(function (table) {
+    const headers = Array.from(table.querySelectorAll('thead th')).map(function (th) {
+      return th.textContent.trim();
+    });
+    table.querySelectorAll('tbody tr').forEach(function (row) {
+      Array.from(row.children).forEach(function (cell, index) {
+        if (!cell.hasAttribute('colspan') && headers[index]) {
+          cell.dataset.label = headers[index];
+        }
+      });
+    });
+  });
+
   document.querySelectorAll('.toast').forEach(function (toast) {
     bootstrap.Toast.getOrCreateInstance(toast).show();
   });
