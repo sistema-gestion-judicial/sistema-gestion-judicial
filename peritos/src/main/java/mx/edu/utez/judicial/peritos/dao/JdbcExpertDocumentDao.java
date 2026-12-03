@@ -9,6 +9,9 @@ import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 import mx.edu.utez.judicial.common.db.Database;
+import mx.edu.utez.judicial.peritos.model.AuditAction;
+import mx.edu.utez.judicial.peritos.model.AuditEntry;
+import mx.edu.utez.judicial.peritos.model.Expert;
 import mx.edu.utez.judicial.peritos.model.ExpertDocument;
 
 public class JdbcExpertDocumentDao implements ExpertDocumentDao {
@@ -44,17 +47,32 @@ public class JdbcExpertDocumentDao implements ExpertDocumentDao {
     public long insert(ExpertDocument document) {
         String sql = "INSERT INTO expert_documents (expert_id, file_name, size_bytes, stored_path, uploaded_at) "
             + "VALUES (?, ?, ?, ?, ?)";
-        try (Connection connection = database.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            statement.setLong(1, document.getExpertId());
-            statement.setString(2, document.getFileName());
-            statement.setInt(3, document.getSizeBytes());
-            statement.setString(4, document.getStoredPath());
-            statement.setTimestamp(5, Timestamp.valueOf(document.getUploadedAt()));
-            statement.executeUpdate();
-            try (ResultSet keys = statement.getGeneratedKeys()) {
-                keys.next();
-                return keys.getLong(1);
+        try (Connection connection = database.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                long id;
+                try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                    statement.setLong(1, document.getExpertId());
+                    statement.setString(2, document.getFileName());
+                    statement.setInt(3, document.getSizeBytes());
+                    statement.setString(4, document.getStoredPath());
+                    statement.setTimestamp(5, Timestamp.valueOf(document.getUploadedAt()));
+                    statement.executeUpdate();
+                    try (ResultSet keys = statement.getGeneratedKeys()) {
+                        keys.next();
+                        id = keys.getLong(1);
+                    }
+                }
+                Expert expert = JdbcExpertDao.findById(connection, document.getExpertId());
+                if (expert != null) {
+                    JdbcAuditLogDao.record(connection,
+                        AuditEntry.ofExpert(AuditAction.DOCUMENT_UPLOADED, expert, document.getFileName()));
+                }
+                connection.commit();
+                return id;
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
             }
         } catch (SQLException e) {
             throw new DataAccessException("Could not save the document " + document.getFileName(), e);
