@@ -7,12 +7,11 @@ import java.util.List;
 import java.util.Optional;
 
 public interface UserDao {
-
     Optional<User> findByEmail(String email);
 
     User update(User usuario);
 
-    int insert(User user,String pass);
+    int insert(User user, String pass);
 
     String authenticate(String email);
 
@@ -21,6 +20,9 @@ public interface UserDao {
     List<User> findByRole(Role role);
 
     Optional<User> findById(int id);
+
+    // Recuperar contraseña
+    void updatePassword(String email, String passwordHash);
 
     void setStatus(int userId, boolean status);
 

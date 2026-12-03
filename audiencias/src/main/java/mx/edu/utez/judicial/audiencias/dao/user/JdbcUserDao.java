@@ -162,6 +162,22 @@ public class JdbcUserDao implements UserDao {
         }
     }
 
+    // Recuperación de password
+    @Override
+    public void updatePassword(String email, String passwordHash) {
+        String sql = "UPDATE users SET password = ?, must_change_password = 0 WHERE email = ?";
+        try (Connection con = database.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, passwordHash);
+            ps.setString(2, email);
+            if (ps.executeUpdate() == 0) {
+                throw new DataAccessException("User not found with email " + email, null);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to update password", e);
+        }
+    }
+
     @Override
     public void setStatus(int userId, boolean status) {
         String sql = "UPDATE users SET status = ? WHERE id = ?";

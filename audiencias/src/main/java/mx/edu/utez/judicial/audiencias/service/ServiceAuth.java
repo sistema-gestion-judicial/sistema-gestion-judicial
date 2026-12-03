@@ -29,10 +29,6 @@ public class ServiceAuth {
 
     private static final int MAX_EMAIL_LENGTH = 150; // users.email VARCHAR(150)
 
-    /**
-     * Checked when the email does not exist, so a missing account takes as long to answer as a wrong
-     * password and the response time does not reveal which emails are registered.
-     */
     private static final String DUMMY_HASH = PasswordHasher.hash("not-a-real-password");
 
     private final UserDao userDao;

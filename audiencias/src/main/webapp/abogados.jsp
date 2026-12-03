@@ -1,2 +1,2 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<jsp:forward page="/WEB-INF/views/auth/admin-abogados.jsp" />
+<jsp:forward page="/abogados" />

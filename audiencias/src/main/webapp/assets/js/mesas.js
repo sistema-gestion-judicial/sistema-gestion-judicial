@@ -420,6 +420,7 @@
         deskName: $("regNumero").value,
         courtId: $("regJuzgado").value,
         matter: $("regMateria").value,
+        userId: null,
         active: $("regEstado").checked
       }));
     });
@@ -451,27 +452,6 @@
       searchQuery = "";
       activeMateria = "";
       loadMesas();
-    });
-
-    // ---------- Menú de perfil ----------
-
-    const profileButton = $("profileButton");
-    const profileMenu = $("profileMenu");
-    const closeProfileMenu = () => {
-      profileButton.setAttribute("aria-expanded", "false");
-      profileMenu.classList.remove("is-open");
-    };
-
-    profileButton.addEventListener("click", () => {
-      const expanded = profileButton.getAttribute("aria-expanded") === "true";
-      profileButton.setAttribute("aria-expanded", String(!expanded));
-      profileMenu.classList.toggle("is-open", !expanded);
-    });
-    document.addEventListener("click", (e) => {
-      if (!profileButton.contains(e.target) && !profileMenu.contains(e.target)) closeProfileMenu();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeProfileMenu();
     });
 
     // ---------- Arranque ----------
