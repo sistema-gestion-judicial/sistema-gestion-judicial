@@ -1,0 +1,36 @@
+package mx.edu.utez.judicial.peritos.listener;
+
+import jakarta.servlet.ServletContextEvent;
+import jakarta.servlet.ServletContextListener;
+import jakarta.servlet.annotation.WebListener;
+import java.io.IOException;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.logging.Logger;
+import mx.edu.utez.judicial.common.db.Database;
+import mx.edu.utez.judicial.common.db.SqlMigrator;
+import mx.edu.utez.judicial.peritos.dao.PeritosDaos;
+
+@WebListener
+public class DatabaseStartupListener implements ServletContextListener {
+
+    public static final List<String> MIGRATIONS = List.of(
+        "V001__create_experts.sql",
+        "V002__create_expert_documents.sql");
+
+    private static final Logger LOG = Logger.getLogger(DatabaseStartupListener.class.getName());
+
+    @Override
+    public void contextInitialized(ServletContextEvent event) {
+        PeritosDaos.database().ifPresentOrElse(this::migrate,
+            () -> LOG.info("PERITOS_DB_URL is not set: using in-memory data"));
+    }
+
+    private void migrate(Database database) {
+        try {
+            new SqlMigrator(database, getClass().getClassLoader()).migrate("db/migration", MIGRATIONS);
+        } catch (SQLException | IOException e) {
+            throw new IllegalStateException("Could not prepare the peritos database", e);
+        }
+    }
+}

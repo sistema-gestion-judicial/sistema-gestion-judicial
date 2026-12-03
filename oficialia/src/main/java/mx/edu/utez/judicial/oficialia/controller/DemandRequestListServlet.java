@@ -7,15 +7,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
-import java.util.List;
 import mx.edu.utez.judicial.oficialia.filter.AuthFilter;
-import mx.edu.utez.judicial.oficialia.model.DemandRequest;
+import mx.edu.utez.judicial.oficialia.model.DemandRequestFilter;
 import mx.edu.utez.judicial.oficialia.model.RequestStatus;
 import mx.edu.utez.judicial.oficialia.model.User;
 import mx.edu.utez.judicial.oficialia.service.DemandRequestService;
 
 /**
- * Lists the demand requests of the user's court with optional filters (RF 3.2).
+ * Lists the demand requests of the user's court, filtered and one page at a time (DFR 3.2).
  */
 @WebServlet("/demand-requests")
 public class DemandRequestListServlet extends HttpServlet {
@@ -28,30 +27,33 @@ public class DemandRequestListServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        String query = request.getParameter("q");
-        RequestStatus status = parseStatus(request.getParameter("status"));
+        DemandRequestFilter filter = new DemandRequestFilter();
+        filter.setFolio(request.getParameter("folio"));
+        filter.setPlaintiff(request.getParameter("plaintiff"));
+        filter.setDefendant(request.getParameter("defendant"));
+        filter.setMatter(request.getParameter("matter"));
+        filter.setStatus(request.getParameter("status"));
+        filter.setReceivedFrom(request.getParameter("receivedFrom"));
+        filter.setReceivedTo(request.getParameter("receivedTo"));
         User user = (User) request.getSession().getAttribute(AuthFilter.SESSION_USER);
 
-        List<DemandRequest> demandRequests = demandRequestService.search(user.getCourtName(), query, status);
-
-        request.setAttribute("demandRequests", demandRequests);
-        request.setAttribute("totalCount", demandRequestService.countByCourt(user.getCourtName()));
+        request.setAttribute("filter", filter);
+        // A date that cannot be read is marked and left out of the search, the other filters still apply
+        request.setAttribute("errors", filter.validate());
+        request.setAttribute("page", demandRequestService.search(user.getCourtName(), filter, parsePage(request)));
+        request.setAttribute("matters", demandRequestService.subjectMatterNames());
         request.setAttribute("statuses", RequestStatus.values());
-        request.setAttribute("query", query == null ? "" : query);
-        request.setAttribute("selectedStatus", status == null ? "" : status.name());
         moveFlashMessage(request);
 
         request.getRequestDispatcher("/WEB-INF/views/demand-requests/list.jsp").forward(request, response);
     }
 
-    private static RequestStatus parseStatus(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
+    /** A missing or invalid page number shows the first page. */
+    private static int parsePage(HttpServletRequest request) {
         try {
-            return RequestStatus.valueOf(value);
-        } catch (IllegalArgumentException e) {
-            return null;
+            return Integer.parseInt(request.getParameter("page"));
+        } catch (NumberFormatException e) {
+            return 1;
         }
     }
 

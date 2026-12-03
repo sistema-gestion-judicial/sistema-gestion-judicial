@@ -4,9 +4,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import mx.edu.utez.judicial.oficialia.model.Court;
 import mx.edu.utez.judicial.oficialia.model.CourtAddress;
 import mx.edu.utez.judicial.oficialia.model.JudicialDistrict;
+import mx.edu.utez.judicial.oficialia.model.NewUserAccount;
 import mx.edu.utez.judicial.oficialia.model.SubjectMatter;
 import mx.edu.utez.judicial.oficialia.util.CatalogNames;
 
@@ -18,7 +20,7 @@ public class InMemoryCatalogDao implements CatalogDao {
 
     private static final List<String> ALL_MATTERS = List.of("CIV", "FAM", "MER", "PEN");
 
-    private static final List<SubjectMatter> SUBJECT_MATTERS = List.of(
+    private List<SubjectMatter> subjectMatters = List.of(
         new SubjectMatter(1, "CIV", "Civil", null, true), new SubjectMatter(2, "FAM", "Familiar", null, true),
         new SubjectMatter(3, "MER", "Mercantil", null, true), new SubjectMatter(4, "PEN", "Penal", null, true));
 
@@ -33,6 +35,19 @@ public class InMemoryCatalogDao implements CatalogDao {
         court("05", "Juzgado de Yautepec", "YAU", "Distrito judicial de Yautepec", "Yautepec"),
         court("07", "Juzgado de Jojutla", "JOJ", "Distrito judicial de Jojutla", "Jojutla"),
         court("12", "Juzgado de Cuautla", "CUA", "Distrito judicial de Cuautla", "Cuautla"));
+
+    // Looked up when a court is registered, not before: InMemoryUserDao builds a catalog of its own while it
+    // starts, and asking for its instance here would make the two wait for each other
+    private final Supplier<InMemoryUserDao> users;
+
+    /** A catalog whose registered administrators go to the shared in-memory accounts. */
+    public InMemoryCatalogDao() {
+        this(InMemoryUserDao::getInstance);
+    }
+
+    public InMemoryCatalogDao(Supplier<InMemoryUserDao> users) {
+        this.users = users;
+    }
 
     @Override
     public synchronized List<JudicialDistrict> findJudicialDistricts() {
@@ -76,6 +91,23 @@ public class InMemoryCatalogDao implements CatalogDao {
     }
 
     @Override
+    public synchronized void updateJudicialDistrictStatus(String code, boolean active) {
+        districts = districts.stream()
+            .map(district -> district.getCode().equals(code) ? new JudicialDistrict(code, district.getName(),
+                district.getSeatMunicipality(), active) : district)
+            .toList();
+    }
+
+    @Override
+    public synchronized void updateCourtStatus(String code, boolean active) {
+        courts = courts.stream()
+            .map(court -> court.getCode().equals(code) ? new Court(code, court.getNumber(), court.getName(),
+                court.getDistrictCode(), court.getJudicialDistrict(), court.getAddress(),
+                court.getSubjectMatterCodes(), active) : court)
+            .toList();
+    }
+
+    @Override
     public synchronized List<Court> findCourts() {
         return courts;
     }
@@ -85,9 +117,72 @@ public class InMemoryCatalogDao implements CatalogDao {
         return courts.stream().filter(court -> court.getCode().equals(code)).findFirst();
     }
 
+    /**
+     * Checks every unique value before changing anything, and adds the administrator before the court so a
+     * repeated e-mail leaves the catalog as it was.
+     */
     @Override
-    public List<SubjectMatter> findSubjectMatters() {
-        return SUBJECT_MATTERS;
+    public synchronized void insertCourt(Court court, NewUserAccount administrator) {
+        if (courts.stream().anyMatch(other -> other.getCode().equals(court.getCode()))) {
+            throw new DuplicateCodeException(court.getCode(), null);
+        }
+        if (courts.stream().anyMatch(other -> other.getNumber() == court.getNumber())) {
+            throw new DuplicateNumberException(court.getNumber(), null);
+        }
+        if (courts.stream().anyMatch(other -> CatalogNames.sameName(other.getName(), court.getName()))) {
+            throw new DuplicateNameException(court.getName(), null);
+        }
+        users.get().insert(administrator, court.getName());
+        List<Court> updated = new ArrayList<>(courts);
+        updated.add(court);
+        courts = List.copyOf(updated);
+    }
+
+    @Override
+    public synchronized List<SubjectMatter> findSubjectMatters() {
+        return subjectMatters.stream()
+            .sorted(Comparator.comparing(matter -> CatalogNames.key(matter.getName())))
+            .toList();
+    }
+
+    @Override
+    public synchronized Optional<SubjectMatter> findSubjectMatter(String code) {
+        return subjectMatters.stream().filter(matter -> matter.getCode().equals(code)).findFirst();
+    }
+
+    @Override
+    public synchronized void insertSubjectMatter(SubjectMatter matter) {
+        if (subjectMatters.stream().anyMatch(other -> other.getCode().equalsIgnoreCase(matter.getCode()))) {
+            throw new DuplicateCodeException(matter.getCode(), null);
+        }
+        if (subjectMatters.stream().anyMatch(other -> CatalogNames.sameName(other.getName(), matter.getName()))) {
+            throw new DuplicateNameException(matter.getName(), null);
+        }
+        int id = subjectMatters.stream().mapToInt(SubjectMatter::getId).max().orElse(0) + 1;
+        List<SubjectMatter> updated = new ArrayList<>(subjectMatters);
+        updated.add(new SubjectMatter(id, matter.getCode(), matter.getName(), matter.getDescription(),
+            matter.isActive()));
+        subjectMatters = List.copyOf(updated);
+    }
+
+    @Override
+    public synchronized void updateSubjectMatter(String code, String name, String description) {
+        if (subjectMatters.stream().anyMatch(other -> !other.getCode().equals(code)
+                && CatalogNames.sameName(other.getName(), name))) {
+            throw new DuplicateNameException(name, null);
+        }
+        subjectMatters = subjectMatters.stream()
+            .map(matter -> matter.getCode().equals(code)
+                ? new SubjectMatter(matter.getId(), code, name, description, matter.isActive()) : matter)
+            .toList();
+    }
+
+    @Override
+    public synchronized void updateSubjectMatterStatus(String code, boolean active) {
+        subjectMatters = subjectMatters.stream()
+            .map(matter -> matter.getCode().equals(code) ? new SubjectMatter(matter.getId(), code,
+                matter.getName(), matter.getDescription(), active) : matter)
+            .toList();
     }
 
     private static Court withDistrictName(Court court, String districtName) {

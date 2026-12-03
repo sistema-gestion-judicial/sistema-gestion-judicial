@@ -51,6 +51,7 @@ public class DemandRequestRuleServlet extends HttpServlet {
         RulingForm form = new RulingForm();
         form.setDecision(request.getParameter("decision"));
         form.setReason(request.getParameter("reason"));
+        form.setObservations(request.getParameter("observations"));
         Map<String, String> errors = form.validate();
         if (!errors.isEmpty()) {
             request.setAttribute("errors", errors);
@@ -67,10 +68,12 @@ public class DemandRequestRuleServlet extends HttpServlet {
         try {
             DemandRequest ruled = rulingService.rule(folio, currentUser(request), form);
             request.getSession().setAttribute(DemandRequestListServlet.FLASH_MESSAGE, successMessage(ruled));
+            // Every request gets an answer: the receipt is ready to print right after the ruling (DFR 3.5)
+            redirect(request, response, "/demand-requests/receipt", folio);
         } catch (BusinessRuleException e) {
             request.getSession().setAttribute(DemandRequestListServlet.FLASH_WARNING, e.getMessage());
+            redirectToDetail(request, response, folio);
         }
-        redirectToDetail(request, response, folio);
     }
 
     /** Returns the request, or answers the error itself and returns null. */
@@ -94,12 +97,13 @@ public class DemandRequestRuleServlet extends HttpServlet {
         request.setAttribute("demandRequest", demandRequest);
         request.setAttribute("form", form);
         request.setAttribute("maxReasonLength", RulingForm.MAX_REASON_LENGTH);
+        request.setAttribute("maxObservationsLength", RulingForm.MAX_OBSERVATIONS_LENGTH);
         request.getRequestDispatcher(VIEW).forward(request, response);
     }
 
     private static String successMessage(DemandRequest ruled) {
         if (ruled.getStatus() == RequestStatus.INADMISSIBLE) {
-            return "La solicitud quedó como no procedente. El motivo quedó registrado para el acuse del demandante.";
+            return "La solicitud quedó como no procedente. Entregue este acuse con el motivo al demandante.";
         }
         if (ruled.isDeskPending()) {
             return "La solicitud quedó como procedente con el expediente " + ruled.getCaseFileNumber()
@@ -111,8 +115,13 @@ public class DemandRequestRuleServlet extends HttpServlet {
 
     private static void redirectToDetail(HttpServletRequest request, HttpServletResponse response, String folio)
             throws IOException {
+        redirect(request, response, "/demand-requests/detail", folio);
+    }
+
+    private static void redirect(HttpServletRequest request, HttpServletResponse response, String path,
+            String folio) throws IOException {
         String encoded = URLEncoder.encode(folio == null ? "" : folio, StandardCharsets.UTF_8);
-        response.sendRedirect(request.getContextPath() + "/demand-requests/detail?folio=" + encoded);
+        response.sendRedirect(request.getContextPath() + path + "?folio=" + encoded);
     }
 
     private static User currentUser(HttpServletRequest request) {

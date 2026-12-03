@@ -1,0 +1,105 @@
+<body>
+<div class="app-shell">
+  <aside class="app-sidebar">
+    <div class="app-brand">
+      <div class="app-brand-logo" role="img" aria-label="Sistema de Gestión de Peritos"></div>
+      <div class="app-brand-name">Peritos</div>
+    </div>
+
+    <ul class="app-nav">
+      <c:choose>
+        <c:when test="${navRole == 'expert'}">
+          <li>
+            <span class="app-nav-link is-soon ${activeNav == 'home' ? 'active' : ''}">
+              <i class="bi bi-house"></i> Inicio <span class="soon-tag">Pronto</span>
+            </span>
+          </li>
+          <li>
+            <span class="app-nav-link is-soon ${activeNav == 'assignments' ? 'active' : ''}">
+              <i class="bi bi-file-earmark-text"></i> Mis peritajes <span class="soon-tag">Pronto</span>
+            </span>
+          </li>
+          <li>
+            <span class="app-nav-link is-soon ${activeNav == 'opinions' ? 'active' : ''}">
+              <i class="bi bi-pencil"></i> Dictámenes <span class="soon-tag">Pronto</span>
+            </span>
+          </li>
+          <li>
+            <span class="app-nav-link is-soon ${activeNav == 'notifications' ? 'active' : ''}">
+              <i class="bi bi-bell"></i> Notificaciones <span class="soon-tag">Pronto</span>
+            </span>
+          </li>
+        </c:when>
+        <c:otherwise>
+          <li>
+            <span class="app-nav-link is-soon ${activeNav == 'home' ? 'active' : ''}">
+              <i class="bi bi-house"></i> Inicio <span class="soon-tag">Pronto</span>
+            </span>
+          </li>
+          <li>
+            <span class="app-nav-link is-soon ${activeNav == 'experts' ? 'active' : ''}">
+              <i class="bi bi-people"></i> Peritos <span class="soon-tag">Pronto</span>
+            </span>
+          </li>
+          <li>
+            <span class="app-nav-link is-soon ${activeNav == 'requests' ? 'active' : ''}">
+              <i class="bi bi-file-earmark-text"></i> Solicitudes <span class="soon-tag">Pronto</span>
+            </span>
+          </li>
+          <li>
+            <span class="app-nav-link is-soon ${activeNav == 'case-files' ? 'active' : ''}">
+              <i class="bi bi-folder2"></i> Expedientes <span class="soon-tag">Pronto</span>
+            </span>
+          </li>
+          <li>
+            <span class="app-nav-link is-soon ${activeNav == 'log' ? 'active' : ''}">
+              <i class="bi bi-journal-text"></i> Bitácora <span class="soon-tag">Pronto</span>
+            </span>
+          </li>
+        </c:otherwise>
+      </c:choose>
+    </ul>
+
+    <div class="app-sidebar-footer">
+      <span class="app-nav-link is-soon">
+        <span class="icon-sign-out" aria-hidden="true"></span> Cerrar sesión <span class="soon-tag">Pronto</span>
+      </span>
+    </div>
+  </aside>
+
+  <main class="app-main">
+    <header class="app-bar">
+      <div class="app-bar-brand">
+        <span class="app-bar-system">SGP</span>
+        <span class="app-bar-area">Peritos</span>
+      </div>
+      <span class="app-bar-divider" aria-hidden="true"></span>
+      <nav class="app-bar-breadcrumb" aria-label="Ruta de navegación">
+        <c:choose>
+          <c:when test="${pageTitle == 'Inicio'}">
+            <span aria-current="page">Inicio</span>
+          </c:when>
+          <c:otherwise>
+            <c:choose>
+              <c:when test="${not empty crumbParentUrl}">
+                <a href="${ctx}${crumbParentUrl}"><c:out value="${empty crumbParent ? 'Inicio' : crumbParent}" /></a>
+              </c:when>
+              <c:otherwise>
+                <span><c:out value="${empty crumbParent ? 'Inicio' : crumbParent}" /></span>
+              </c:otherwise>
+            </c:choose>
+            <span class="app-bar-separator" aria-hidden="true">&rsaquo;</span>
+            <span aria-current="page"><c:out value="${pageTitle}" /></span>
+          </c:otherwise>
+        </c:choose>
+      </nav>
+      <div class="app-bar-end">
+        <span class="app-bar-notifications">
+          <i class="bi bi-bell" aria-hidden="true"></i> Notificaciones
+        </span>
+        <c:if test="${not empty sessionScope.currentUser}">
+          <span class="app-bar-divider" aria-hidden="true"></span>
+          <%@ include file="/WEB-INF/views/layout/user-chip.jspf" %>
+        </c:if>
+      </div>
+    </header>

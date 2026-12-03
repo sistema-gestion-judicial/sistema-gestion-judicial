@@ -1,0 +1,152 @@
+package mx.edu.utez.judicial.peritos.dao;
+
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
+import java.sql.Statement;
+import java.sql.Types;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import mx.edu.utez.judicial.common.db.Database;
+import mx.edu.utez.judicial.peritos.model.CertificationStatus;
+import mx.edu.utez.judicial.peritos.model.Expert;
+import mx.edu.utez.judicial.peritos.model.Subject;
+
+public class JdbcExpertDao implements ExpertDao {
+
+    private static final int MYSQL_DUPLICATE_ENTRY = 1062;
+
+    private static final String SELECT_EXPERTS = "SELECT id, first_name, last_name, email, phone, "
+        + "professional_license, specialty, certification_status, certification_expiry, active FROM experts";
+
+    private final Database database;
+
+    public JdbcExpertDao(Database database) {
+        this.database = database;
+    }
+
+    @Override
+    public List<Expert> findAll() {
+        try (Connection connection = database.getConnection()) {
+            Map<Long, List<Subject>> subjects = new HashMap<>();
+            try (PreparedStatement statement = connection.prepareStatement(
+                     "SELECT expert_id, subject_code FROM expert_subjects ORDER BY subject_code");
+                 ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    subjects.computeIfAbsent(rows.getLong("expert_id"), id -> new ArrayList<>())
+                        .add(Subject.valueOf(rows.getString("subject_code")));
+                }
+            }
+            List<Expert> experts = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement(
+                     SELECT_EXPERTS + " ORDER BY last_name, first_name");
+                 ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    experts.add(toExpert(rows, subjects.getOrDefault(rows.getLong("id"), List.of())));
+                }
+            }
+            return experts;
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not read the experts", e);
+        }
+    }
+
+    @Override
+    public Optional<Expert> findById(long id) {
+        try (Connection connection = database.getConnection()) {
+            List<Subject> subjects = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement(
+                     "SELECT subject_code FROM expert_subjects WHERE expert_id = ? ORDER BY subject_code")) {
+                statement.setLong(1, id);
+                try (ResultSet rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        subjects.add(Subject.valueOf(rows.getString("subject_code")));
+                    }
+                }
+            }
+            try (PreparedStatement statement = connection.prepareStatement(SELECT_EXPERTS + " WHERE id = ?")) {
+                statement.setLong(1, id);
+                try (ResultSet rows = statement.executeQuery()) {
+                    return rows.next() ? Optional.of(toExpert(rows, subjects)) : Optional.empty();
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not read the expert " + id, e);
+        }
+    }
+
+    @Override
+    public long insert(Expert expert) {
+        String sql = "INSERT INTO experts (first_name, last_name, email, phone, professional_license, specialty, "
+            + "certification_status, certification_expiry, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        try (Connection connection = database.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                long id;
+                try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                    statement.setString(1, expert.getFirstName());
+                    statement.setString(2, expert.getLastName());
+                    statement.setString(3, expert.getEmail());
+                    statement.setString(4, expert.getPhone());
+                    statement.setString(5, expert.getProfessionalLicense());
+                    statement.setString(6, expert.getSpecialty());
+                    if (expert.getCertificationStatus() == null) {
+                        statement.setNull(7, Types.VARCHAR);
+                    } else {
+                        statement.setString(7, expert.getCertificationStatus().name());
+                    }
+                    statement.setDate(8, expert.getCertificationExpiry() == null ? null
+                        : Date.valueOf(expert.getCertificationExpiry()));
+                    statement.setBoolean(9, expert.isActive());
+                    statement.executeUpdate();
+                    try (ResultSet keys = statement.getGeneratedKeys()) {
+                        keys.next();
+                        id = keys.getLong(1);
+                    }
+                }
+                try (PreparedStatement statement = connection.prepareStatement(
+                         "INSERT INTO expert_subjects (expert_id, subject_code) VALUES (?, ?)")) {
+                    for (Subject subject : expert.getSubjects()) {
+                        statement.setLong(1, id);
+                        statement.setString(2, subject.name());
+                        statement.addBatch();
+                    }
+                    statement.executeBatch();
+                }
+                connection.commit();
+                return id;
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
+        } catch (SQLIntegrityConstraintViolationException e) {
+            if (e.getErrorCode() == MYSQL_DUPLICATE_ENTRY) {
+                boolean licenseClashed = e.getMessage() != null && e.getMessage().contains("professional_license");
+                throw licenseClashed
+                    ? new DuplicateExpertException(DuplicateExpertException.Field.PROFESSIONAL_LICENSE,
+                        expert.getProfessionalLicense(), e)
+                    : new DuplicateExpertException(DuplicateExpertException.Field.EMAIL, expert.getEmail(), e);
+            }
+            throw new DataAccessException("Could not save the expert " + expert.getEmail(), e);
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not save the expert " + expert.getEmail(), e);
+        }
+    }
+
+    private static Expert toExpert(ResultSet row, List<Subject> subjects) throws SQLException {
+        String status = row.getString("certification_status");
+        Date expiry = row.getDate("certification_expiry");
+        LocalDate expiryDate = expiry == null ? null : expiry.toLocalDate();
+        return new Expert(row.getLong("id"), row.getString("first_name"), row.getString("last_name"),
+            row.getString("email"), row.getString("phone"), row.getString("professional_license"),
+            row.getString("specialty"), subjects, status == null ? null : CertificationStatus.valueOf(status),
+            expiryDate, row.getBoolean("active"));
+    }
+}

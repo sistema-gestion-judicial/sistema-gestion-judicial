@@ -90,7 +90,7 @@ class RouteRulesTest {
 
     @Test
     void onlyTheCourtAdministratorManagesUsers() {
-        for (String path : new String[] {"/users", "/users/new"}) {
+        for (String path : new String[] {"/users", "/users/new", "/users/edit", "/users/status"}) {
             assertTrue(RouteRules.canAccess(path, UserRole.COURT_ADMIN), path);
             assertFalse(RouteRules.canAccess(path, UserRole.CLERK), path);
             assertFalse(RouteRules.canAccess(path, UserRole.JUDICIAL_BODY_ADMIN), path);
@@ -114,8 +114,10 @@ class RouteRulesTest {
     }
 
     @Test
-    void onlyTheJudicialBodyAdministratorManagesJudicialDistricts() {
-        for (String path : new String[] {"/judicial-districts", "/judicial-districts/new", "/judicial-districts/edit"}) {
+    void onlyTheJudicialBodyAdministratorManagesTheCatalogs() {
+        for (String path : new String[] {"/judicial-districts", "/judicial-districts/new", "/judicial-districts/edit",
+            "/judicial-districts/status", "/courts/status",
+            "/subject-matters", "/subject-matters/new", "/subject-matters/edit", "/subject-matters/status"}) {
             assertTrue(RouteRules.canAccess(path, UserRole.JUDICIAL_BODY_ADMIN), path);
             assertFalse(RouteRules.canAccess(path, UserRole.COURT_ADMIN), path);
             assertFalse(RouteRules.canAccess(path, UserRole.CLERK), path);
@@ -123,9 +125,23 @@ class RouteRulesTest {
     }
 
     @Test
+    void onlyTheJudicialBodyAdministratorRegistersCourts() {
+        assertTrue(RouteRules.canAccess("/courts/new", UserRole.JUDICIAL_BODY_ADMIN));
+        assertFalse(RouteRules.canAccess("/courts/new", UserRole.COURT_ADMIN));
+        assertFalse(RouteRules.canAccess("/courts/new", UserRole.CLERK));
+    }
+
+    @Test
     void everyRoleLooksUpTheCourtsCatalog() {
         for (UserRole role : UserRole.values()) {
             assertTrue(RouteRules.canAccess("/courts", role), role.name());
         }
+    }
+
+    @Test
+    void onlyTheClerkCorrectsARequest() {
+        assertTrue(RouteRules.canAccess("/demand-requests/edit", UserRole.CLERK));
+        assertFalse(RouteRules.canAccess("/demand-requests/edit", UserRole.COURT_ADMIN));
+        assertFalse(RouteRules.canAccess("/demand-requests/edit", UserRole.JUDICIAL_BODY_ADMIN));
     }
 }
