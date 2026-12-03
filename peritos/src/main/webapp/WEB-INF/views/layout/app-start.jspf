@@ -1,3 +1,6 @@
+<c:if test="${sessionScope.currentUser.expert}">
+  <c:set var="navRole" value="expert" />
+</c:if>
 <body>
 <div class="app-shell">
   <aside class="app-sidebar">
@@ -32,14 +35,14 @@
         </c:when>
         <c:otherwise>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'home' ? 'active' : ''}">
-              <i class="bi bi-house"></i> Inicio <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'home' ? 'active' : ''}" href="${ctx}/home">
+              <i class="bi bi-house"></i> Inicio
+            </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'experts' ? 'active' : ''}">
-              <i class="bi bi-people"></i> Peritos <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'experts' ? 'active' : ''}" href="${ctx}/experts">
+              <i class="bi bi-people"></i> Peritos
+            </a>
           </li>
           <li>
             <span class="app-nav-link is-soon ${activeNav == 'requests' ? 'active' : ''}">
@@ -52,19 +55,19 @@
             </span>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'log' ? 'active' : ''}">
-              <i class="bi bi-journal-text"></i> Bitácora <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'log' ? 'active' : ''}" href="${ctx}/audit-log">
+              <i class="bi bi-journal-text"></i> Bitácora
+            </a>
           </li>
         </c:otherwise>
       </c:choose>
     </ul>
 
-    <div class="app-sidebar-footer">
-      <span class="app-nav-link is-soon">
-        <span class="icon-sign-out" aria-hidden="true"></span> Cerrar sesión <span class="soon-tag">Pronto</span>
-      </span>
-    </div>
+    <form class="app-sidebar-footer" method="post" action="${ctx}/logout">
+      <button type="submit" class="app-nav-link">
+        <span class="icon-sign-out" aria-hidden="true"></span> Cerrar sesión
+      </button>
+    </form>
   </aside>
 
   <main class="app-main">
@@ -84,8 +87,11 @@
               <c:when test="${not empty crumbParentUrl}">
                 <a href="${ctx}${crumbParentUrl}"><c:out value="${empty crumbParent ? 'Inicio' : crumbParent}" /></a>
               </c:when>
+              <c:when test="${empty crumbParent}">
+                <a href="${ctx}/home">Inicio</a>
+              </c:when>
               <c:otherwise>
-                <span><c:out value="${empty crumbParent ? 'Inicio' : crumbParent}" /></span>
+                <span><c:out value="${crumbParent}" /></span>
               </c:otherwise>
             </c:choose>
             <span class="app-bar-separator" aria-hidden="true">&rsaquo;</span>
@@ -94,9 +100,18 @@
         </c:choose>
       </nav>
       <div class="app-bar-end">
-        <span class="app-bar-notifications">
-          <i class="bi bi-bell" aria-hidden="true"></i> Notificaciones
-        </span>
+        <c:choose>
+          <c:when test="${navRole == 'expert'}">
+            <span class="app-bar-notifications is-soon">
+              <i class="bi bi-bell" aria-hidden="true"></i> Notificaciones
+            </span>
+          </c:when>
+          <c:otherwise>
+            <a class="app-bar-notifications" href="${ctx}/notifications">
+              <i class="bi bi-bell" aria-hidden="true"></i> Notificaciones
+            </a>
+          </c:otherwise>
+        </c:choose>
         <c:if test="${not empty sessionScope.currentUser}">
           <span class="app-bar-divider" aria-hidden="true"></span>
           <%@ include file="/WEB-INF/views/layout/user-chip.jspf" %>

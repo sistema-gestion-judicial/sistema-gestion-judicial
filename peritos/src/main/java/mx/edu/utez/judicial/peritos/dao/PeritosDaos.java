@@ -17,6 +17,14 @@ public final class PeritosDaos {
         .<ExpertDocumentDao>map(JdbcExpertDocumentDao::new)
         .orElseGet(InMemoryExpertDocumentDao::getInstance);
 
+    private static final AuditLogDao AUDIT_LOG = DATABASE
+        .<AuditLogDao>map(JdbcAuditLogDao::new)
+        .orElseGet(InMemoryAuditLogDao::getInstance);
+
+    private static final UserDao USERS = DATABASE
+        .<UserDao>map(JdbcUserDao::new)
+        .orElseGet(InMemoryUserDao::getInstance);
+
     private PeritosDaos() {
     }
 
@@ -30,5 +38,13 @@ public final class PeritosDaos {
 
     public static ExpertDocumentDao documents() {
         return DOCUMENTS;
+    }
+
+    public static UserDao users() {
+        return USERS;
+    }
+
+    public static AuditLogDao auditLog() {
+        return AUDIT_LOG;
     }
 }
