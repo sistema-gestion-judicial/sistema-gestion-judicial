@@ -1,17 +1,21 @@
 package mx.edu.utez.judicial.peritos.service;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import mx.edu.utez.judicial.peritos.dao.AuditLogDao;
 import mx.edu.utez.judicial.peritos.dao.ExpertDao;
 import mx.edu.utez.judicial.peritos.dao.ExpertRequestDao;
 import mx.edu.utez.judicial.peritos.dao.PeritosDaos;
 import mx.edu.utez.judicial.peritos.exception.NotFoundException;
 import mx.edu.utez.judicial.peritos.model.AssignmentRecord;
+import mx.edu.utez.judicial.peritos.model.AuditEntry;
 import mx.edu.utez.judicial.peritos.model.Expert;
 import mx.edu.utez.judicial.peritos.model.ExpertRequest;
+import mx.edu.utez.judicial.peritos.model.RequestAnnex;
 import mx.edu.utez.judicial.peritos.model.RequestRow;
 import mx.edu.utez.judicial.peritos.model.RequestSummary;
 import mx.edu.utez.judicial.peritos.model.ResultPage;
@@ -22,17 +26,20 @@ public class ExpertRequestService {
     public static final int PAGE_SIZE = 5;
 
     static final String UNKNOWN_REQUEST = "La solicitud que busca no existe.";
+    static final String UNKNOWN_ANNEX = "El anexo que busca no existe.";
 
     private final ExpertRequestDao requestDao;
     private final ExpertDao expertDao;
+    private final AuditLogDao auditLogDao;
 
     public ExpertRequestService() {
-        this(PeritosDaos.requests(), PeritosDaos.experts());
+        this(PeritosDaos.requests(), PeritosDaos.experts(), PeritosDaos.auditLog());
     }
 
-    public ExpertRequestService(ExpertRequestDao requestDao, ExpertDao expertDao) {
+    public ExpertRequestService(ExpertRequestDao requestDao, ExpertDao expertDao, AuditLogDao auditLogDao) {
         this.requestDao = requestDao;
         this.expertDao = expertDao;
+        this.auditLogDao = auditLogDao;
     }
 
     public ResultPage<RequestRow> search(String text, String subjectCode, String statusCode, LocalDate receivedOn,
@@ -72,6 +79,22 @@ public class ExpertRequestService {
 
     public List<AssignmentRecord> history(long requestId) {
         return requestDao.findHistory(requestId);
+    }
+
+    public List<AuditEntry> timeline(long requestId) {
+        String id = String.valueOf(requestId);
+        return auditLogDao.findAll().stream()
+            .filter(entry -> AuditEntry.ENTITY_EXPERT_REQUEST.equals(entry.getEntityType()))
+            .filter(entry -> id.equals(entry.getEntityId()))
+            .sorted(Comparator.comparing(AuditEntry::getOccurredAt).thenComparing(AuditEntry::getId))
+            .toList();
+    }
+
+    public RequestAnnex annex(String folio, long annexId) {
+        return get(folio).getRequest().getAnnexes().stream()
+            .filter(annex -> annex.getId() == annexId)
+            .findFirst()
+            .orElseThrow(() -> new NotFoundException(UNKNOWN_ANNEX));
     }
 
     public List<ExpertRequest> findByCaseFile(String caseFileNumber) {

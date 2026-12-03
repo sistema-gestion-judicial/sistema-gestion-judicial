@@ -27,7 +27,7 @@ class ExpertRequestServiceTest {
 
     private final InMemoryExpertDao experts = new InMemoryExpertDao();
     private final InMemoryExpertRequestDao requests = new InMemoryExpertRequestDao();
-    private final ExpertRequestService service = new ExpertRequestService(requests, experts);
+    private final ExpertRequestService service = new ExpertRequestService(requests, experts, requests.auditLog());
     private long expertId;
 
     private ExpertRequest request(String key, String caseFile, Subject subject, LocalDateTime receivedAt) {
@@ -81,5 +81,18 @@ class ExpertRequestServiceTest {
     void findsOneByFolio() {
         assertEquals("Ana Lopez", service.get("PER-2026-0001").getExpertName());
         assertThrows(NotFoundException.class, () -> service.get("PER-2026-0099"));
+    }
+
+    @Test
+    void theTimelineShowsOnlyTheMovesOfTheRequestOldestFirst() {
+        long id = service.get("PER-2026-0001").getRequest().getId();
+
+        assertEquals(List.of("REQUEST_RECEIVED", "REQUEST_ASSIGNED"),
+            service.timeline(id).stream().map(entry -> entry.getAction()).toList());
+    }
+
+    @Test
+    void anUnknownAnnexIsNotFound() {
+        assertThrows(NotFoundException.class, () -> service.annex("PER-2026-0001", 5));
     }
 }
