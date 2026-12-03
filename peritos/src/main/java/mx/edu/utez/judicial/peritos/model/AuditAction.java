@@ -12,7 +12,9 @@ public enum AuditAction {
     REQUEST_AUTO_ASSIGNED("Asignó al perito automáticamente"),
     REQUEST_ASSIGNED("Asignó al perito"),
     REQUEST_REASSIGNED("Reasignó al perito"),
-    REQUEST_NOTIFIED("Notificó al perito asignado");
+    REQUEST_NOTIFIED("Notificó al perito asignado"),
+    REPORT_DRAFT_SAVED("Guardó el borrador del dictamen"),
+    REPORT_ISSUED("Envió el dictamen");
 
     private final String label;
 

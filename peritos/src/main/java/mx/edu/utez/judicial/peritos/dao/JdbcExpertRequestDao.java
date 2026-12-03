@@ -88,6 +88,10 @@ public class JdbcExpertRequestDao implements ExpertRequestDao {
         }
     }
 
+    static ExpertRequest findById(Connection connection, long id) throws SQLException {
+        return findOne(connection, " WHERE id = ?", String.valueOf(id));
+    }
+
     private static ExpertRequest findOne(Connection connection, String where, String value) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(SELECT_REQUESTS + where)) {
             statement.setString(1, value);

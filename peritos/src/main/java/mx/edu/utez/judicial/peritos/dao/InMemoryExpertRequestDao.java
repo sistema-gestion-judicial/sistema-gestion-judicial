@@ -111,6 +111,11 @@ public class InMemoryExpertRequestDao implements ExpertRequestDao {
         auditLog.record(AuditEntry.ofRequest(action, assigned, actorType, actorName, assignment.getReason()));
     }
 
+    ExpertRequest changeStatus(long id, RequestStatus status) {
+        return requestsById.computeIfPresent(id,
+            (key, request) -> request.withAssignment(status, request.getExpertId()));
+    }
+
     @Override
     public void recordNotice(long id, String actorType, String actorName) {
         ExpertRequest request = requestsById.get(id);
