@@ -7,7 +7,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.Map;
 import mx.edu.utez.judicial.peritos.model.Subject;
+import mx.edu.utez.judicial.peritos.service.AssignmentService;
 import mx.edu.utez.judicial.peritos.service.ExpertService;
 
 @WebServlet("/experts")
@@ -16,6 +18,7 @@ public class ExpertListServlet extends HttpServlet {
     private static final String VIEW = "/WEB-INF/views/experts/list.jsp";
 
     private final ExpertService expertService = new ExpertService();
+    private final AssignmentService assignmentService = new AssignmentService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -27,6 +30,9 @@ public class ExpertListServlet extends HttpServlet {
 
         request.setAttribute("page", expertService.search(query, subject, active, parsePage(request)));
         request.setAttribute("summary", expertService.summary());
+        Map<Long, Integer> activeCases = assignmentService.activeCases();
+        request.setAttribute("activeCases", activeCases);
+        request.setAttribute("totalActiveCases", activeCases.values().stream().mapToInt(Integer::intValue).sum());
         request.setAttribute("subjectOptions", Subject.values());
         request.setAttribute("query", query);
         request.setAttribute("selectedSubject", subject);

@@ -18,7 +18,7 @@
   <div class="summary-card"><strong><c:out value="${summary.active}" /></strong><span>Activos</span></div>
   <div class="summary-card"><strong><c:out value="${summary.inactive}" /></strong><span>Inactivos</span></div>
   <div class="summary-card"><strong><c:out value="${summary.certificationExpiring}" /></strong><span>Certificación por vencer</span></div>
-  <div class="summary-card"><strong>&mdash;</strong><span>Casos activos</span></div>
+  <div class="summary-card"><strong><c:out value="${totalActiveCases}" /></strong><span>Casos activos</span></div>
 </section>
 
 <section class="list-card">
@@ -95,7 +95,7 @@
                     <c:otherwise><c:out value="${expert.currentCertificationStatus.label}" /></c:otherwise>
                   </c:choose>
                 </td>
-                <td>&mdash;</td>
+                <td><c:out value="${empty activeCases[expert.id] ? 0 : activeCases[expert.id]}" /></td>
                 <td>
                   <span class="badge-mor ${expert.active ? 'status-admissible' : 'is-neutral'}">
                     <c:if test="${expert.active}"><span class="dot"></span></c:if>
@@ -107,7 +107,8 @@
                     <a class="list-action" href="${ctx}/experts/edit?id=${expert.id}"><i class="bi bi-pencil"></i> Editar</a>
                     <button type="button" class="list-action ${expert.active ? 'is-danger' : 'is-success'}" data-bs-toggle="modal" data-bs-target="#statusModal"
                             data-expert-id="${expert.id}" data-expert-name="<c:out value='${expert.fullName}' />"
-                            data-expert-active="${expert.active}">
+                            data-expert-active="${expert.active}"
+                            data-expert-cases="${empty activeCases[expert.id] ? 0 : activeCases[expert.id]}">
                       <i class="bi bi-power"></i> <c:out value="${expert.active ? 'Desactivar' : 'Activar'}" />
                     </button>
                   </div>
@@ -178,6 +179,7 @@
       </div>
       <div class="modal-body">
         <p data-when="deactivate" ${statusError.active ? 'hidden' : ''}>&iquest;Seguro que desea desactivar a <strong data-expert-name><c:out value="${statusError.name}" /></strong>? Mientras esté inactivo no recibirá nuevas asignaciones automáticas.</p>
+        <p class="status-warning" data-cases-warning hidden><i class="bi bi-exclamation-triangle"></i> Tiene <strong data-expert-cases></strong> en curso. Deberá reasignarse a otro perito desde el detalle de cada solicitud.</p>
         <p data-when="activate" ${statusError.active ? '' : 'hidden'}>&iquest;Seguro que desea activar a <strong data-expert-name><c:out value="${statusError.name}" /></strong>? Volverá a recibir asignaciones automáticas según su materia y especialidad.</p>
         <label for="statusReason" class="form-label ${not empty statusError ? 'is-invalid' : ''}">Motivo del cambio de estado *</label>
         <textarea id="statusReason" name="reason" rows="3" maxlength="500"

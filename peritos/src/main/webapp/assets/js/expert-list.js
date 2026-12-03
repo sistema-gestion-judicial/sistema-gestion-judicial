@@ -29,6 +29,10 @@
       statusModal.querySelectorAll('[data-text-deactivate]').forEach(function (element) {
         element.textContent = deactivate ? element.dataset.textDeactivate : element.dataset.textActivate;
       });
+      const cases = Number(trigger.dataset.expertCases || 0);
+      const warning = statusModal.querySelector('[data-cases-warning]');
+      warning.hidden = !deactivate || cases === 0;
+      warning.querySelector('[data-expert-cases]').textContent = cases === 1 ? '1 caso activo' : cases + ' casos activos';
       const submit = statusModal.querySelector('button[type="submit"]');
       submit.classList.toggle('btn-danger-mor', deactivate);
       submit.classList.toggle('btn-primary', !deactivate);

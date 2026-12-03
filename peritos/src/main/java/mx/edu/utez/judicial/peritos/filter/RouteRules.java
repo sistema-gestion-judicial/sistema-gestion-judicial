@@ -8,8 +8,8 @@ final class RouteRules {
 
     static final String PASSWORD_CHANGE_PATH = "/password/change";
 
-    private static final Set<String> PUBLIC_PATHS = Set.of("/login", "/api/v1/health");
-    private static final List<String> PUBLIC_FOLDERS = List.of("/assets/", "/webjars/");
+    private static final Set<String> PUBLIC_PATHS = Set.of("/login");
+    private static final List<String> PUBLIC_FOLDERS = List.of("/assets/", "/webjars/", "/api/v1/");
     private static final Set<String> SHARED_PATHS = Set.of("/", "/home", "/logout", PASSWORD_CHANGE_PATH);
 
     private RouteRules() {
