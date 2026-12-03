@@ -23,9 +23,9 @@
             </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'opinions' ? 'active' : ''}">
-              <i class="bi bi-pencil"></i> Dictámenes <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'reports' ? 'active' : ''}" href="${ctx}/my-cases/reports">
+              <i class="bi bi-pencil"></i> Dictámenes
+            </a>
           </li>
           <li>
             <span class="app-nav-link is-soon ${activeNav == 'notifications' ? 'active' : ''}">

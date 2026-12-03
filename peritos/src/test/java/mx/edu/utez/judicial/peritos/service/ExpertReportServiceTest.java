@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,7 @@ import mx.edu.utez.judicial.peritos.model.ExpertRequest;
 import mx.edu.utez.judicial.peritos.model.ReportEvidence;
 import mx.edu.utez.judicial.peritos.model.ReportForm;
 import mx.edu.utez.judicial.peritos.model.RequestStatus;
+import mx.edu.utez.judicial.peritos.model.SentReportSummary;
 import mx.edu.utez.judicial.peritos.model.Subject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -103,6 +105,20 @@ class ExpertReportServiceTest {
         assertEquals(RequestStatus.CONCLUDED, requests.findById(item.request().getId()).orElseThrow().getStatus());
         assertThrows(ReportLockedException.class, () -> service.save(item, 7, form("", "", "Otra"), List.of(),
             false, "Ana López"));
+    }
+
+    @Test
+    void onlySentReportsOfTheGivenCasesAreListed() throws IOException {
+        assertTrue(service.sent(List.of(item)).isEmpty());
+        service.save(item, 7, form("", "", ""), List.of(), false, "Ana López");
+        assertTrue(service.sent(List.of(item)).isEmpty());
+        service.save(item, 7, form("", "", "Coinciden"), List.of(), true, "Ana López");
+
+        assertEquals(1, service.sent(List.of(item)).size());
+        assertTrue(service.sent(List.of()).isEmpty());
+        SentReportSummary summary = SentReportSummary.of(service.sent(List.of(item)), LocalDate.now());
+        assertEquals(1, summary.inYear());
+        assertEquals(Subject.PEN, summary.subjects().get(0).subject());
     }
 
     @Test

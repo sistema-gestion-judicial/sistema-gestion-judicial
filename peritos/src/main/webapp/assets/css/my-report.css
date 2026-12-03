@@ -349,3 +349,11 @@
   line-height: 18px;
   color: #6b4a22;
 }
+
+.list-table.is-cases.is-reports th:nth-child(5) {
+  width: 120px;
+}
+
+.list-table.is-cases.is-reports th:nth-child(6) {
+  width: 215px;
+}

@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,7 @@ import mx.edu.utez.judicial.peritos.model.ExpertCase;
 import mx.edu.utez.judicial.peritos.model.ExpertReport;
 import mx.edu.utez.judicial.peritos.model.ReportEvidence;
 import mx.edu.utez.judicial.peritos.model.ReportForm;
+import mx.edu.utez.judicial.peritos.model.SentReport;
 
 public class ExpertReportService {
 
@@ -43,6 +45,17 @@ public class ExpertReportService {
         this.reportDao = reportDao;
         this.documentService = documentService;
         this.uploadDir = uploadDir;
+    }
+
+    public List<SentReport> sent(List<ExpertCase> cases) {
+        Map<Long, ExpertCase> byRequest = new LinkedHashMap<>();
+        cases.forEach(item -> byRequest.put(item.request().getId(), item));
+        return reportDao.findAll().stream()
+            .filter(ExpertReport::isLocked)
+            .filter(report -> byRequest.containsKey(report.getRequestId()))
+            .sorted(Comparator.comparing(ExpertReport::getIssuedAt).reversed())
+            .map(report -> new SentReport(byRequest.get(report.getRequestId()), report))
+            .toList();
     }
 
     public Optional<ExpertReport> report(ExpertCase item) {

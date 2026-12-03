@@ -2,9 +2,9 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="req" value="${item.request}" />
 <c:set var="pageTitle" value="Dictamen enviado" />
-<c:set var="crumbParent" value="Mis peritajes" />
-<c:set var="crumbParentUrl" value="/my-cases" />
-<c:set var="activeNav" value="assignments" />
+<c:set var="crumbParent" value="Dictámenes" />
+<c:set var="crumbParentUrl" value="/my-cases/reports" />
+<c:set var="activeNav" value="reports" />
 <c:set var="pageStyle" value="request-detail.css" />
 <c:set var="pageStyleExtra" value="my-report.css" />
 <%@ include file="/WEB-INF/views/layout/head.jspf" %>
@@ -18,7 +18,7 @@
 
 <header class="page-head is-form">
   <div class="page-head-main">
-    <a class="back-link" href="${ctx}/my-cases"><i class="bi bi-arrow-left"></i> Volver a Mis peritajes</a>
+    <a class="back-link" href="${ctx}/my-cases/reports"><i class="bi bi-arrow-left"></i> Volver a Dictámenes</a>
     <div class="detail-title">
       <h1 class="page-title">Solicitud <c:out value="${req.folio}" /></h1>
       <span class="badge-mor request-status ${req.status.badgeClass}"><c:out value="${req.status.label}" /></span>
