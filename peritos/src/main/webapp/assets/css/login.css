@@ -1,0 +1,287 @@
+.login-page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  gap: 0;
+  min-height: 100vh;
+  padding: 24px;
+  background: #f7f5f3;
+}
+
+.login-page::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 340px;
+  z-index: -1;
+  background:
+    linear-gradient(to bottom, rgba(247, 245, 243, 0) 60%, #f7f5f3 100%),
+    url("../shared/img/hero-justice.webp") center / cover no-repeat;
+  pointer-events: none;
+}
+
+.login-page::after {
+  content: "";
+  position: absolute;
+  top: 318px;
+  left: 358px;
+  width: 1128px;
+  height: 752px;
+  z-index: -1;
+  opacity: 0.5;
+  background: url("../shared/img/stripes.webp") center / cover no-repeat;
+  pointer-events: none;
+}
+
+.login-brand-panel {
+  flex: 0 0 560px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 64px 56px;
+  border: 1px solid var(--mor-white);
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.048) 100%),
+    linear-gradient(rgba(228, 233, 224, 0.08), rgba(228, 233, 224, 0.08)),
+    linear-gradient(rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.25));
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 2px 6px rgba(46, 59, 43, 0.08), 0 5px 30px rgba(46, 59, 43, 0.16), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+.login-logo {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border: 1px solid rgba(198, 156, 109, 0.6);
+  border-radius: 20px;
+  background: var(--mor-secondary-surface);
+  font-family: var(--mor-font-title);
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 700;
+  color: var(--mor-text);
+}
+
+.login-presentation {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 448px;
+}
+
+.login-rule {
+  width: 80px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mor-secondary);
+}
+
+.login-code {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1.92px;
+  color: #8e6238;
+}
+
+.login-presentation h1 {
+  margin: 0;
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 400;
+  color: var(--mor-text);
+}
+
+.login-area {
+  font-size: 16px;
+  line-height: 22px;
+  color: #404540;
+}
+
+.login-presentation p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  color: var(--mor-text);
+}
+
+.login-notice {
+  max-width: 448px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(111, 127, 106, 0.35);
+}
+
+.login-notice p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  color: #404540;
+}
+
+.login-access-panel {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.login-access-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  width: 520px;
+  max-width: 100%;
+  padding: 64px 56px;
+  border: 1.5px solid var(--mor-white);
+  border-radius: 24px;
+  background: linear-gradient(rgba(228, 233, 224, 0.06), rgba(228, 233, 224, 0.06)),
+    linear-gradient(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.75));
+  box-shadow: 0 2px 6px rgba(46, 59, 43, 0.07), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+.login-access-card h2 {
+  margin: 0;
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 400;
+  color: var(--mor-text);
+}
+
+.login-intro {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: #404540;
+}
+
+.login-message {
+  width: 100%;
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.login-message.is-info {
+  color: var(--mor-success-text);
+}
+
+.login-message.is-error {
+  color: var(--mor-danger);
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.login-field .form-label {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.login-page .form-control {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1.25px solid var(--mor-white);
+  border-radius: 14px;
+  background: linear-gradient(rgba(228, 233, 224, 0.12), rgba(228, 233, 224, 0.12)),
+    linear-gradient(rgba(255, 255, 255, 0.89), rgba(255, 255, 255, 0.89));
+  box-shadow: 0 4px 12px rgba(46, 59, 43, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.login-page .form-control.is-invalid {
+  border: 1.25px solid var(--mor-danger);
+  padding-right: 16px;
+}
+
+.login-forgot {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--mor-primary);
+  text-decoration: none;
+}
+
+.login-forgot:hover,
+.login-forgot:focus-visible {
+  color: var(--mor-primary-hover);
+  text-decoration: underline;
+}
+
+.login-access-card .btn-primary {
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.login-recover .modal-dialog {
+  max-width: 560px;
+}
+
+.login-recover .modal-content {
+  overflow: hidden;
+  border: 1px solid var(--mor-white);
+  border-radius: 14px;
+  background: linear-gradient(rgba(228, 233, 224, 0.06), rgba(228, 233, 224, 0.06)),
+    linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 2px 6px rgba(46, 59, 43, 0.07), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+.login-recover .modal-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid rgba(111, 127, 106, 0.55);
+  background: linear-gradient(rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.11)),
+    linear-gradient(rgba(128, 158, 117, 0.21), rgba(128, 158, 117, 0.21));
+}
+
+.login-recover .modal-title {
+  font-family: var(--mor-font-title);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--mor-text);
+}
+
+.login-recover .modal-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 28px;
+  padding: 28px 24px 24px;
+}
+
+.login-recover .modal-body p {
+  width: 100%;
+  margin: 0;
+  font-size: 16px;
+  color: var(--mor-text);
+}
+
+.login-recover .btn-primary {
+  width: 200px;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+@media (max-width: 1100px) {
+  .login-page {
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .login-brand-panel {
+    flex: 0 0 auto;
+    gap: 32px;
+  }
+}
