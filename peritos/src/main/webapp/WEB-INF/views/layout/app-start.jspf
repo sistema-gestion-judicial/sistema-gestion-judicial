@@ -42,9 +42,9 @@
             </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'requests' ? 'active' : ''}">
-              <i class="bi bi-file-earmark-text"></i> Solicitudes <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'requests' ? 'active' : ''}" href="${ctx}/requests">
+              <i class="bi bi-file-earmark-text"></i> Solicitudes
+            </a>
           </li>
           <li>
             <span class="app-nav-link is-soon ${activeNav == 'case-files' ? 'active' : ''}">

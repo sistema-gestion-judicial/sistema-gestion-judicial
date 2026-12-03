@@ -29,6 +29,15 @@ public enum RequestStatus {
         return activeCase;
     }
 
+    public String getBadgeClass() {
+        return switch (this) {
+            case ASSIGNED, IN_PROGRESS -> "status-admissible";
+            case CONCLUDED -> "is-neutral";
+            case CANCELLED -> "status-inadmissible";
+            default -> "status-pending";
+        };
+    }
+
     public boolean isAssignable() {
         return this == RECEIVED || this == PENDING || this == RETURNED || this == ASSIGNED;
     }
