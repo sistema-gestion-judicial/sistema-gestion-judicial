@@ -34,7 +34,6 @@ public class RequestDetailServlet extends HttpServlet {
         long id = row.getRequest().getId();
         request.setAttribute("row", row);
         request.setAttribute("history", requestService.history(id));
-        request.setAttribute("timeline", requestService.timeline(id));
         request.setAttribute("expertCases", row.getExpert() == null ? 0
             : assignmentService.activeCasesOf(row.getExpert().getId()));
         request.setAttribute("candidates", assignmentService.candidateOptions(row.getRequest()));

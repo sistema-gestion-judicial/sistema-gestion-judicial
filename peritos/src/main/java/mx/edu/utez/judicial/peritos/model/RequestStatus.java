@@ -6,7 +6,7 @@ public enum RequestStatus {
     PENDING("Pendiente", false),
     ASSIGNED("Asignada", true),
     IN_PROGRESS("En proceso", true),
-    CONCLUDED("Concluida", false),
+    CONCLUDED("Resuelta", false),
     CANCELLED("Cancelada", false);
 
     private final String label;
@@ -31,10 +31,11 @@ public enum RequestStatus {
 
     public String getBadgeClass() {
         return switch (this) {
-            case ASSIGNED, IN_PROGRESS -> "status-admissible";
-            case CONCLUDED -> "is-neutral";
-            case CANCELLED -> "status-inadmissible";
-            default -> "status-pending";
+            case RECEIVED, PENDING, RETURNED -> "is-received";
+            case ASSIGNED -> "is-assigned";
+            case IN_PROGRESS -> "is-in-progress";
+            case CONCLUDED -> "is-resolved";
+            case CANCELLED -> "is-neutral";
         };
     }
 

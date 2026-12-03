@@ -586,6 +586,39 @@ a.app-bar-notifications:hover {
   line-height: 20px;
 }
 
+.badge-mor.request-status.is-received {
+  border-color: #b9cde6;
+  background: #e6eef9;
+  color: #1f4e8c;
+}
+
+.badge-mor.request-status.is-received .dot {
+  background: #1f4e8c;
+}
+
+.badge-mor.request-status.is-assigned {
+  border-color: #e3cfae;
+  background: #f5ede1;
+  color: #6b4a12;
+}
+
+.badge-mor.request-status.is-in-progress {
+  border-color: #c69c6d;
+  background: #e8d2b0;
+  color: #5c3f10;
+}
+
+.badge-mor.request-status.is-resolved {
+  border-color: #b5d9bf;
+  background: #e3f3e7;
+  color: #1e6b36;
+}
+
+.page-gap {
+  border: 0;
+  background: none;
+}
+
 .list-actions {
   display: flex;
   align-items: center;

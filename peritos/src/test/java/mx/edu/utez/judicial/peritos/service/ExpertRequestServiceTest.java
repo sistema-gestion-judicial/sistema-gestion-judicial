@@ -27,7 +27,8 @@ class ExpertRequestServiceTest {
 
     private final InMemoryExpertDao experts = new InMemoryExpertDao();
     private final InMemoryExpertRequestDao requests = new InMemoryExpertRequestDao();
-    private final ExpertRequestService service = new ExpertRequestService(requests, experts, requests.auditLog());
+    private final ExpertRequestService service = new ExpertRequestService(requests, experts,
+        () -> LocalDate.of(2026, 12, 2));
     private long expertId;
 
     private ExpertRequest request(String key, String caseFile, Subject subject, LocalDateTime receivedAt) {
@@ -49,7 +50,7 @@ class ExpertRequestServiceTest {
 
     @Test
     void listsTheNewestFirstWithTheExpertName() {
-        List<RequestRow> rows = service.search("", "", "", null, 1).getItems();
+        List<RequestRow> rows = service.search("", "", "", "", 1).getItems();
 
         assertEquals(List.of("PER-2026-0003", "PER-2026-0002", "PER-2026-0001"),
             rows.stream().map(row -> row.getRequest().getFolio()).toList());
@@ -59,12 +60,13 @@ class ExpertRequestServiceTest {
 
     @Test
     void filtersByTextSubjectStatusAndDate() {
-        assertEquals(1, service.search("00431", "", "", null, 1).getTotalItems());
-        assertEquals(1, service.search("per-2026-0002", "", "", null, 1).getTotalItems());
-        assertEquals(1, service.search("", "FAM", "", null, 1).getTotalItems());
-        assertEquals(1, service.search("", "", "PENDING", null, 1).getTotalItems());
-        assertEquals(1, service.search("", "", "", LocalDate.of(2026, 12, 1), 1).getTotalItems());
-        assertEquals(0, service.search("", "PEN", "PENDING", null, 1).getTotalItems());
+        assertEquals(1, service.search("00431", "", "", "", 1).getTotalItems());
+        assertEquals(1, service.search("per-2026-0002", "", "", "", 1).getTotalItems());
+        assertEquals(1, service.search("", "FAM", "", "", 1).getTotalItems());
+        assertEquals(1, service.search("", "", "PENDING", "", 1).getTotalItems());
+        assertEquals(1, service.search("", "", "", "today", 1).getTotalItems());
+        assertEquals(3, service.search("", "", "", "week", 1).getTotalItems());
+        assertEquals(0, service.search("", "PEN", "PENDING", "", 1).getTotalItems());
     }
 
     @Test
@@ -81,14 +83,6 @@ class ExpertRequestServiceTest {
     void findsOneByFolio() {
         assertEquals("Ana Lopez", service.get("PER-2026-0001").getExpertName());
         assertThrows(NotFoundException.class, () -> service.get("PER-2026-0099"));
-    }
-
-    @Test
-    void theTimelineShowsOnlyTheMovesOfTheRequestOldestFirst() {
-        long id = service.get("PER-2026-0001").getRequest().getId();
-
-        assertEquals(List.of("REQUEST_RECEIVED", "REQUEST_ASSIGNED"),
-            service.timeline(id).stream().map(entry -> entry.getAction()).toList());
     }
 
     @Test

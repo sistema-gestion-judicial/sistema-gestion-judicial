@@ -1,18 +1,18 @@
 package mx.edu.utez.judicial.peritos.service;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.util.Comparator;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import mx.edu.utez.judicial.peritos.dao.AuditLogDao;
 import mx.edu.utez.judicial.peritos.dao.ExpertDao;
 import mx.edu.utez.judicial.peritos.dao.ExpertRequestDao;
 import mx.edu.utez.judicial.peritos.dao.PeritosDaos;
 import mx.edu.utez.judicial.peritos.exception.NotFoundException;
 import mx.edu.utez.judicial.peritos.model.AssignmentRecord;
-import mx.edu.utez.judicial.peritos.model.AuditEntry;
 import mx.edu.utez.judicial.peritos.model.Expert;
 import mx.edu.utez.judicial.peritos.model.ExpertRequest;
 import mx.edu.utez.judicial.peritos.model.RequestAnnex;
@@ -30,26 +30,26 @@ public class ExpertRequestService {
 
     private final ExpertRequestDao requestDao;
     private final ExpertDao expertDao;
-    private final AuditLogDao auditLogDao;
+    private final Supplier<LocalDate> today;
 
     public ExpertRequestService() {
-        this(PeritosDaos.requests(), PeritosDaos.experts(), PeritosDaos.auditLog());
+        this(PeritosDaos.requests(), PeritosDaos.experts(), LocalDate::now);
     }
 
-    public ExpertRequestService(ExpertRequestDao requestDao, ExpertDao expertDao, AuditLogDao auditLogDao) {
+    public ExpertRequestService(ExpertRequestDao requestDao, ExpertDao expertDao, Supplier<LocalDate> today) {
         this.requestDao = requestDao;
         this.expertDao = expertDao;
-        this.auditLogDao = auditLogDao;
+        this.today = today;
     }
 
-    public ResultPage<RequestRow> search(String text, String subjectCode, String statusCode, LocalDate receivedOn,
+    public ResultPage<RequestRow> search(String text, String subjectCode, String statusCode, String period,
                                          int page) {
         String key = SearchText.key(text);
         Map<Long, Expert> experts = expertsById();
         List<RequestRow> matches = requestDao.findAll().stream()
             .filter(request -> isEmpty(subjectCode) || request.getSubject().name().equals(subjectCode))
             .filter(request -> isEmpty(statusCode) || request.getStatus().name().equals(statusCode))
-            .filter(request -> receivedOn == null || request.getReceivedAt().toLocalDate().equals(receivedOn))
+            .filter(request -> inPeriod(request.getReceivedAt().toLocalDate(), period))
             .filter(request -> key.isEmpty()
                 || SearchText.key(request.getFolio()).contains(key)
                 || SearchText.key(request.getCaseFileNumber()).contains(key))
@@ -81,15 +81,6 @@ public class ExpertRequestService {
         return requestDao.findHistory(requestId);
     }
 
-    public List<AuditEntry> timeline(long requestId) {
-        String id = String.valueOf(requestId);
-        return auditLogDao.findAll().stream()
-            .filter(entry -> AuditEntry.ENTITY_EXPERT_REQUEST.equals(entry.getEntityType()))
-            .filter(entry -> id.equals(entry.getEntityId()))
-            .sorted(Comparator.comparing(AuditEntry::getOccurredAt).thenComparing(AuditEntry::getId))
-            .toList();
-    }
-
     public RequestAnnex annex(String folio, long annexId) {
         return get(folio).getRequest().getAnnexes().stream()
             .filter(annex -> annex.getId() == annexId)
@@ -101,6 +92,18 @@ public class ExpertRequestService {
         return requestDao.findAll().stream()
             .filter(request -> request.getCaseFileNumber().equals(caseFileNumber))
             .toList();
+    }
+
+    private boolean inPeriod(LocalDate day, String period) {
+        LocalDate now = today.get();
+        if (AuditLogService.PERIOD_TODAY.equals(period)) {
+            return day.equals(now);
+        }
+        if (AuditLogService.PERIOD_WEEK.equals(period)) {
+            LocalDate monday = now.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            return !day.isBefore(monday) && !day.isAfter(now);
+        }
+        return true;
     }
 
     private Map<Long, Expert> expertsById() {

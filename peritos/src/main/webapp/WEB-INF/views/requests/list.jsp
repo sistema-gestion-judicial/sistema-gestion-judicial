@@ -40,9 +40,13 @@
         <option value="${status.code}" ${selectedStatus == status.code ? 'selected' : ''}>Estado: <c:out value="${status.label}" /></option>
       </c:forEach>
     </select>
-    <input type="date" class="form-control list-select" name="date" value="${selectedDate}"
-           aria-label="Fecha de solicitud" data-auto-submit>
+    <select class="form-select list-select" name="period" aria-label="Fechas" data-auto-submit>
+      <option value="">Fechas: Todas</option>
+      <option value="today" ${selectedPeriod == 'today' ? 'selected' : ''}>Fechas: Hoy</option>
+      <option value="week" ${selectedPeriod == 'week' ? 'selected' : ''}>Fechas: Esta semana</option>
+    </select>
     <a class="link-dark text-nowrap" href="${ctx}/requests">Limpiar filtros</a>
+    <button type="submit" class="btn btn-primary text-nowrap">Aplicar filtros</button>
   </form>
 
   <div class="list-band">
@@ -96,13 +100,13 @@
                 <td><c:out value="${row.request.receivedDateText}" /></td>
                 <td>
                   <c:choose>
-                    <c:when test="${empty row.expertName}">&mdash;</c:when>
+                    <c:when test="${empty row.expertName}">Sin asignar</c:when>
                     <c:otherwise><c:out value="${row.expertName}" /></c:otherwise>
                   </c:choose>
                 </td>
                 <td>
-                  <span class="badge-mor ${row.request.status.badgeClass}">
-                    <span class="dot"></span>
+                  <span class="badge-mor request-status ${row.request.status.badgeClass}">
+                    <c:if test="${row.request.status.badgeClass == 'is-received'}"><span class="dot"></span></c:if>
                     <c:out value="${row.request.status.label}" />
                   </span>
                 </td>
@@ -134,29 +138,36 @@
             <c:param name="q" value="${query}" />
             <c:param name="subject" value="${selectedSubject}" />
             <c:param name="status" value="${selectedStatus}" />
-            <c:param name="date" value="${selectedDate}" />
+            <c:param name="period" value="${selectedPeriod}" />
             <c:param name="page" value="${page.number - 1}" />
           </c:url>
           <li class="page-item ${page.first ? 'disabled' : ''}">
             <a class="page-link" href="${page.first ? '#' : previousUrl}" aria-label="Anterior"><i class="bi bi-chevron-left"></i></a>
           </li>
           <c:forEach var="number" begin="1" end="${page.totalPages}">
-            <c:url var="numberUrl" value="/requests">
-              <c:param name="q" value="${query}" />
-              <c:param name="subject" value="${selectedSubject}" />
-              <c:param name="status" value="${selectedStatus}" />
-              <c:param name="date" value="${selectedDate}" />
-              <c:param name="page" value="${number}" />
-            </c:url>
-            <li class="page-item ${number == page.number ? 'active' : ''}">
-              <a class="page-link" href="${numberUrl}" ${number == page.number ? 'aria-current="page"' : ''}>${number}</a>
-            </li>
+            <c:choose>
+              <c:when test="${number == 1 or number == page.totalPages or (number >= page.number - 1 and number <= page.number + 1)}">
+                <c:url var="numberUrl" value="/requests">
+                  <c:param name="q" value="${query}" />
+                  <c:param name="subject" value="${selectedSubject}" />
+                  <c:param name="status" value="${selectedStatus}" />
+                  <c:param name="period" value="${selectedPeriod}" />
+                  <c:param name="page" value="${number}" />
+                </c:url>
+                <li class="page-item ${number == page.number ? 'active' : ''}">
+                  <a class="page-link" href="${numberUrl}" ${number == page.number ? 'aria-current="page"' : ''}>${number}</a>
+                </li>
+              </c:when>
+              <c:when test="${number == page.number - 2 or number == page.number + 2}">
+                <li class="page-item disabled"><span class="page-link page-gap">&hellip;</span></li>
+              </c:when>
+            </c:choose>
           </c:forEach>
           <c:url var="nextUrl" value="/requests">
             <c:param name="q" value="${query}" />
             <c:param name="subject" value="${selectedSubject}" />
             <c:param name="status" value="${selectedStatus}" />
-            <c:param name="date" value="${selectedDate}" />
+            <c:param name="period" value="${selectedPeriod}" />
             <c:param name="page" value="${page.number + 1}" />
           </c:url>
           <li class="page-item ${page.last ? 'disabled' : ''}">

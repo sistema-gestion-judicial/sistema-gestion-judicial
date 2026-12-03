@@ -8,6 +8,9 @@ public class ExpertRequest {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+    private static final String[] MONTHS = {"ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT",
+        "NOV", "DIC"};
 
     private final Long id;
     private final String folio;
@@ -104,6 +107,22 @@ public class ExpertRequest {
 
     public String getNextHearingText() {
         return nextHearingAt == null ? null : nextHearingAt.format(DATE_TIME);
+    }
+
+    public String getNextHearingDateText() {
+        return nextHearingAt == null ? null : nextHearingAt.format(DATE);
+    }
+
+    public String getNextHearingDay() {
+        return nextHearingAt == null ? null : String.valueOf(nextHearingAt.getDayOfMonth());
+    }
+
+    public String getNextHearingMonth() {
+        return nextHearingAt == null ? null : MONTHS[nextHearingAt.getMonthValue() - 1];
+    }
+
+    public String getNextHearingTime() {
+        return nextHearingAt == null ? null : nextHearingAt.format(TIME);
     }
 
     public String getReturnReason() {

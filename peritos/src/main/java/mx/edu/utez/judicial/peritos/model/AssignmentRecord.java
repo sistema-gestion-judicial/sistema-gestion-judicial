@@ -52,6 +52,10 @@ public class AssignmentRecord {
         return assignedAt;
     }
 
+    public String getAssignedDateText() {
+        return assignedAt.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    }
+
     public String getAssignedAtText() {
         return assignedAt.format(DATE_TIME);
     }

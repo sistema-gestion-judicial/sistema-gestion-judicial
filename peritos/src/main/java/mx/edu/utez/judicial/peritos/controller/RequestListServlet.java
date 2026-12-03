@@ -6,8 +6,6 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import mx.edu.utez.judicial.peritos.model.RequestStatus;
 import mx.edu.utez.judicial.peritos.model.Subject;
 import mx.edu.utez.judicial.peritos.service.ExpertRequestService;
@@ -25,29 +23,19 @@ public class RequestListServlet extends HttpServlet {
         String query = trimmed(request.getParameter("q"));
         String subject = trimmed(request.getParameter("subject"));
         String status = trimmed(request.getParameter("status"));
-        LocalDate date = parseDate(trimmed(request.getParameter("date")));
+        String period = trimmed(request.getParameter("period"));
 
-        request.setAttribute("page", requestService.search(query, subject, status, date, parsePage(request)));
+        request.setAttribute("page", requestService.search(query, subject, status, period, parsePage(request)));
         request.setAttribute("summary", requestService.summary());
         request.setAttribute("subjectOptions", Subject.values());
         request.setAttribute("statusOptions", RequestStatus.values());
         request.setAttribute("query", query);
         request.setAttribute("selectedSubject", subject);
         request.setAttribute("selectedStatus", status);
-        request.setAttribute("selectedDate", date == null ? "" : date.toString());
-        request.setAttribute("filtered", !query.isEmpty() || !subject.isEmpty() || !status.isEmpty() || date != null);
+        request.setAttribute("selectedPeriod", period);
+        request.setAttribute("filtered", !query.isEmpty() || !subject.isEmpty() || !status.isEmpty()
+            || !period.isEmpty());
         request.getRequestDispatcher(VIEW).forward(request, response);
-    }
-
-    private static LocalDate parseDate(String value) {
-        if (value.isEmpty()) {
-            return null;
-        }
-        try {
-            return LocalDate.parse(value);
-        } catch (DateTimeParseException e) {
-            return null;
-        }
     }
 
     private static String trimmed(String value) {
