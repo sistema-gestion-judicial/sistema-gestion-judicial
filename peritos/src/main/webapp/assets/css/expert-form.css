@@ -1,0 +1,100 @@
+.expiry-state {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.expiry-state.is-valid {
+  color: #2f7a4b;
+}
+
+.expiry-state.is-expired {
+  color: #b3261e;
+}
+
+#expertForm .section-card {
+  position: relative;
+}
+
+#expertForm .section-card:first-child {
+  z-index: 3;
+}
+
+#expertForm .dropdown-menu {
+  z-index: 1060;
+}
+
+.suggest {
+  position: relative;
+}
+
+.suggest-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 1070;
+  max-height: 320px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid rgba(111, 127, 106, 0.35);
+  border-radius: 14px;
+  background: var(--mor-white);
+  box-shadow: 0 6px 18px rgba(35, 45, 31, 0.16);
+}
+
+.suggest-option,
+.suggest-empty {
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.suggest-option {
+  cursor: pointer;
+}
+
+.suggest-option:hover,
+.suggest-option.is-active {
+  background: rgba(228, 238, 220, 0.9);
+}
+
+.suggest-option mark {
+  padding: 0;
+  background: none;
+  font-weight: 700;
+  color: var(--mor-primary);
+}
+
+.suggest-empty {
+  color: var(--mor-text-muted);
+}
+
+#expertForm .subject-picker .dropdown-menu {
+  background: var(--mor-white);
+}
+
+#specialtyOptions {
+  max-height: 300px;
+}
+
+#expertForm .phone-group {
+  flex-wrap: nowrap;
+}
+
+#expertForm .phone-group .phone-country {
+  flex: 0 0 152px;
+  max-width: 152px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  text-overflow: ellipsis;
+}
+
+#expertForm .phone-group .form-control {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left-color: rgba(111, 127, 106, 0.25);
+}

@@ -1,0 +1,57 @@
+<c:set var="req" value="${latest.request}" />
+<c:url var="requestUrl" value="/requests/detail">
+  <c:param name="folio" value="${req.folio}" />
+</c:url>
+<c:url var="caseFileUrl" value="/case-files/detail">
+  <c:param name="number" value="${req.caseFileNumber}" />
+</c:url>
+<c:url var="hearingsUrl" value="/case-files/hearings">
+  <c:param name="number" value="${req.caseFileNumber}" />
+</c:url>
+<c:url var="logUrl" value="/audit-log">
+  <c:param name="q" value="${req.caseFileNumber}" />
+</c:url>
+
+<header class="page-head is-form">
+  <div class="page-head-main">
+    <c:choose>
+      <c:when test="${backTo == 'case-file'}">
+        <a class="back-link" href="${caseFileUrl}"><i class="bi bi-arrow-left"></i> Volver al expediente</a>
+      </c:when>
+      <c:otherwise>
+        <a class="back-link" href="${requestUrl}"><i class="bi bi-arrow-left"></i> Volver a la solicitud</a>
+      </c:otherwise>
+    </c:choose>
+    <div class="detail-title">
+      <h1 class="page-title">Expediente <c:out value="${req.caseFileNumber}" /></h1>
+      <span class="badge-mor request-status ${req.status == 'CONCLUDED' ? 'is-resolved' : 'is-in-progress'}">
+        <span class="dot"></span>
+        <c:out value="${req.status == 'CONCLUDED' ? 'Concluido' : 'En trámite'}" />
+      </span>
+    </div>
+    <p class="page-subtitle">
+      <c:if test="${not empty caseFile}"><c:out value="${caseFile.partiesText}" /> &middot; </c:if><c:out value="${req.subject.label}" />
+    </p>
+  </div>
+  <div class="page-head-side">
+    <button type="button" class="btn btn-secondary" disabled>Descargar expediente</button>
+  </div>
+</header>
+
+<nav class="detail-tabs" aria-label="Secciones de la solicitud">
+  <a class="detail-tab" href="${requestUrl}">Resumen</a>
+  <span class="detail-tab active" aria-current="page">Expediente completo</span>
+  <a class="detail-tab" href="${requestUrl}">Asignación</a>
+  <span class="detail-tab is-disabled">Dictamen</span>
+  <a class="detail-tab" href="${logUrl}">Bitácora</a>
+</nav>
+
+<section class="home-card case-file-facts">
+  <dl class="detail-grid is-five">
+    <div><dt>Expediente</dt><dd><c:out value="${req.caseFileNumber}" /></dd></div>
+    <div><dt>Materia</dt><dd><c:out value="${req.subject.label}" /></dd></div>
+    <div><dt>Parte actora</dt><dd><c:out value="${empty caseFile ? '—' : caseFile.plaintiffName}" /></dd></div>
+    <div><dt>Parte demandada</dt><dd><c:out value="${empty caseFile ? '—' : caseFile.defendantName}" /></dd></div>
+    <div><dt>Juzgado</dt><dd><c:out value="${empty caseFile or empty caseFile.courtName ? '—' : caseFile.courtName}" /></dd></div>
+  </dl>
+</section>
