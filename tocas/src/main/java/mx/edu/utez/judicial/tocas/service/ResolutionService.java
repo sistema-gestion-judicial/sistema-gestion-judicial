@@ -13,6 +13,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -25,6 +28,7 @@ public class ResolutionService {
     private static final Set<String> ALLOWED_TAGS = Set.of("b", "i", "u", "strong", "em", "ul", "ol", "li", "br", "p", "div", "span");
     private static final Pattern TAG = Pattern.compile("<(/?)([a-zA-Z0-9]+)([^>]*)>");
     private static final Pattern ALIGN = Pattern.compile("text-align\\s*:\\s*(left|right|center|justify)");
+    private static final Pattern ALIGN_ATTR = Pattern.compile("align\\s*=\\s*[\"']?(left|right|center|justify)");
     private static final Pattern PDF_PAGE = Pattern.compile("/Type\\s*/Page(?![s])");
 
     private final ResolutionDao resolutionDao = new ResolutionDao();
@@ -38,9 +42,13 @@ public class ResolutionService {
     }
 
     public int countDrafts(User user) {
+        List<Appeal> owned = appealDao.findByOwner(user.getId());
+        List<Integer> ids = new ArrayList<>();
+        for (Appeal a : owned) ids.add(a.getId());
+        Map<Integer, Resolution> byAppeal = resolutionDao.findByAppeals(ids);
         int count = 0;
-        for (Appeal a : appealDao.findByOwner(user.getId())) {
-            Resolution r = resolutionDao.findByAppeal(a.getId());
+        for (Appeal a : owned) {
+            Resolution r = byAppeal.get(a.getId());
             if (r != null && r.isDraft() && !a.isConcluded()) count++;
         }
         return count;
@@ -183,7 +191,9 @@ public class ResolutionService {
                 } else {
                     replacement = "<" + tag;
                     Matcher a = ALIGN.matcher(m.group(3));
+                    Matcher al = ALIGN_ATTR.matcher(m.group(3));
                     if (a.find()) replacement += " style=\"text-align:" + a.group(1) + "\"";
+                    else if (al.find()) replacement += " style=\"text-align:" + al.group(1) + "\"";
                     replacement += ">";
                 }
             }
