@@ -1,5 +1,6 @@
 package mx.edu.utez.judicial.peritos.dao;
 
+import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Optional;
 import mx.edu.utez.judicial.peritos.model.UserAccount;
@@ -19,6 +20,10 @@ public interface UserDao {
                 boolean mustChangePassword);
 
     void updatePassword(long id, String passwordHash, boolean mustChangePassword);
+
+    Optional<LocalDateTime> noticesSeenAt(long id);
+
+    void markNoticesSeen(long id, LocalDateTime at);
 
     static String normalize(String email) {
         return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);

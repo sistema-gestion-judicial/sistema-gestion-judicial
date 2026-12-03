@@ -5,7 +5,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import mx.edu.utez.judicial.common.db.Database;
 import mx.edu.utez.judicial.peritos.model.Expert;
@@ -114,6 +116,34 @@ public class JdbcUserDao implements UserDao {
             statement.executeUpdate();
         } catch (SQLException e) {
             throw new DataAccessException("Could not change the password of the user " + id, e);
+        }
+    }
+
+    @Override
+    public Optional<LocalDateTime> noticesSeenAt(long id) {
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                 "SELECT notices_seen_at FROM users WHERE id = ?")) {
+            statement.setLong(1, id);
+            try (ResultSet row = statement.executeQuery()) {
+                Timestamp seen = row.next() ? row.getTimestamp(1) : null;
+                return Optional.ofNullable(seen).map(Timestamp::toLocalDateTime);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not read the notices of the user " + id, e);
+        }
+    }
+
+    @Override
+    public void markNoticesSeen(long id, LocalDateTime at) {
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                 "UPDATE users SET notices_seen_at = ? WHERE id = ?")) {
+            statement.setTimestamp(1, Timestamp.valueOf(at));
+            statement.setLong(2, id);
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not mark the notices of the user " + id, e);
         }
     }
 

@@ -357,3 +357,18 @@
 .list-table.is-cases.is-reports th:nth-child(6) {
   width: 215px;
 }
+
+.notice-item.is-unread {
+  background: rgba(228, 233, 224, 0.55);
+}
+
+.notice-item.is-unread .notice-body strong::after {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--mor-primary);
+  vertical-align: middle;
+}

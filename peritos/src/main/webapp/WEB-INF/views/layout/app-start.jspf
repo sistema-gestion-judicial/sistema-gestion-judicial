@@ -28,9 +28,9 @@
             </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'notifications' ? 'active' : ''}">
-              <i class="bi bi-bell"></i> Notificaciones <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'notifications' ? 'active' : ''}" href="${ctx}/my-cases/notifications">
+              <i class="bi bi-bell"></i> Notificaciones
+            </a>
           </li>
         </c:when>
         <c:otherwise>
@@ -102,9 +102,9 @@
       <div class="app-bar-end">
         <c:choose>
           <c:when test="${navRole == 'expert'}">
-            <span class="app-bar-notifications is-soon">
+            <a class="app-bar-notifications" href="${ctx}/my-cases/notifications">
               <i class="bi bi-bell" aria-hidden="true"></i> Notificaciones
-            </span>
+            </a>
           </c:when>
           <c:otherwise>
             <a class="app-bar-notifications" href="${ctx}/notifications">

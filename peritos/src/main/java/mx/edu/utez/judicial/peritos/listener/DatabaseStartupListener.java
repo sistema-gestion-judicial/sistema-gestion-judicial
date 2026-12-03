@@ -22,7 +22,8 @@ public class DatabaseStartupListener implements ServletContextListener {
         "V005__create_expert_requests.sql",
         "V006__create_assignment_history.sql",
         "V007__create_users.sql",
-        "V008__create_expert_reports.sql");
+        "V008__create_expert_reports.sql",
+        "V009__add_notices_seen_at.sql");
 
     private static final Logger LOG = Logger.getLogger(DatabaseStartupListener.class.getName());
 

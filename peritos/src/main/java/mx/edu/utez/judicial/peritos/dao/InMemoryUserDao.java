@@ -1,5 +1,6 @@
 package mx.edu.utez.judicial.peritos.dao;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -14,6 +15,7 @@ public class InMemoryUserDao implements UserDao {
 
     private final Map<Long, Stored> accountsById = new ConcurrentHashMap<>();
     private final AtomicLong nextId = new AtomicLong(1);
+    private final Map<Long, LocalDateTime> noticesSeen = new ConcurrentHashMap<>();
     private final LongFunction<Optional<Expert>> experts;
 
     public InMemoryUserDao() {
@@ -72,6 +74,16 @@ public class InMemoryUserDao implements UserDao {
         accountsById.computeIfPresent(id, (key, stored) -> new Stored(stored.id(), stored.firstName(),
             stored.lastName(), stored.email(), stored.role(), stored.expertId(), passwordHash, mustChangePassword,
             stored.active()));
+    }
+
+    @Override
+    public Optional<LocalDateTime> noticesSeenAt(long id) {
+        return Optional.ofNullable(noticesSeen.get(id));
+    }
+
+    @Override
+    public void markNoticesSeen(long id, LocalDateTime at) {
+        noticesSeen.put(id, at);
     }
 
     synchronized void issueExpertPassword(Expert expert, String passwordHash) {
