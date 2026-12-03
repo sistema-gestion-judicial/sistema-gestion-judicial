@@ -125,4 +125,21 @@ class ExpertReportServiceTest {
     void anUnknownEvidenceIsNotFound() {
         assertThrows(NotFoundException.class, () -> service.evidence(item, 99));
     }
+
+    @Test
+    void theAdministratorSeesOnlyASentReport() throws IOException {
+        long requestId = item.request().getId();
+        ExpertReport draft = service.save(item, 7, form("Revisé el acta", "", ""),
+            List.of(new ExpertReportService.Upload("borrador.pdf", PDF)), false, "Ana López");
+        long draftFile = draft.getEvidence().get(0).getId();
+
+        assertTrue(service.sentReport(requestId).isEmpty());
+        assertThrows(NotFoundException.class, () -> service.sentEvidence(requestId, draftFile));
+
+        service.save(item, 7, form("Revisé el acta", "", "Coinciden"), List.of(), true, "Ana López");
+
+        assertEquals("Coinciden", service.sentReport(requestId).orElseThrow().getConclusion());
+        assertEquals("borrador.pdf", service.sentEvidence(requestId, draftFile).getFileName());
+        assertThrows(NotFoundException.class, () -> service.sentEvidence(requestId + 1, draftFile));
+    }
 }

@@ -51,7 +51,15 @@
     </c:when>
     <c:otherwise><span class="detail-tab is-disabled">Asignación</span></c:otherwise>
   </c:choose>
-  <span class="detail-tab is-disabled">Dictamen</span>
+  <c:choose>
+    <c:when test="${reportSent}">
+      <c:url var="reportUrl" value="/requests/report">
+        <c:param name="folio" value="${req.folio}" />
+      </c:url>
+      <a class="detail-tab" href="${reportUrl}">Dictamen</a>
+    </c:when>
+    <c:otherwise><span class="detail-tab is-disabled">Dictamen</span></c:otherwise>
+  </c:choose>
   <a class="detail-tab" href="${logUrl}">Bitácora</a>
 </nav>
 

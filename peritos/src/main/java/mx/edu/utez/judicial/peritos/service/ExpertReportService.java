@@ -107,8 +107,20 @@ public class ExpertReportService {
         return reportDao.save(report, added, issue, actorName);
     }
 
+    public Optional<ExpertReport> sentReport(long requestId) {
+        return reportDao.findByRequest(requestId).filter(ExpertReport::isLocked);
+    }
+
     public ReportEvidence evidence(ExpertCase item, long evidenceId) {
-        return report(item).stream()
+        return evidence(report(item), evidenceId);
+    }
+
+    public ReportEvidence sentEvidence(long requestId, long evidenceId) {
+        return evidence(sentReport(requestId), evidenceId);
+    }
+
+    private static ReportEvidence evidence(Optional<ExpertReport> found, long evidenceId) {
+        return found.stream()
             .flatMap(report -> report.getEvidence().stream())
             .filter(file -> file.getId() == evidenceId)
             .findFirst()
