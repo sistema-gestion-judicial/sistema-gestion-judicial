@@ -66,6 +66,7 @@ public class LoginServlet extends HttpServlet {
 
         AuthResult result;
         try {
+
             result = serviceAuth.authenticate(email, password);
         } catch (DataAccessException e) {
             LOG.log(Level.SEVERE, "Database error while logging in", e);
@@ -76,7 +77,7 @@ public class LoginServlet extends HttpServlet {
 
         switch (result.outcome()) {
             case SUCCESS -> {
-                // A new session id after login stops session fixation
+
                 HttpSession old = req.getSession(false);
                 if (old != null) {
                     old.invalidate();

@@ -38,6 +38,7 @@ public final class PasswordHasher {
             return false;
         }
         try {
+
             return BCrypt.verifyer().verify(password.toCharArray(), hash).verified;
         } catch (RuntimeException e) {
             return false;

@@ -112,10 +112,9 @@
       try {
         const json = await fetchJson(`${BASE_URL}?action=lawyers`);
         lawyersList = Array.isArray(json) ? json : [];
-        populateLawyerSelect($("regAbogado"), "Selecciona un abogado", true, null);
       } catch (err) {
         console.error("Error cargando abogados:", err);
-        $("regAbogado").replaceChildren(placeholder("No se pudo cargar la lista de abogados", true));
+        lawyersList = [];
       }
     }
 
@@ -359,9 +358,7 @@
 
     $("btnRegisterMesa").addEventListener("click", () => {
       $("formRegistrarMesa").reset();
-      // reset() deja seleccionada la primera opción habilitada de los selects armados por JS
       populateCourtSelect($("regJuzgado"));
-      populateLawyerSelect($("regAbogado"), "Selecciona un abogado", true, null);
       $("regDistrito").value = "";
       modalRegistrar.showModal();
     });
@@ -419,16 +416,12 @@
 
     $("formRegistrarMesa").addEventListener("submit", (e) => {
       e.preventDefault();
-      submitDesk($("formRegistrarMesa"), modalRegistrar, () => {
-        if ($("regAbogado").value === "") throw new Error("Selecciona un abogado de audiencia.");
-        return deskParams("create", {
-          deskName: $("regNumero").value,
-          courtId: $("regJuzgado").value,
-          matter: $("regMateria").value,
-          userId: $("regAbogado").value,
-          active: $("regEstado").checked
-        });
-      });
+      submitDesk($("formRegistrarMesa"), modalRegistrar, () => deskParams("create", {
+        deskName: $("regNumero").value,
+        courtId: $("regJuzgado").value,
+        matter: $("regMateria").value,
+        active: $("regEstado").checked
+      }));
     });
 
     $("formEditarMesa").addEventListener("submit", (e) => {
