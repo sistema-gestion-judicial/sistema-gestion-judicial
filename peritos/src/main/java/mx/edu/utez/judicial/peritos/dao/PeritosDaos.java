@@ -7,7 +7,7 @@ import mx.edu.utez.judicial.common.db.DatabaseConfig;
 public final class PeritosDaos {
 
     private static final Optional<Database> DATABASE =
-        DatabaseConfig.fromEnvironment("PERITOS").map(Database::new);
+        DatabaseConfig.fromEnvironment("PERITOS").map(PooledDatabase::new);
 
     private static final ExpertDao EXPERTS = DATABASE
         .<ExpertDao>map(JdbcExpertDao::new)

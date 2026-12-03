@@ -34,6 +34,19 @@ public class DatabaseStartupListener implements ServletContextListener {
         new InitialAccounts(PeritosDaos.users(), System::getenv).createIfEmpty();
     }
 
+    @Override
+    public void contextDestroyed(ServletContextEvent event) {
+        PeritosDaos.database().ifPresent(database -> {
+            if (database instanceof AutoCloseable pool) {
+                try {
+                    pool.close();
+                } catch (Exception e) {
+                    LOG.warning("Could not close the database connections: " + e.getMessage());
+                }
+            }
+        });
+    }
+
     private void migrate(Database database) {
         try {
             new SqlMigrator(database, getClass().getClassLoader()).migrate("db/migration", MIGRATIONS);
