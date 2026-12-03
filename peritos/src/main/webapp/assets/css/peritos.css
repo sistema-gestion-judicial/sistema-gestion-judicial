@@ -700,6 +700,14 @@ button.list-action {
   background: #e4e9e0;
 }
 
+#statusModal .status-warning {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fbefd9;
+  color: #6b4a12;
+  font-size: 15px;
+}
+
 #statusModal .modal-footer {
   justify-content: flex-end;
   gap: 12px;
