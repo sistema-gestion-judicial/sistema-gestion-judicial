@@ -1,4 +1,4 @@
-<div class="dropdown">
+<div class="dropdown user-menu">
   <button type="button" class="user-chip user-chip-button" data-bs-toggle="dropdown" aria-expanded="false">
     <span class="user-chip-avatar" aria-hidden="true"><c:out value="${sessionScope.currentUser.initials}" /></span>
     <span>
@@ -7,4 +7,23 @@
     </span>
     <span class="user-chip-chevron" aria-hidden="true"></span>
   </button>
+  <div class="dropdown-menu dropdown-menu-end user-menu-card">
+    <div class="user-menu-person">
+      <span class="user-chip-avatar" aria-hidden="true"><c:out value="${sessionScope.currentUser.initials}" /></span>
+      <span>
+        <span class="user-menu-name d-block"><c:out value="${sessionScope.currentUser.fullName}" /></span>
+        <span class="user-menu-role d-block"><c:out value="${sessionScope.currentUser.roleLabel}" /></span>
+      </span>
+    </div>
+    <p class="user-menu-email"><c:out value="${sessionScope.currentUser.email}" /></p>
+    <hr class="user-menu-divider">
+    <button type="button" class="user-menu-item" data-bs-toggle="modal" data-bs-target="#passwordModal">
+      <i class="bi bi-lock" aria-hidden="true"></i> Cambiar contraseña
+    </button>
+    <form method="post" action="${ctx}/logout">
+      <button type="submit" class="user-menu-item">
+        <span class="icon-sign-out" aria-hidden="true"></span> Cerrar sesión
+      </button>
+    </form>
+  </div>
 </div>

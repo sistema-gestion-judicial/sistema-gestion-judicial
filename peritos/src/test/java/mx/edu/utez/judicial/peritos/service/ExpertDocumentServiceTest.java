@@ -70,6 +70,13 @@ class ExpertDocumentServiceTest {
     }
 
     @Test
+    void checksAFileBeforeSavingAnything() {
+        assertEquals(null, service.problemWith("cedula.pdf", PDF));
+        assertEquals(ExpertDocumentService.ONLY_PDF, service.problemWith("foto.png", PDF));
+        assertTrue(service.list(expertId).isEmpty());
+    }
+
+    @Test
     void theExpertMustExist() {
         assertThrows(NotFoundException.class,
             () -> service.upload(99, "cedula.pdf", new ByteArrayInputStream(PDF)));

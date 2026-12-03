@@ -22,7 +22,8 @@ public class ExpertDocumentService {
 
     static final String NO_FILE = "Seleccione un archivo.";
     static final String ONLY_PDF = "Solo se permiten archivos PDF.";
-    static final String TOO_LARGE = "El archivo excede el máximo de 10 MB.";
+    public static final String TOO_LARGE = "El archivo excede el máximo de 10 MB.";
+    public static final String REQUEST_TOO_LARGE = "Los archivos juntos superan el máximo de 60 MB.";
     static final String NOT_A_PDF = "El archivo no es un PDF válido.";
     static final String UNKNOWN_EXPERT = "El perito que busca no existe.";
 
@@ -49,18 +50,10 @@ public class ExpertDocumentService {
             throw new NotFoundException(UNKNOWN_EXPERT);
         }
         String fileName = baseName(submittedName);
-        if (fileName.isEmpty()) {
-            throw new BusinessRuleException(NO_FILE);
-        }
-        if (!fileName.toLowerCase(Locale.ROOT).endsWith(".pdf")) {
-            throw new BusinessRuleException(ONLY_PDF);
-        }
         byte[] data = content.readNBytes((int) MAX_BYTES + 1);
-        if (data.length > MAX_BYTES) {
-            throw new BusinessRuleException(TOO_LARGE);
-        }
-        if (data.length < 5 || !new String(data, 0, 5, StandardCharsets.ISO_8859_1).startsWith("%PDF")) {
-            throw new BusinessRuleException(NOT_A_PDF);
+        String problem = problemWith(fileName, data);
+        if (problem != null) {
+            throw new BusinessRuleException(problem);
         }
         Path folder = uploadDir.resolve(String.valueOf(expertId));
         Files.createDirectories(folder);
@@ -69,6 +62,23 @@ public class ExpertDocumentService {
         ExpertDocument document = new ExpertDocument(null, expertId, fileName, data.length, file.toString(),
             LocalDateTime.now());
         return document.withId(documentDao.insert(document));
+    }
+
+    public String problemWith(String submittedName, byte[] data) {
+        String fileName = baseName(submittedName);
+        if (fileName.isEmpty()) {
+            return NO_FILE;
+        }
+        if (!fileName.toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+            return ONLY_PDF;
+        }
+        if (data.length > MAX_BYTES) {
+            return TOO_LARGE;
+        }
+        if (data.length < 5 || !new String(data, 0, 5, StandardCharsets.ISO_8859_1).startsWith("%PDF")) {
+            return NOT_A_PDF;
+        }
+        return null;
     }
 
     static Path defaultUploadDir() {
