@@ -12,4 +12,10 @@
   <link rel="stylesheet" href="${ctx}/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="${ctx}/assets/shared/css/morelos-theme.css">
   <link rel="stylesheet" href="${ctx}/assets/css/peritos.css">
+  <c:if test="${not empty pageStyle}">
+    <link rel="stylesheet" href="${ctx}/assets/css/${pageStyle}">
+  </c:if>
+  <c:if test="${not empty pageStyleExtra}">
+    <link rel="stylesheet" href="${ctx}/assets/css/${pageStyleExtra}">
+  </c:if>
 </head>
