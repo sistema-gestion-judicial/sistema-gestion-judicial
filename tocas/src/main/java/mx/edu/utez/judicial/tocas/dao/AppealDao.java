@@ -24,6 +24,17 @@ public class AppealDao {
         return Persistence.call(() -> JdbcLegacyStore.appealById(id).orElse(null), () -> MemoryStore.get().appeals.get(id));
     }
 
+    /** The case file of origin of every concluded toca, for Oficialía. */
+    public List<String> concludedOriginFiles() {
+        return Persistence.call(JdbcLegacyStore::concludedOriginFiles, () -> {
+            List<String> result = new ArrayList<>();
+            for (Appeal a : MemoryStore.get().appeals.values()) {
+                if (a.isConcluded()) result.add(a.getOriginFile());
+            }
+            return result;
+        });
+    }
+
     public void update(Appeal appeal) {
         Persistence.run(() -> JdbcLegacyStore.concludeAppeal(appeal), () -> MemoryStore.get().appeals.put(appeal.getId(), appeal));
     }

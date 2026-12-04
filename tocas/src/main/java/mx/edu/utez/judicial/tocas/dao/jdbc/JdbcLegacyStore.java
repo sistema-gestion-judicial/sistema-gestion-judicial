@@ -121,6 +121,11 @@ public final class JdbcLegacyStore {
         return Tx.one(db(), APPEAL_SEL + " WHERE t.id = ?", ps -> ps.setInt(1, id), JdbcLegacyStore::mapAppeal);
     }
 
+    public static List<String> concludedOriginFiles() {
+        return Tx.list(db(), "SELECT DISTINCT expediente_origen FROM tocas WHERE estado = 'CONCLUIDA'", Tx.NONE,
+            rs -> rs.getString(1));
+    }
+
     /** The only change the screens make to a toca is concluding it. */
     public static void concludeAppeal(Appeal a) {
         if (!a.isConcluded()) return;
