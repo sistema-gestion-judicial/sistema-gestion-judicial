@@ -49,6 +49,12 @@ public class ExpertReport {
             ReportDelivery.pending());
     }
 
+    /** The same issued report once Audiencias confirmed it has it. */
+    public ExpertReport delivered(String receipt, LocalDateTime at) {
+        return new ExpertReport(id, requestId, expertId, methodology, answers, conclusion, draft, issuedAt, updatedAt,
+            evidence, new ReportDelivery(DeliveryStatus.DELIVERED, delivery.attempts() + 1, receipt, at));
+    }
+
     public ExpertReport withContent(String newMethodology, String newAnswers, String newConclusion) {
         return new ExpertReport(id, requestId, expertId, newMethodology, newAnswers, newConclusion, draft,
             issuedAt, LocalDateTime.now(), evidence, delivery);

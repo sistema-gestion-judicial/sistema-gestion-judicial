@@ -42,7 +42,7 @@ class RequestIntakeServiceTest {
     }
 
     static RequestSubmission submission(String key, List<RequestSubmission.Annex> annexes) {
-        return new RequestSubmission(key, "AUD-77", "2026/00431/12", "PEN", "Criminalística",
+        return new RequestSubmission(key, "AUD-77", "DE-2026-12-00431", "PEN", "Criminalística",
             "Revisar las huellas del arma", "2026-12-15T10:00:00", annexes);
     }
 
@@ -103,7 +103,7 @@ class RequestIntakeServiceTest {
 
     @Test
     void theHearingAndTheAnnexesAreOptional() {
-        assertTrue(service().validate(new RequestSubmission("k", null, "2026/00431/12", "FAM", "Criminalística",
+        assertTrue(service().validate(new RequestSubmission("k", null, "DE-2026-12-00431", "FAM", "Criminalística",
             "Motivo", null, null)).isEmpty());
     }
 }

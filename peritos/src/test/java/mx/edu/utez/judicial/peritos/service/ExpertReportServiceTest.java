@@ -47,7 +47,7 @@ class ExpertReportServiceTest {
     @BeforeEach
     void setUp() {
         requests = new InMemoryExpertRequestDao();
-        ExpertRequest request = requests.insert(new ExpertRequest(null, null, "AUD-1", "k", "2026/00431/12",
+        ExpertRequest request = requests.insert(new ExpertRequest(null, null, "AUD-1", "k", "DE-2026-12-00431",
             Subject.PEN, "Criminalística", "Revisar las huellas del arma", RequestStatus.ASSIGNED, 7L, null, null,
             LocalDateTime.of(2026, 3, 1, 9, 0), List.of()), "API_CLIENT", "audiencias");
         ExpertDocumentService documents = new ExpertDocumentService(new InMemoryExpertDao(),

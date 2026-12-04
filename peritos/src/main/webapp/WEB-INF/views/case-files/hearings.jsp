@@ -15,9 +15,30 @@
     <section class="home-card detail-card">
       <div class="detail-card-head">
         <h2 class="home-card-title">Audiencias</h2>
-        <span class="ms-auto detail-count">${empty req.nextHearingAt ? '0 audiencias' : '1 audiencia'}</span>
+        <span class="ms-auto detail-count">
+          <c:choose>
+            <c:when test="${hearings != null}">${hearings.size()}${hearings.size() == 1 ? ' audiencia' : ' audiencias'}</c:when>
+            <c:otherwise>${empty req.nextHearingAt ? '0 audiencias' : '1 audiencia'}</c:otherwise>
+          </c:choose>
+        </span>
       </div>
       <c:choose>
+        <c:when test="${hearings != null and empty hearings}">
+          <p class="detail-text doc-empty">Audiencias todavía no tiene audiencias de este expediente.</p>
+        </c:when>
+        <c:when test="${hearings != null}">
+          <ul class="doc-list">
+            <c:forEach var="hearing" items="${hearings}">
+              <li>
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                <div>
+                  <strong><c:out value="${hearing.scheduledText}" /></strong>
+                  <span><c:out value="${hearing.statusLabel}" /><c:if test="${not empty hearing.courtroom}"> &middot; <c:out value="${hearing.courtroom}" /></c:if><c:if test="${not empty hearing.deskName}"> &middot; <c:out value="${hearing.deskName}" /></c:if></span>
+                </div>
+              </li>
+            </c:forEach>
+          </ul>
+        </c:when>
         <c:when test="${empty req.nextHearingAt}">
           <p class="detail-text doc-empty">Las audiencias del expediente se mostrarán cuando Audiencias las comparta.</p>
         </c:when>

@@ -25,7 +25,7 @@ import mx.edu.utez.judicial.peritos.model.Subject;
 
 public class RequestIntakeService {
 
-    public static final Pattern CASE_FILE_NUMBER = Pattern.compile("\\d{4}/\\d{5}/\\d{2}");
+    public static final Pattern CASE_FILE_NUMBER = Pattern.compile("DE-\\d{4}-\\d{2}-\\d{5}");
     public static final int MAX_JUSTIFICATION = 2000;
     public static final int MAX_KEY = 100;
     public static final int MAX_SOURCE_ID = 60;
@@ -100,7 +100,7 @@ public class RequestIntakeService {
         }
         if (isBlank(submission.caseFileNumber())
                 || !CASE_FILE_NUMBER.matcher(submission.caseFileNumber().trim()).matches()) {
-            errors.add("caseFileNumber: must look like 2026/00431/12");
+            errors.add("caseFileNumber: must look like DE-2026-12-00431");
         }
         if (!isSubject(submission.subjectMatter())) {
             errors.add("subjectMatter: must be CIV, FAM, MER or PEN");

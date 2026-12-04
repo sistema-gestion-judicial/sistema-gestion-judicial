@@ -21,7 +21,7 @@ class InMemoryExpertRequestDaoTest {
     private final InMemoryExpertRequestDao dao = new InMemoryExpertRequestDao();
 
     static ExpertRequest request(String key, LocalDateTime receivedAt) {
-        return new ExpertRequest(null, null, "AUD-1", key, "2026/00431/12", Subject.PEN, "Criminalística",
+        return new ExpertRequest(null, null, "AUD-1", key, "DE-2026-12-00431", Subject.PEN, "Criminalística",
             "Revisar las huellas del arma", RequestStatus.RECEIVED, null, null, null, receivedAt,
             List.of(new RequestAnnex(null, null, "acta.pdf", 2048, "/tmp/acta.pdf", receivedAt)));
     }

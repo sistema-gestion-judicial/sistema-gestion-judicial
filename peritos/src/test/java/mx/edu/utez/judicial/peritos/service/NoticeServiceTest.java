@@ -48,7 +48,7 @@ class NoticeServiceTest {
     void warnsAboutRequestsWithoutAnExpert() {
         InMemoryExpertRequestDao requests = new InMemoryExpertRequestDao();
         long id = requests.insert(new ExpertRequest(null, null, null, "k",
-            "2026/00431/12", Subject.PEN, "Criminalística", "Motivo",
+            "DE-2026-12-00431", Subject.PEN, "Criminalística", "Motivo",
             RequestStatus.RECEIVED, null, null, null,
             TODAY.atTime(9, 0), List.of()), "API_CLIENT", "audiencias").getId();
         requests.markPending(id, "SYSTEM", null);
