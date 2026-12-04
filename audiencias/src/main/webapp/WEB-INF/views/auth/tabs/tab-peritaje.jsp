@@ -12,29 +12,18 @@
             <thead>
             <tr>
               <th>Fecha</th>
-              <th>Expediente peritaje</th>
+              <th>Folio y especialidad</th>
               <th>Materia</th>
               <th>Estado</th>
               <th style="text-align:right;">Acciones</th>
             </tr>
             </thead>
-            <tbody>
-            <tr>
-              <td><strong style="display:block;">05/10/2026</strong><span style="font-size:12px; color:var(--muted);">09:00 a.m.</span></td>
-              <td>Ricardo Salgado</td>
-              <td>Familiar</td>
-              <td><span style="display:inline-block; padding:4px 10px; background:#e9f5ec; color:#2e7d32; border-radius:12px; font-size:12px; font-weight:600;">● En espera</span></td>
-              <td style="text-align:right;">
-                <button type="button" class="view-button">
-                  <svg viewBox="0 0 20 20" fill="none" style="width:16px; margin-right:4px;"><circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 10c2.5-5 12.5-5 15 0-2.5 5-12.5 5-15 0z" stroke="currentColor" stroke-width="1.5"/></svg>
-                  Ver
-                </button>
-              </td>
-            </tr>
+            <tbody id="peritajeRows">
+            <tr><td colspan="5" style="color:var(--muted);">Cargando peritajes…</td></tr>
             </tbody>
           </table>
         </div>
-        <div style="padding: 20px; font-size:12px; color:var(--muted);">Mostrando 1 de 1 peritajes de este toca.</div>
+        <div id="peritajeCount" style="padding: 20px; font-size:12px; color:var(--muted);"></div>
       </section>
     </div>
 
@@ -67,26 +56,27 @@
     <h2 id="peritajeModalTitle">Solicitar Peritaje</h2>
     <p>Completa la información requerida para realizar la solicitud</p>
   </div>
-  <form method="dialog" id="peritajeForm">
+  <form method="dialog" id="peritajeForm" novalidate>
     <div class="modal-body">
       <div style="display:flex; gap:16px;">
         <div class="form-group" style="flex:1;">
           <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Número de expediente</label>
-          <input type="text" class="search-field" style="width:100%;" value="PEN-2025-0891" readonly>
+          <input type="text" class="search-field" style="width:100%;" id="peritajeExpediente" name="expediente" readonly>
         </div>
         <div class="form-group" style="flex:1;">
           <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Especialidad requerida</label>
-          <select class="search-field" style="width:100%;">
-            <option>Seleccione una especialidad</option>
-            <option>Psicología</option>
-            <option>Grafoscopía</option>
+          <select class="search-field" style="width:100%;" id="peritajeSpecialty" name="specialty" required>
+            <option value="">Seleccione una especialidad</option>
           </select>
+          <span class="peritaje-error" data-error-for="specialty" style="display:block; font-size:12px; color:#b3261e; margin-top:4px;"></span>
         </div>
       </div>
       <div class="form-group">
         <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Razón o justificación del peritaje</label>
-        <textarea rows="4" style="width:100%; border:1px solid var(--line); border-radius:6px; padding:12px; font-family:inherit; font-size:13px;" placeholder="Indica los hechos, documentos o elementos que deberán ser examinados..."></textarea>
+        <textarea rows="4" id="peritajeJustification" name="justification" maxlength="2000" required style="width:100%; border:1px solid var(--line); border-radius:6px; padding:12px; font-family:inherit; font-size:13px;" placeholder="Indica los hechos, documentos o elementos que deberán ser examinados..."></textarea>
         <span style="display:block; font-size:12px; color:var(--muted); margin-top:4px;">Describe con precisión el objeto del análisis pericial</span>
+        <span class="peritaje-error" data-error-for="justification" style="display:block; font-size:12px; color:#b3261e; margin-top:4px;"></span>
+        <span class="peritaje-error" data-error-for="caseNumber" style="display:block; font-size:12px; color:#b3261e; margin-top:4px;"></span>
       </div>
       <div style="background:#eef4fb; padding:16px; border-radius:6px; font-size:13px; color:#1e3a5f;">
         El perito asignado puede ver toda la documentación creada para la audiencia.
@@ -94,7 +84,18 @@
     </div>
     <div class="modal-footer">
       <button type="button" class="btn-cancel" onclick="document.getElementById('peritajeModal').close()">Cancelar</button>
-      <button type="submit" class="btn-save">Solicitar</button>
+      <button type="submit" class="btn-save" id="peritajeSubmit">Solicitar</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="peritajeDetail" class="custom-modal" aria-labelledby="peritajeDetailTitle">
+  <div class="modal-header">
+    <h2 id="peritajeDetailTitle">Peritaje</h2>
+    <p id="peritajeDetailSubtitle"></p>
+  </div>
+  <div class="modal-body" id="peritajeDetailBody" style="font-size:13px; line-height:1.5;"></div>
+  <div class="modal-footer">
+    <button type="button" class="btn-cancel" onclick="document.getElementById('peritajeDetail').close()">Cerrar</button>
+  </div>
 </dialog>

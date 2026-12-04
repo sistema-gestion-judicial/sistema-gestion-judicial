@@ -18,6 +18,9 @@ import java.util.Map;
 @WebFilter("/api/*")
 public class ApiKeyFilter implements Filter {
 
+    /** Request attribute with the name of the calling system, as its key says ("" when the key has no name). */
+    public static final String API_CLIENT = "apiClient";
+
     private final ApiCredentials credentials;
 
     public ApiKeyFilter() {
@@ -35,7 +38,8 @@ public class ApiKeyFilter implements Filter {
         HttpServletResponse response = (HttpServletResponse) res;
 
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        if ("/api/health".equals(path)) {
+        // Health checks (the platform, the other teams) call without a key
+        if ("/api/v1/health".equals(path)) {
             chain.doFilter(req, res);
             return;
         }
@@ -57,6 +61,7 @@ public class ApiKeyFilter implements Filter {
             return;
         }
 
+        request.setAttribute(API_CLIENT, credentials.systemFor(apiKey).orElse(""));
         chain.doFilter(req, res);
     }
 }

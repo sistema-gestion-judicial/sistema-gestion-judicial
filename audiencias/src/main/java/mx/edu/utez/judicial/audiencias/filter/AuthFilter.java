@@ -26,8 +26,8 @@ public class AuthFilter extends HttpFilter {
 
     private static final List<String> PUBLIC_PREFIXES = List.of("/assets/");
 
-    /** These answer for themselves: /mesas answers JSON 401 to fetch(), /api/ uses the API key. */
-    private static final Set<String> SELF_PROTECTED_PATHS = Set.of("/mesas");
+    /** These answer for themselves: /mesas and /peritajes answer JSON 401 to fetch(), /api/ uses the API key. */
+    private static final Set<String> SELF_PROTECTED_PATHS = Set.of("/mesas", "/peritajes", "/resoluciones");
     private static final List<String> SELF_PROTECTED_PREFIXES = List.of("/api/");
 
     private static final Set<String> ADMIN_ONLY_PATHS = Set.of("/mesas.jsp", "/abogados.jsp");
@@ -44,6 +44,14 @@ public class AuthFilter extends HttpFilter {
 
         // Private pages must not be kept by the browser: "back" after logging out would show them
         response.setHeader("Cache-Control", "no-store");
+
+        // An account created with a temporary password (by the administrator of the judicial body, or an
+        // administrator for a lawyer) chooses its own before anything else
+        if (AuthSession.mustChangePassword(request) && !path.startsWith("/api/")
+                && !AuthSession.CHANGE_PASSWORD_PATH.equals(path)) {
+            response.sendRedirect(request.getContextPath() + AuthSession.CHANGE_PASSWORD_PATH);
+            return;
+        }
 
         if (isSelfProtected(path)) {
             chain.doFilter(request, response);
