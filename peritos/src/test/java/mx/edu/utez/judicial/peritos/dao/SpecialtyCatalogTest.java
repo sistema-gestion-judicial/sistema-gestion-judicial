@@ -13,13 +13,14 @@ class SpecialtyCatalogTest {
     @Test
     void readsTheFourBranchesOfTheOfficialList() {
         assertEquals(4, catalog.findAll().size());
-        assertEquals(461, catalog.findAll().stream().mapToInt(branch -> branch.getSpecialties().size()).sum());
+        assertEquals(460, catalog.findAll().stream().mapToInt(branch -> branch.getSpecialties().size()).sum());
     }
 
     @Test
     void knowsWhichSpecialtiesBelongToTheCatalog() {
         assertTrue(catalog.exists("Arquitectura"));
         assertFalse(catalog.exists("Astrologia"));
+        assertFalse(catalog.exists("Dos mil veinticuatro. - doy fe."));
         assertFalse(catalog.exists(null));
     }
 }
