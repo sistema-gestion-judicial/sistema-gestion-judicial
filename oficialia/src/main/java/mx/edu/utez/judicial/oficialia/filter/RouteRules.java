@@ -29,6 +29,10 @@ final class RouteRules {
         Set.of("/judicial-districts", "/judicial-districts/new", "/judicial-districts/edit",
             "/judicial-districts/status", "/courts/new", "/courts/status",
             "/subject-matters", "/subject-matters/new", "/subject-matters/edit", "/subject-matters/status");
+    // The case files of a court are for its staff; only the clerk records the second instance (DFR 3.6, 3.7)
+    private static final Set<String> CASE_FILE_PATHS =
+        Set.of("/case-files", "/case-files/detail", "/case-files/receipt");
+    private static final String SECOND_INSTANCE_PATH = "/case-files/second-instance";
     // Every profile looks up the courts catalog (DFR 2.10)
     private static final String COURTS_PATH = "/courts";
     // "/" and "/index.jsp" only redirect to the home page
@@ -57,6 +61,12 @@ final class RouteRules {
             return role == UserRole.CLERK || role == UserRole.JUDICIAL_BODY_ADMIN;
         }
         if (path.equals(CORRECT_REQUEST_PATH)) {
+            return role == UserRole.CLERK;
+        }
+        if (CASE_FILE_PATHS.contains(path)) {
+            return role == UserRole.CLERK || role == UserRole.COURT_ADMIN;
+        }
+        if (path.equals(SECOND_INSTANCE_PATH)) {
             return role == UserRole.CLERK;
         }
         if (COURT_ADMIN_PATHS.contains(path)) {
