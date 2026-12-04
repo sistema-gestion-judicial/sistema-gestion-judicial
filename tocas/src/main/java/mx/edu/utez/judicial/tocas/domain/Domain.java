@@ -17,7 +17,7 @@ public final class Domain {
     public record UserRow(int id, String email, String fullName, String role, boolean active, LocalDateTime createdAt) {}
     public record Credentials(UserRow user, String passwordHash, String salt) {}
     public record Sala(int id, String nombre, String ubicacion, String materia, Integer magistradoTitularId,
-                       String magistradoTitularNombre, String estado, LocalDate fechaLibre) {}
+                       String magistradoTitularNombre, String estado, LocalDate fechaLibre, String distrito) {}
     public record Toca(int id, String folio, String expedienteOrigen, String materia, String juzgadoOrigen,
                        String actor, String demandado, int salaId, String salaNombre, Integer magistradoId,
                        String magistradoNombre, String estado, LocalDate fechaRecepcion, LocalDate fechaConclusion) {}

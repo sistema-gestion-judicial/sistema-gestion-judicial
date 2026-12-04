@@ -1,5 +1,6 @@
 package mx.edu.utez.judicial.tocas.api;
 
+import mx.edu.utez.judicial.tocas.integration.ConclusionReporter;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -68,6 +69,7 @@ public class MagistrateTocasServlet extends BaseApiServlet {
             send(resp, 201, TocasDaos.ponencias().create(t.id(), u.id(), optDate(b, "fechaPonencia"), reqStr(b, "anotacion")));
         } else if (s.size() == 3 && "resolution".equals(s.get(1)) && "finalize".equals(s.get(2))) {
             send(resp, 200, TocasDaos.resolutions().finalizeResolution(t.id(), u.id()));
+            ConclusionReporter.reportSoon();
         } else {
             throw notFound();
         }

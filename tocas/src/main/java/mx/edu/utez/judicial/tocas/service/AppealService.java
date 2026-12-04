@@ -1,5 +1,6 @@
 package mx.edu.utez.judicial.tocas.service;
 
+import mx.edu.utez.judicial.tocas.integration.ConclusionReporter;
 import mx.edu.utez.judicial.tocas.dao.*;
 import mx.edu.utez.judicial.tocas.model.*;
 
@@ -113,6 +114,7 @@ public class AppealService {
         entry.setAction("Concluir toca");
         entry.setDetail("Toca concluida");
         auditDao.add(entry);
+        ConclusionReporter.reportSoon();
     }
 
     // ---------------------------------------------------------------- timelines

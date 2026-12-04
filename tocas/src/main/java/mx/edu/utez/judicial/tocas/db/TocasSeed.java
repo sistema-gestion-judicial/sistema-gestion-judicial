@@ -83,9 +83,11 @@ public final class TocasSeed {
             if (room == null || room.isBlank() || salaIds.containsKey(room)) continue;
             int id = salaIds.size() + 1;
             salaIds.put(room, id);
-            salaRows.add(new Object[]{id, room, HearingService.location(room), "CIV", u.getId(), "OCUPADA", null});
+            salaRows.add(new Object[]{id, room, HearingService.location(room), "CIV", u.getId(), "OCUPADA", null, "CVA"});
         }
-        salaRows.add(new Object[]{salaIds.size() + 1, "Primera Sala Familiar", "Edificio A, piso 1", "FAM", null, "DISPONIBLE", LocalDate.of(2026, 12, 15)});
+        // Two family salas in different districts, so a case file of Cuautla and one of Jojutla get different ones first
+        salaRows.add(new Object[]{salaIds.size() + 1, "Primera Sala Familiar", "Edificio A, piso 1", "FAM", null, "DISPONIBLE", LocalDate.of(2026, 12, 15), "CUA"});
+        salaRows.add(new Object[]{salaIds.size() + 2, "Segunda Sala Familiar", "Edificio B, planta baja", "FAM", null, "DISPONIBLE", null, "CVA"});
 
         // tocas + documents
         Set<Integer> withUpcoming = new HashSet<>();
@@ -144,9 +146,11 @@ public final class TocasSeed {
                 "email = VALUES(email), full_name = VALUES(full_name), role = VALUES(role), password_hash = VALUES(password_hash), "
                 + "salt = VALUES(salt), active = VALUES(active), username = VALUES(username), role_title = VALUES(role_title)",
                 overwrite, userRows);
-            upsert(c, "INSERT INTO salas (id, nombre, ubicacion, materia, magistrado_titular_id, estado, fecha_libre) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            upsert(c, "INSERT INTO salas (id, nombre, ubicacion, materia, magistrado_titular_id, estado, fecha_libre, distrito) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 "nombre = VALUES(nombre), ubicacion = VALUES(ubicacion), materia = VALUES(materia), "
-                + "magistrado_titular_id = VALUES(magistrado_titular_id), estado = VALUES(estado), fecha_libre = VALUES(fecha_libre)",
+                + "magistrado_titular_id = VALUES(magistrado_titular_id), estado = VALUES(estado), fecha_libre = VALUES(fecha_libre), "
+                + "distrito = VALUES(distrito)",
                 overwrite, salaRows);
             upsert(c, "INSERT INTO tocas (id, folio, folio_num, folio_anio, expediente_origen, materia, juzgado_origen, actor, demandado, "
                 + "sala_id, magistrado_id, estado, fecha_recepcion, fecha_conclusion) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

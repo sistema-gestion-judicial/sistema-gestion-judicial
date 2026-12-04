@@ -61,6 +61,12 @@ public class JdbcTocaDao {
             rs -> rs.getInt("id")).isPresent();
     }
 
+    /** The sala of the latest toca of that case file: it is forewarned and must hear the case file again. */
+    public Optional<Integer> salaOfExpediente(String expediente) {
+        return Tx.one(db, "SELECT sala_id FROM tocas WHERE expediente_origen = ? ORDER BY id DESC LIMIT 1",
+            ps -> ps.setString(1, expediente), rs -> rs.getInt("sala_id"));
+    }
+
     /** Creates the toca (folio T-000418/2026) and its documents in one transaction. */
     public Toca receive(NewToca n, List<NewDocument> docs) {
         int id = Tx.write(db, c -> {

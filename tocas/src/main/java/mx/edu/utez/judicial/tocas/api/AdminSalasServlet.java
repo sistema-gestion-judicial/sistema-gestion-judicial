@@ -34,7 +34,8 @@ public class AdminSalasServlet extends BaseApiServlet {
         SessionUser u = requireRole(req, Domain.ADMIN_TOCAS);
         Map<String, Object> b = body(req);
         int id = TocasDaos.salas().insert(reqStr(b, "nombre"), optStr(b, "ubicacion"),
-            oneOf(optStr(b, "materia"), "materia", "CIV", "FAM"), titular(b), estado(b, "DISPONIBLE"), optDate(b, "fechaLibre"));
+            oneOf(optStr(b, "materia"), "materia", "CIV", "FAM"), titular(b), estado(b, "DISPONIBLE"), optDate(b, "fechaLibre"),
+            distrito(b, "CVA"));
         TocasDaos.audit().log(u.id(), "CREAR_SALA", "salas", "id " + id + " · " + b.get("nombre"));
         send(resp, 201, find(id));
     }
@@ -53,7 +54,8 @@ public class AdminSalasServlet extends BaseApiServlet {
         Integer titular = b.containsKey("magistradoTitularId") ? titular(b) : cur.magistradoTitularId();
         String estado = b.containsKey("estado") ? estado(b, cur.estado()) : cur.estado();
         LocalDate libre = b.containsKey("fechaLibre") ? optDate(b, "fechaLibre") : cur.fechaLibre();
-        TocasDaos.salas().update(id, nombre, ubicacion, materia, titular, estado, libre);
+        String distrito = b.containsKey("distrito") ? distrito(b, cur.distrito()) : cur.distrito();
+        TocasDaos.salas().update(id, nombre, ubicacion, materia, titular, estado, libre, distrito);
         TocasDaos.audit().log(u.id(), "ACTUALIZAR_SALA", "salas", "id " + id + " · " + nombre);
         send(resp, 200, find(id));
     }
@@ -67,6 +69,17 @@ public class AdminSalasServlet extends BaseApiServlet {
         TocasDaos.salas().delete(cur.id());
         TocasDaos.audit().log(u.id(), "ELIMINAR_SALA", "salas", "id " + cur.id() + " · " + cur.nombre());
         send(resp, 200, Map.of("deleted", true));
+    }
+
+    /** Code of the judicial district, as Oficialía registers them (CVA, YAU, JOJ, CUA...). */
+    private static String distrito(Map<String, Object> b, String fallback) {
+        String v = optStr(b, "distrito");
+        if (v == null) return fallback;
+        String code = v.trim().toUpperCase();
+        if (!code.matches("[A-Z]{2,10}")) {
+            throw new TocasException(422, "VALIDATION_ERROR", "distrito debe ser la clave del distrito judicial, por ejemplo CVA.");
+        }
+        return code;
     }
 
     private static Sala find(int id) {
