@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import mx.edu.utez.judicial.oficialia.exception.ServiceUnavailableException;
 import mx.edu.utez.judicial.oficialia.model.CaseFile;
 import mx.edu.utez.judicial.oficialia.model.Chamber;
@@ -22,15 +23,24 @@ public class HttpChamberClient implements ChamberClient {
     private static final String ALREADY_RECEIVED = "TOCA_ALREADY_RECEIVED";
 
     private final ServiceConnection tocas;
+    /** Judicial district of a court by its code, so Tocas offers the salas of that district and the nearest first. */
+    private final Function<String, String> districtOfCourt;
 
     public HttpChamberClient(ServiceConnection tocas) {
+        this(tocas, courtCode -> null);
+    }
+
+    public HttpChamberClient(ServiceConnection tocas, Function<String, String> districtOfCourt) {
         this.tocas = tocas;
+        this.districtOfCourt = districtOfCourt;
     }
 
     @Override
     public List<Chamber> chambersFor(CaseFile caseFile) {
+        String district = districtOfCourt.apply(caseFile.getCourtCode());
         JsonNode data = tocas.get("/api/v1/chambers?subjectMatter=" + encode(caseFile.getMatter())
-            + "&caseFileNumber=" + encode(caseFile.getNumber())).path("data");
+            + "&caseFileNumber=" + encode(caseFile.getNumber())
+            + (district == null ? "" : "&districtCode=" + encode(district))).path("data");
         if (!data.isArray()) {
             throw new ServiceUnavailableException("The Tocas system answered without the chambers");
         }

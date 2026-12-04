@@ -26,7 +26,8 @@ class HttpChamberClientTest {
         .filter(request -> "DE-2026-12-00431".equals(request.getCaseFileNumber())).findFirst().orElseThrow(), null);
 
     private static HttpChamberClient client(FakeService tocas) {
-        return new HttpChamberClient(new ServiceConnection("Tocas", tocas.url(), "clave-tocas"));
+        return new HttpChamberClient(new ServiceConnection("Tocas", tocas.url(), "clave-tocas"),
+            court -> "12".equals(court) ? "CUA" : null);
     }
 
     @Test
@@ -41,7 +42,7 @@ class HttpChamberClientTest {
             FakeService.Received request = tocas.last();
             assertEquals("GET", request.method());
             assertEquals("/api/v1/chambers?subjectMatter=" + java.net.URLEncoder.encode(caseFile.getMatter(),
-                java.nio.charset.StandardCharsets.UTF_8) + "&caseFileNumber=DE-2026-12-00431", request.pathAndQuery());
+                java.nio.charset.StandardCharsets.UTF_8) + "&caseFileNumber=DE-2026-12-00431&districtCode=CUA", request.pathAndQuery());
             assertEquals("clave-tocas", request.header("X-Api-Key"));
         }
     }
