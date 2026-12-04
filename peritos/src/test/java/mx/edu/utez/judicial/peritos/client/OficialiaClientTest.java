@@ -12,6 +12,6 @@ class OficialiaClientTest {
         OficialiaClient client = new OficialiaClient(null, "key");
 
         assertFalse(client.isConfigured());
-        assertTrue(client.find("2026/00431/12").isEmpty());
+        assertTrue(client.find("DE-2026-12-00431").isEmpty());
     }
 }

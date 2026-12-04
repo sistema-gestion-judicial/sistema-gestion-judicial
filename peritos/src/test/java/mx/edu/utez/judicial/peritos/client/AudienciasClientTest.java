@@ -20,22 +20,22 @@ class AudienciasClientTest {
         AudienciasClient client = new AudienciasClient("http://audiencias", null);
 
         assertFalse(client.isConfigured());
-        assertTrue(client.hearings("2026/00431/12").isEmpty());
+        assertTrue(client.hearings("DE-2026-12-00431").isEmpty());
     }
 
     @Test
     void readsTheHearingsOfTheCaseFileWithTheKey() throws Exception {
         AtomicReference<String> asked = new AtomicReference<>();
         AtomicReference<String> key = new AtomicReference<>();
-        HttpServer server = answering(200, "{\"data\":[{\"id\":1,\"caseFileNumber\":\"2026/00431/12\","
+        HttpServer server = answering(200, "{\"data\":[{\"id\":1,\"caseFileNumber\":\"DE-2026-12-00431\","
             + "\"scheduledAt\":\"2026-12-15T10:00\",\"status\":\"PENDING\",\"courtroom\":\"Sala 2\","
             + "\"deskName\":\"Mesa 1\"},{\"id\":2,\"scheduledAt\":null,\"status\":\"PENDING\"}],\"count\":2}",
             asked, key);
         try {
-            List<AudienciasHearing> hearings = new AudienciasClient(url(server), "k-per").hearings("2026/00431/12")
+            List<AudienciasHearing> hearings = new AudienciasClient(url(server), "k-per").hearings("DE-2026-12-00431")
                 .orElseThrow();
 
-            assertEquals("/api/v1/hearings?caseFileNumber=2026%2F00431%2F12", asked.get());
+            assertEquals("/api/v1/hearings?caseFileNumber=DE-2026-12-00431", asked.get());
             assertEquals("k-per", key.get());
             assertEquals(2, hearings.size());
             assertEquals("15 de diciembre de 2026, 10:00", hearings.get(0).getScheduledText());
@@ -51,7 +51,7 @@ class AudienciasClientTest {
     void anErrorOfAudienciasIsEmptySoThePageSaysItIsNotAvailable() throws Exception {
         HttpServer server = answering(503, "{}", new AtomicReference<>(), new AtomicReference<>());
         try {
-            assertTrue(new AudienciasClient(url(server), "k").hearings("2026/00431/12").isEmpty());
+            assertTrue(new AudienciasClient(url(server), "k").hearings("DE-2026-12-00431").isEmpty());
         } finally {
             server.stop(0);
         }

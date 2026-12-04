@@ -35,8 +35,8 @@ class CaseFileServiceTest {
     Path folder;
 
     private final InMemoryExpertRequestDao requests = new InMemoryExpertRequestDao();
-    private final CaseFileSource oficialia = number -> Optional.ofNullable(Map.of("2026/00431/12",
-        new OficialiaCaseFile("2026/00431/12", "Penal", new OficialiaCaseFile.Court("12", "Juzgado de Cuautla"),
+    private final CaseFileSource oficialia = number -> Optional.ofNullable(Map.of("DE-2026-12-00431",
+        new OficialiaCaseFile("DE-2026-12-00431", "Penal", new OficialiaCaseFile.Court("12", "Juzgado de Cuautla"),
             new OficialiaCaseFile.Party(true, "Juan Ruiz"), new OficialiaCaseFile.Party(false, null)))
         .get(number));
     private final CaseFileService service = new CaseFileService(
@@ -51,13 +51,13 @@ class CaseFileServiceTest {
 
     @Test
     void listsEachCaseFileOnceWithItsLatestRequestAndCourt() {
-        request("a", "2026/00431/12", null, List.of());
-        request("b", "2026/00431/12", NOW.plusDays(3), List.of());
-        request("c", "2026/00500/03", NOW.minusDays(3), List.of());
+        request("a", "DE-2026-12-00431", null, List.of());
+        request("b", "DE-2026-12-00431", NOW.plusDays(3), List.of());
+        request("c", "DE-2026-03-00500", NOW.minusDays(3), List.of());
 
         List<CaseFileRow> rows = service.search("", "", "", 1).getItems();
 
-        assertEquals(List.of("2026/00500/03", "2026/00431/12"), rows.stream().map(CaseFileRow::getCaseFileNumber).toList());
+        assertEquals(List.of("DE-2026-03-00500", "DE-2026-12-00431"), rows.stream().map(CaseFileRow::getCaseFileNumber).toList());
         assertEquals("PER-2026-0002", rows.get(1).getLatest().getRequest().getFolio());
         assertEquals("Juzgado de Cuautla", rows.get(1).getCourtName());
         assertNull(rows.get(0).getCourtName());
@@ -69,25 +69,25 @@ class CaseFileServiceTest {
 
     @Test
     void readsThePartiesFromOficialia() {
-        assertEquals("Juan Ruiz vs. Sin identificar", service.caseFile("2026/00431/12").orElseThrow().getPartiesText());
+        assertEquals("Juan Ruiz vs. Sin identificar", service.caseFile("DE-2026-12-00431").orElseThrow().getPartiesText());
     }
 
     @Test
     void theDocumentsAreTheAnnexesOfItsRequests() throws IOException {
         Path pdf = folder.resolve("acta.pdf");
         Files.writeString(pdf, "%PDF-1.4 /Type /Pages /Type /Page /Type /Page", StandardCharsets.ISO_8859_1);
-        ExpertRequest saved = request("a", "2026/00431/12", null,
+        ExpertRequest saved = request("a", "DE-2026-12-00431", null,
             List.of(new RequestAnnex(null, null, "Acta.pdf", 40, pdf.toString(), NOW)));
 
-        assertEquals("Acta", service.documents("2026/00431/12").get(0).getTitle());
-        assertEquals("2 páginas", service.documents("2026/00431/12").get(0).getPagesText());
+        assertEquals("Acta", service.documents("DE-2026-12-00431").get(0).getTitle());
+        assertEquals("2 páginas", service.documents("DE-2026-12-00431").get(0).getPagesText());
         assertEquals(saved.getFolio(),
-            service.document("2026/00431/12", saved.getAnnexes().get(0).getId()).getFolio());
-        assertThrows(NotFoundException.class, () -> service.document("2026/00431/12", 99));
+            service.document("DE-2026-12-00431", saved.getAnnexes().get(0).getId()).getFolio());
+        assertThrows(NotFoundException.class, () -> service.document("DE-2026-12-00431", 99));
     }
 
     @Test
     void aCaseFileWithoutRequestsIsNotFound() {
-        assertThrows(NotFoundException.class, () -> service.latestRequest("2026/09999/01"));
+        assertThrows(NotFoundException.class, () -> service.latestRequest("DE-2026-01-09999"));
     }
 }

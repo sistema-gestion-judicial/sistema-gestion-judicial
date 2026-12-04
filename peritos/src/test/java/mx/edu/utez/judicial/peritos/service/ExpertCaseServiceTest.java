@@ -32,13 +32,13 @@ class ExpertCaseServiceTest {
 
     @Test
     void anExpertOnlySeesItsOwnCasesNewestFirst() {
-        assigned("a", "2026/00001/12", 1, LocalDateTime.of(2026, 3, 1, 9, 0));
-        assigned("b", "2026/00002/12", 2, LocalDateTime.of(2026, 3, 2, 9, 0));
-        assigned("c", "2026/00003/12", 1, LocalDateTime.of(2026, 3, 3, 9, 0));
+        assigned("a", "DE-2026-12-00001", 1, LocalDateTime.of(2026, 3, 1, 9, 0));
+        assigned("b", "DE-2026-12-00002", 2, LocalDateTime.of(2026, 3, 2, 9, 0));
+        assigned("c", "DE-2026-12-00003", 1, LocalDateTime.of(2026, 3, 3, 9, 0));
 
         List<ExpertCase> cases = service.cases(1);
 
-        assertEquals(List.of("2026/00003/12", "2026/00001/12"),
+        assertEquals(List.of("DE-2026-12-00003", "DE-2026-12-00001"),
             cases.stream().map(item -> item.request().getCaseFileNumber()).toList());
         assertEquals("03/03/2026", cases.get(0).getAssignedDateText());
         assertEquals(CaseStage.IN_PROGRESS, cases.get(0).getStage());
@@ -46,8 +46,8 @@ class ExpertCaseServiceTest {
 
     @Test
     void searchesByFolioOrCaseFile() {
-        ExpertRequest request = assigned("a", "2026/00001/12", 1, LocalDateTime.of(2026, 3, 1, 9, 0));
-        assigned("b", "2026/00002/12", 1, LocalDateTime.of(2026, 3, 2, 9, 0));
+        ExpertRequest request = assigned("a", "DE-2026-12-00001", 1, LocalDateTime.of(2026, 3, 1, 9, 0));
+        assigned("b", "DE-2026-12-00002", 1, LocalDateTime.of(2026, 3, 2, 9, 0));
 
         assertEquals(1, service.search(1, "00001", "", "", 1).getTotalItems());
         assertEquals(1, service.search(1, request.getFolio(), "", "", 1).getTotalItems());
@@ -56,7 +56,7 @@ class ExpertCaseServiceTest {
 
     @Test
     void anotherExpertsCaseIsNotFound() {
-        ExpertRequest request = assigned("a", "2026/00001/12", 2, LocalDateTime.of(2026, 3, 1, 9, 0));
+        ExpertRequest request = assigned("a", "DE-2026-12-00001", 2, LocalDateTime.of(2026, 3, 1, 9, 0));
 
         assertThrows(NotFoundException.class, () -> service.get(1, request.getFolio()));
     }

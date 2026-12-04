@@ -42,7 +42,7 @@ class AssignmentServiceTest {
     }
 
     private long request(String key) {
-        return requests.insert(new ExpertRequest(null, null, null, key, "2026/00431/12", Subject.PEN, SPECIALTY,
+        return requests.insert(new ExpertRequest(null, null, null, key, "DE-2026-12-00431", Subject.PEN, SPECIALTY,
             "Revisar el arma", RequestStatus.RECEIVED, null, null, null, LocalDateTime.now(), List.of()),
             "API_CLIENT", "audiencias").getId();
     }

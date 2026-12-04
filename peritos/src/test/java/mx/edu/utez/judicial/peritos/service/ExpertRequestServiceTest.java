@@ -40,9 +40,9 @@ class ExpertRequestServiceTest {
     void setUp() {
         expertId = experts.insert(new Expert(null, "Ana", "Lopez", "ana@x.mx", null, "1", "Criminalística",
             List.of(Subject.PEN), CertificationStatus.VALID, null, true));
-        long penal = request("a", "2026/00431/12", Subject.PEN, LocalDateTime.of(2026, 11, 30, 9, 0)).getId();
-        request("b", "2026/00500/03", Subject.FAM, LocalDateTime.of(2026, 12, 1, 9, 0));
-        long civil = request("c", "2026/00600/03", Subject.CIV, LocalDateTime.of(2026, 12, 2, 9, 0)).getId();
+        long penal = request("a", "DE-2026-12-00431", Subject.PEN, LocalDateTime.of(2026, 11, 30, 9, 0)).getId();
+        request("b", "DE-2026-03-00500", Subject.FAM, LocalDateTime.of(2026, 12, 1, 9, 0));
+        long civil = request("c", "DE-2026-03-00600", Subject.CIV, LocalDateTime.of(2026, 12, 2, 9, 0)).getId();
         requests.assign(penal, new AssignmentRecord(null, penal, expertId, AssignmentType.MANUAL, "Motivo",
             LocalDateTime.now()), AuditAction.REQUEST_ASSIGNED, "USER", null);
         requests.markPending(civil, "SYSTEM", null);
