@@ -35,9 +35,7 @@ public class NotificationService {
     }
 
     public void markAllRead(User user) {
-        for (Notification n : dao.findByUser(user.getId())) {
-            n.setRead(true);
-        }
+        dao.markAllRead(user.getId());
     }
 
     /** Marks one notification as read and returns it (null if it is not the user's). */
@@ -45,6 +43,7 @@ public class NotificationService {
         Notification n = dao.findById(id);
         if (n == null || n.getUserId() != user.getId()) return null;
         n.setRead(true);
+        dao.markRead(n);
         return n;
     }
 

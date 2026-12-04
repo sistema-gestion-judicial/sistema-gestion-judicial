@@ -1,5 +1,7 @@
 package mx.edu.utez.judicial.tocas.dao;
 
+import mx.edu.utez.judicial.tocas.dao.jdbc.JdbcLegacyStore;
+import mx.edu.utez.judicial.tocas.db.Persistence;
 import mx.edu.utez.judicial.tocas.model.Appeal;
 import mx.edu.utez.judicial.tocas.model.CaseDocument;
 
@@ -7,10 +9,18 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Case file documents ("actuaciones"). Generated from a template until a real file store exists. */
+/**
+ * Case file documents ("actuaciones"). MySQL: table toca_documents. RAM: generated from the same template that
+ * seeds MySQL (see template), so both modes show the same documents.
+ */
 public class DocumentDao {
 
     public List<CaseDocument> findByAppeal(Appeal appeal) {
+        return Persistence.call(() -> JdbcLegacyStore.documents(appeal.getId()), () -> template(appeal));
+    }
+
+    /** The sample documents of an appeal (used in RAM mode and to seed MySQL). */
+    public static List<CaseDocument> template(Appeal appeal) {
         List<CaseDocument> docs = new ArrayList<>();
         int id = appeal.getId() * 10;
         String court = appeal.getOriginCourt();
@@ -25,7 +35,7 @@ public class DocumentDao {
         return docs;
     }
 
-    private CaseDocument doc(int id, Appeal appeal, String name, int pages, LocalDate date, String instance, String court) {
+    private static CaseDocument doc(int id, Appeal appeal, String name, int pages, LocalDate date, String instance, String court) {
         CaseDocument d = new CaseDocument();
         d.setId(id);
         d.setAppealId(appeal.getId());

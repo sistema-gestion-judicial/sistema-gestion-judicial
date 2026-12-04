@@ -1,5 +1,6 @@
 package mx.edu.utez.judicial.tocas.service;
 
+import mx.edu.utez.judicial.tocas.integration.ConclusionReporter;
 import mx.edu.utez.judicial.tocas.dao.*;
 import mx.edu.utez.judicial.tocas.model.*;
 
@@ -7,6 +8,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /** Appeals ("tocas") of a judge: list, detail, timelines and conclusion. */
 public class AppealService {
@@ -41,8 +43,15 @@ public class AppealService {
             if (to != null && a.getReceivedDate().isAfter(to)) continue;
             String haystack = (a.getNumber() + " " + a.getOriginCourt() + " " + a.getPlaintiff() + " " + a.getDefendant()).toLowerCase();
             if (!needle.isEmpty() && !haystack.contains(needle)) continue;
-            a.setNextHearing(nextHearing(a.getId(), today));
             filtered.add(a);
+        }
+        List<Integer> ids = new ArrayList<>();
+        for (Appeal a : filtered) ids.add(a.getId());
+        Map<Integer, List<Hearing>> hearingsByAppeal = hearingDao.findByAppeals(ids);
+        Map<Integer, Resolution> resolutionsByAppeal = resolutionDao.findByAppeals(ids);
+        for (Appeal a : filtered) {
+            a.setNextHearing(nextHearing(hearingsByAppeal.getOrDefault(a.getId(), List.of()), today));
+            a.setResolution(resolutionsByAppeal.get(a.getId()));
         }
         filtered.sort((x, y) -> {
             Hearing hx = x.getNextHearing();
@@ -63,9 +72,9 @@ public class AppealService {
         return new PageResult<>(new ArrayList<>(items), total, current, PAGE_SIZE);
     }
 
-    private Hearing nextHearing(int appealId, LocalDate today) {
+    private Hearing nextHearing(List<Hearing> hearings, LocalDate today) {
         Hearing best = null;
-        for (Hearing h : hearingDao.findByAppeal(appealId)) {
+        for (Hearing h : hearings) {
             if (!"UPCOMING".equals(h.getStatus()) || h.getDate().isBefore(today)) continue;
             if (best == null || h.getDate().isBefore(best.getDate())) best = h;
         }
@@ -105,6 +114,7 @@ public class AppealService {
         entry.setAction("Concluir toca");
         entry.setDetail("Toca concluida");
         auditDao.add(entry);
+        ConclusionReporter.reportSoon();
     }
 
     // ---------------------------------------------------------------- timelines
