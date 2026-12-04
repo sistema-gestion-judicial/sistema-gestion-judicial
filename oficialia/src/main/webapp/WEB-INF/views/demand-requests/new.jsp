@@ -288,13 +288,13 @@
                 <div class="invalid-feedback"><c:out value="${detailErrors.filingType}" /></div>
               </div>
               <div class="col-12">
-                <label for="annexes" class="form-label">Anexos (PDF) *</label>
-                <input id="annexes" name="annexes" type="file" accept="application/pdf,.pdf" multiple
+                <label for="annexes" class="form-label">Anexos *</label>
+                <input id="annexes" name="annexes" type="file" multiple
                        class="form-control ${not empty detailErrors.annexes ? 'is-invalid' : ''}"
                        aria-describedby="annexesHelp">
                 <div class="invalid-feedback"><c:out value="${detailErrors.annexes}" /></div>
                 <div id="annexesHelp" class="form-text">
-                  Al menos uno (el escrito inicial de demanda). Hasta ${maxAnnexes} archivos de 10 MB cada uno.
+                  Al menos uno (el escrito inicial de demanda). De cualquier tipo: documentos, fotos, audios, videos. Hasta ${maxAnnexes} archivos de 10 MB cada uno.
                 </div>
               </div>
             </div>
