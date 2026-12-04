@@ -6,13 +6,12 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * The administrator of another system that the administrator of the judicial body registers: the administrator
- * of Audiencias of a court, the administrator of Tocas or the administrator of Peritos. The court administrators
- * of Oficialía are registered in Usuarios.
+ * The administrator of a system that the administrator of the judicial body registers: the administrator of
+ * Oficialía or of Audiencias of a court, the administrator of Tocas or the administrator of Peritos.
  */
 public class SystemAdminForm {
 
-    public static final List<String> SYSTEMS = List.of("AUDIENCIAS", "TOCAS", "PERITOS");
+    public static final List<String> SYSTEMS = List.of("OFICIALIA", "AUDIENCIAS", "TOCAS", "PERITOS");
     public static final int MAX_NAME_LENGTH = 80;
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
@@ -37,8 +36,9 @@ public class SystemAdminForm {
         if (!EMAIL.matcher(email).matches() || email.length() > 150) {
             errors.put("email", "Escriba un correo válido.");
         }
-        if ("AUDIENCIAS".equals(system) && courtCode.isEmpty()) {
-            errors.put("courtCode", "Seleccione el juzgado: el administrador de Audiencias trabaja en uno.");
+        if (needsCourt() && courtCode.isEmpty()) {
+            errors.put("courtCode", "Seleccione el juzgado: el administrador de " + getSystemLabel()
+                + " trabaja en uno.");
         }
         return errors;
     }
@@ -47,13 +47,14 @@ public class SystemAdminForm {
         return firstName + " " + lastName;
     }
 
-    /** Only Audiencias ties its administrator to a court; Tocas and Peritos serve the whole judicial body. */
+    /** Oficialía and Audiencias tie their administrator to a court; Tocas and Peritos serve the whole judicial body. */
     public boolean needsCourt() {
-        return "AUDIENCIAS".equals(system);
+        return "OFICIALIA".equals(system) || "AUDIENCIAS".equals(system);
     }
 
     public String getSystemLabel() {
         return switch (system) {
+            case "OFICIALIA" -> "Oficialía";
             case "AUDIENCIAS" -> "Audiencias";
             case "TOCAS" -> "Tocas (magistrados)";
             case "PERITOS" -> "Peritos";

@@ -3,15 +3,20 @@ package mx.edu.utez.judicial.oficialia.service;
 import java.util.Map;
 import mx.edu.utez.judicial.oficialia.client.ServiceRefusedException;
 import mx.edu.utez.judicial.oficialia.client.SystemAdminClient;
+import mx.edu.utez.judicial.oficialia.dao.CatalogDao;
+import mx.edu.utez.judicial.oficialia.dao.DuplicateEmailException;
+import mx.edu.utez.judicial.oficialia.dao.UserDao;
 import mx.edu.utez.judicial.oficialia.exception.AccessDeniedException;
 import mx.edu.utez.judicial.oficialia.exception.ServiceUnavailableException;
+import mx.edu.utez.judicial.oficialia.model.NewUserAccount;
 import mx.edu.utez.judicial.oficialia.model.SystemAdminForm;
 import mx.edu.utez.judicial.oficialia.model.User;
 import mx.edu.utez.judicial.oficialia.model.UserRole;
 
 /**
- * The administrator of the judicial body registers the administrators of Audiencias, Tocas and Peritos; each of
- * them then registers the staff of their own system.
+ * The administrator of the judicial body registers the administrators of Oficialía (of a court), Audiencias,
+ * Tocas and Peritos; each of them then registers the staff of their own system. The one of Oficialía is saved
+ * here; the others are created by their system through its API.
  */
 public class SystemAdminService {
 
@@ -24,9 +29,13 @@ public class SystemAdminService {
     }
 
     private final SystemAdminClient client;
+    private final UserDao users;
+    private final CatalogDao catalogs;
 
-    public SystemAdminService(SystemAdminClient client) {
+    public SystemAdminService(SystemAdminClient client, UserDao users, CatalogDao catalogs) {
         this.client = client;
+        this.users = users;
+        this.catalogs = catalogs;
     }
 
     public void requireAccess(User user) {
@@ -41,6 +50,9 @@ public class SystemAdminService {
         Map<String, String> errors = form.validate();
         if (!errors.isEmpty()) {
             return new Outcome(null, errors, null);
+        }
+        if ("OFICIALIA".equals(form.getSystem())) {
+            return registerCourtAdmin(form);
         }
         try {
             return new Outcome(client.register(form), Map.of(), null);
@@ -57,5 +69,25 @@ public class SystemAdminService {
                 ? form.getSystemLabel() + " no respondió. Intente de nuevo en unos minutos."
                 : "Oficialía no tiene configurada la conexión con " + form.getSystemLabel() + ".");
         }
+    }
+
+    /** The administrator of Oficialía of a court: the clerks they register work in the same court. */
+    private Outcome registerCourtAdmin(SystemAdminForm form) {
+        boolean courtExists = catalogs.findCourts().stream()
+            .anyMatch(court -> court.isActive() && court.getCode().equals(form.getCourtCode()));
+        if (!courtExists) {
+            return new Outcome(null, Map.of("courtCode", "Seleccione un juzgado activo."), null);
+        }
+        if (users.findByEmail(form.getEmail()).isPresent()) {
+            return new Outcome(null, Map.of("email", "Ya existe una cuenta con ese correo en Oficialía."), null);
+        }
+        String temporaryPassword = TemporaryPassword.generate();
+        try {
+            users.insert(new NewUserAccount(form.getFirstName(), form.getLastName(), form.getEmail(),
+                UserRole.COURT_ADMIN, form.getCourtCode(), PasswordHasher.hash(temporaryPassword), true, true));
+        } catch (DuplicateEmailException e) {
+            return new Outcome(null, Map.of("email", "Ya existe una cuenta con ese correo en Oficialía."), null);
+        }
+        return new Outcome(temporaryPassword, Map.of(), null);
     }
 }

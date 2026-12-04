@@ -44,6 +44,7 @@
           <label for="system" class="form-label">Sistema *</label>
           <select id="system" name="system" class="form-select ${not empty errors.system ? 'is-invalid' : ''}">
             <option value="">Seleccione</option>
+            <option value="OFICIALIA" ${form.system == 'OFICIALIA' ? 'selected' : ''}>Oficialía (de un juzgado)</option>
             <option value="AUDIENCIAS" ${form.system == 'AUDIENCIAS' ? 'selected' : ''}>Audiencias</option>
             <option value="TOCAS" ${form.system == 'TOCAS' ? 'selected' : ''}>Tocas (magistrados)</option>
             <option value="PERITOS" ${form.system == 'PERITOS' ? 'selected' : ''}>Peritos</option>
@@ -53,7 +54,7 @@
           </c:if>
         </div>
         <div class="col-md-6">
-          <label for="courtCode" class="form-label">Juzgado (solo Audiencias)</label>
+          <label for="courtCode" class="form-label">Juzgado (Oficialía y Audiencias)</label>
           <select id="courtCode" name="courtCode" aria-describedby="courtHelp"
                   class="form-select ${not empty errors.courtCode ? 'is-invalid' : ''}">
             <option value="">Seleccione</option>
