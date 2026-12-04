@@ -101,6 +101,11 @@ Cuando Audiencias ya esté desplegado, agrega `OFICIALIA_AUDIENCIAS_URL` (su URL
 `OFICIALIA_AUDIENCIAS_API_KEY` (la clave que te dé ese equipo). Sin la URL, Oficialía reparte mesas de ejemplo.
 Igual con Tocas: `OFICIALIA_TOCAS_URL` y `OFICIALIA_TOCAS_API_KEY`; sin la URL se usan salas de ejemplo.
 
+"Administradores de sistemas" (administrador del órgano judicial) registra a los administradores de Audiencias,
+Tocas y Peritos con su `POST /api/v1/admins`. Usa las mismas conexiones de Audiencias y Tocas, más
+`OFICIALIA_PERITOS_URL` y `OFICIALIA_PERITOS_API_KEY`. En Audiencias la clave de Oficialía va con nombre
+(`AUDIENCIAS_API_KEYS=oficialia=clave,...`) y en Peritos igual (`PERITOS_API_KEYS=oficialia=clave;...`).
+
 ## 5. Compilar y desplegar
 
 ```bash

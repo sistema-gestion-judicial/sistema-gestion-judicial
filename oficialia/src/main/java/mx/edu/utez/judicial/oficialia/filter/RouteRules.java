@@ -28,7 +28,8 @@ final class RouteRules {
     private static final Set<String> CATALOG_PATHS =
         Set.of("/judicial-districts", "/judicial-districts/new", "/judicial-districts/edit",
             "/judicial-districts/status", "/courts/new", "/courts/status",
-            "/subject-matters", "/subject-matters/new", "/subject-matters/edit", "/subject-matters/status");
+            "/subject-matters", "/subject-matters/new", "/subject-matters/edit", "/subject-matters/status",
+            "/system-admins");
     // The case files of a court are for its staff; only the clerk records the second instance (DFR 3.6, 3.7)
     private static final Set<String> CASE_FILE_PATHS =
         Set.of("/case-files", "/case-files/detail", "/case-files/receipt");

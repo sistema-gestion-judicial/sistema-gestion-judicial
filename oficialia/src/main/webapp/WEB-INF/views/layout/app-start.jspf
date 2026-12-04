@@ -60,6 +60,11 @@
               </a>
             </li>
             ${navMatters}
+            <li>
+              <a class="app-nav-link ${activeNav == 'system-admins' ? 'active' : ''}" href="${ctx}/system-admins">
+                <i class="bi bi-person-gear"></i> Administradores de sistemas
+              </a>
+            </li>
           </c:if>
           ${navCourts}
         </c:when>
