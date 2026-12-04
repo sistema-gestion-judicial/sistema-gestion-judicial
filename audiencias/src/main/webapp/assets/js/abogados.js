@@ -11,16 +11,50 @@ document.addEventListener("DOMContentLoaded", () => {
   const modalRegistrar = document.getElementById("modalRegistrarAbogado");
   const modalEditar = document.getElementById("modalEditarAbogado");
 
-  // Lista mock inicial de abogados de audiencia
-  let abogadosData = Array.from({ length: 36 }, (_, index) => ({
-    id: index + 1,
-    nombre: "Fernando Pérez",
-    correo: "fernandop@gob.mx",
-    acreditacion: "CAP-1845285",
-    materia: index % 3 === 0 ? "Familiar" : index % 3 === 1 ? "Civil" : "Penal",
-    mesa: index % 4 === 0 ? "Sin asignar" : `M-0${(index % 3) + 1}`,
-    activo: true
-  }));
+  // The lawyers of the court of the administrator, from /abogados
+  let abogadosData = [];
+  const ctx = window.APP_CONTEXT || "";
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+
+  function notice(text, isError) {
+    let box = document.getElementById("lawyerNotice");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "lawyerNotice";
+      box.setAttribute("role", "status");
+      box.style.cssText = "margin:12px 0;padding:12px 14px;border-radius:8px;";
+      const table = rows.closest("table");
+      (table && table.parentElement ? table.parentElement : rows.parentElement).prepend(box);
+    }
+    box.style.background = isError ? "#fdecea" : "#e8f4ea";
+    box.style.color = isError ? "#8a1c1c" : "#1d5b2c";
+    box.replaceChildren();
+    if (text instanceof Node) box.append(text); else box.textContent = text;
+  }
+
+  async function post(params) {
+    const response = await fetch(`${ctx}/abogados`, {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "X-CSRF-Token": csrfToken },
+      body: new URLSearchParams(params)
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || !body.ok) throw new Error(body.message || "No se pudo guardar.");
+    return body;
+  }
+
+  async function load() {
+    try {
+      const response = await fetch(`${ctx}/abogados`, { credentials: "same-origin" });
+      const body = await response.json();
+      abogadosData = response.ok && body.ok ? body.lawyers : [];
+      if (!response.ok) notice(body.message || "No se pudo leer la lista de abogados.", true);
+    } catch (e) {
+      abogadosData = [];
+      notice("No se pudo leer la lista de abogados.", true);
+    }
+    renderRows();
+  }
 
   function getFilteredData() {
     const query = searchQuery.trim().toLowerCase();
@@ -93,10 +127,18 @@ document.addEventListener("DOMContentLoaded", () => {
       switchInput.type = "checkbox";
       switchInput.checked = item.activo;
 
-      switchInput.addEventListener("change", () => {
-        item.activo = switchInput.checked;
-        badge.className = item.activo ? "badge-status active" : "badge-status inactive";
-        badge.textContent = item.activo ? "Activo" : "Inactivo";
+      switchInput.addEventListener("change", async () => {
+        const wanted = switchInput.checked;
+        try {
+          const body = await post({ action: "toggle", id: item.id, activo: wanted });
+          item.activo = wanted;
+          badge.className = item.activo ? "badge-status active" : "badge-status inactive";
+          badge.textContent = item.activo ? "Activo" : "Inactivo";
+          notice(body.message);
+        } catch (e) {
+          switchInput.checked = !wanted;
+          notice(e.message, true);
+        }
       });
 
       const switchSlider = document.createElement("span");
@@ -114,7 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
         openEditModal(item);
       });
 
-      actionsWrap.append(switchLabel, editBtn);
+      actionsWrap.append(switchLabel); // the desk is chosen in Mesas
       tdAcciones.append(actionsWrap);
 
       row.append(tdNombre, tdAcreditacion, tdMateria, tdEstado, tdAcciones);
@@ -248,22 +290,31 @@ document.addEventListener("DOMContentLoaded", () => {
   // Guardar Nuevo Abogado
   const formRegistrar = document.getElementById("formRegistrarAbogado");
   if (formRegistrar) {
-    formRegistrar.addEventListener("submit", (e) => {
+    formRegistrar.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const newAbogado = {
-        id: abogadosData.length + 1,
-        nombre: document.getElementById("regNombre").value.trim(),
-        correo: document.getElementById("regCorreo").value.trim(),
-        acreditacion: document.getElementById("regAcreditacion").value.trim(),
-        materia: document.getElementById("regMateria").value,
-        mesa: document.getElementById("regMesa").value,
-        activo: document.getElementById("regEstado").checked
-      };
-
-      abogadosData.unshift(newAbogado);
-      modalRegistrar.close();
-      currentPage = 1;
-      renderRows();
+      try {
+        const body = await post({
+          action: "create",
+          nombre: document.getElementById("regNombre").value.trim(),
+          correo: document.getElementById("regCorreo").value.trim(),
+          acreditacion: document.getElementById("regAcreditacion").value.trim(),
+          materia: document.getElementById("regMateria").value
+        });
+        modalRegistrar.close();
+        formRegistrar.reset();
+        const message = document.createElement("span");
+        message.append("Abogado registrado. Entréguele su contraseña temporal (no se volverá a mostrar): ");
+        const code = document.createElement("code");
+        code.id = "lawyerTemporaryPassword";
+        code.style.fontSize = "1rem";
+        code.textContent = body.temporaryPassword;
+        message.append(code, ". Asígnele su mesa en Mesas.");
+        notice(message);
+        currentPage = 1;
+        await load();
+      } catch (err) {
+        notice(err.message, true);
+      }
     });
   }
 
@@ -332,4 +383,5 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   renderRows();
+  load();
 });

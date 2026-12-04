@@ -173,7 +173,7 @@ public class DeskController extends HttpServlet {
             req.getParameter("matter"),
             requiredBoolean(req, "active", "El estado"),
             optionalInt(req, "userId", "El abogado"),
-            req.getParameter("courtId"));
+            courtOf(req));
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("ok", true);
@@ -193,7 +193,7 @@ public class DeskController extends HttpServlet {
             req.getParameter("matter"),
             requiredBoolean(req, "active", "El estado"),
             optionalInt(req, "userId", "El abogado"),
-            req.getParameter("courtId"));
+            courtOf(req));
         sendOk(resp, "Mesa actualizada correctamente.");
     }
 
@@ -238,6 +238,18 @@ public class DeskController extends HttpServlet {
 
     private static boolean isAdmin(Object user) {
         return user instanceof Usuario usuario && ADMIN_ROLE.equalsIgnoreCase(usuario.getRol());
+    }
+
+    /**
+     * The court of the desk: the one of the administrator, who works in a single court (DE-AAAA-JJ). Only an
+     * administrator without a court (registered before courts existed) may choose it.
+     */
+    private static String courtOf(HttpServletRequest req) {
+        String own = AuthSession.current(req)
+            .flatMap(user -> HearingsDaos.database().map(db -> new mx.edu.utez.judicial.audiencias.dao.board.CaseBoardDao(db)
+                .scopeOf(user.getId()).courtCode()))
+            .orElse(null);
+        return own != null ? own : req.getParameter("courtId");
     }
 
     private static String csrfToken(HttpServletRequest req) {

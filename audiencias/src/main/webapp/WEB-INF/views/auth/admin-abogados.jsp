@@ -5,6 +5,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= mx.edu.utez.judicial.audiencias.security.CsrfTokens.issue(request) %>">
   <meta name="theme-color" content="#e9e9e2">
   <title>SGA Audiencias | Abogados de audiencia</title>
 
@@ -205,7 +206,7 @@
         </select>
       </div>
 
-      <div class="form-group full-width">
+      <div hidden class="form-group full-width">
         <label for="regMesa">Mesa asignada</label>
         <select id="regMesa" class="form-select" required>
           <option value="Sin asignar">Sin asignar</option>
