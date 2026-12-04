@@ -123,14 +123,15 @@ class DemandRequestRegistrationServiceTest {
     }
 
     @Test
-    void acceptsOnlyPdfAnnexesOfUpToTenMegabytes() {
-        RequestDetailsForm word = details();
-        word.getAnnexes().clear();
-        word.addAnnex(new RequestDetailsForm.AnnexUpload("demanda.docx", 1000, "application/msword"));
+    void acceptsAnnexesOfAnyTypeOfUpToTenMegabytes() {
+        RequestDetailsForm mixed = details();
+        mixed.addAnnex(new RequestDetailsForm.AnnexUpload("demanda.docx", 1000, "application/msword"));
+        mixed.addAnnex(new RequestDetailsForm.AnnexUpload("foto del daño.jpg", 2_000_000, "image/jpeg"));
+        mixed.addAnnex(new RequestDetailsForm.AnnexUpload("llamada.mp3", 3_000_000, "audio/mpeg"));
         RequestDetailsForm heavy = details();
-        heavy.addAnnex(new RequestDetailsForm.AnnexUpload("pruebas.pdf", 11L * 1024 * 1024, "application/pdf"));
+        heavy.addAnnex(new RequestDetailsForm.AnnexUpload("video.mp4", 11L * 1024 * 1024, "video/mp4"));
 
-        assertTrue(service.register(clerk, parties("LOJU900512KL3"), word, false).errors().containsKey("annexes"));
+        assertFalse(service.register(clerk, parties("LOJU900512KL3"), mixed, false).errors().containsKey("annexes"));
         assertTrue(service.register(clerk, parties("LOJU900512KL3"), heavy, false).errors().containsKey("annexes"));
     }
 
