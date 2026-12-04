@@ -5,7 +5,7 @@ Sesión por cookie (`POST /api/v1/auth/login`). Sin BD configurada, todo respond
 | Rol | Endpoints bajo `/api/v1` |
 | --- | --- |
 | público | `GET health`, `GET visual-config`, `POST auth/login`, `POST auth/logout`, `GET auth/me`, `POST auth/password` |
-| Oficialía (X-Api-Key = `TOCAS_API_KEY`) | `POST appeals` (CaseFile: `caseFileNumber`, `subjectMatter`, `court`, `plaintiff`, `defendant`, `receivedDate`, `documents[]`) |
+| Oficialía (X-Api-Key = `TOCAS_API_KEY`) | `GET chambers?subjectMatter&caseFileNumber` (salas a ofrecer, la prevenida primero), `POST appeals` (CaseFile: `caseFileNumber`, `subjectMatter`, `court`, `plaintiff`, `defendant`, `receivedDate`, `chamberCode` o `salaId`, `documents[]`). Contrato: `contracts/tocas.yaml` |
 | MAGISTRADO | `GET magistrate/tocas[?estado]`, `GET .../{id}`, `GET .../{id}/documents`, `GET/POST .../{id}/ponencias {fechaPonencia, anotacion}`, `GET/PUT .../{id}/resolution {resultando, considerando, puntosResolutivos}`, `POST .../{id}/resolution/finalize` |
 | ADMIN_TOCAS | `admin/salas` (GET, POST, PUT/DELETE `/{id}`), `admin/magistrates` (GET, POST, PUT/DELETE `/{id}`, `PUT /{id}/assign {salaId}`), `GET admin/tocas`, `PUT admin/tocas/{id}/assignment {salaId, magistradoId}`, `GET admin/tocas/report` (Reporte a Oficialía) |
 | ADMINISTRADOR | `system/users` (GET, POST, PUT/DELETE `/{id}`, `PUT /{id}/password`), `GET system/audit-log`, `PUT visual-config` |
