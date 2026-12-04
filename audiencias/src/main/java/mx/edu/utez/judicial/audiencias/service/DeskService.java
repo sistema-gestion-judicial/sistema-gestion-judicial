@@ -38,6 +38,11 @@ public class DeskService {
         this.userDao = userDao;
     }
 
+    public List<Desk> findActiveByFilters(String courtCode, String subjectMatter) {
+        return deskDao.findActiveByFilters(courtCode, subjectMatter);
+    }
+
+
     public List<Desk> findAll(String search, String matter) {
         String cleanSearch = search == null ? "" : search.trim().toLowerCase();
         String cleanMatter = matter == null ? "" : matter.trim();
