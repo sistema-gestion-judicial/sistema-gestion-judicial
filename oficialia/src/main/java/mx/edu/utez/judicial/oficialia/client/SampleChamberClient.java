@@ -9,7 +9,8 @@ import mx.edu.utez.judicial.oficialia.model.CaseFile;
 import mx.edu.utez.judicial.oficialia.model.Chamber;
 
 /**
- * The chambers of the Tribunal Superior de Justicia until the Tocas team publishes its API in contracts/ (#124).
+ * The chambers of the Tribunal Superior de Justicia when OFICIALIA_TOCAS_URL is not set, so development works
+ * without the Tocas system (#124).
  * They are ordered by a rough distance from the court's seat. Start Tomcat with -Doficialia.appeals.offline=true
  * to try the "chamber pending" case.
  */
@@ -29,9 +30,9 @@ public class SampleChamberClient implements ChamberClient {
         "12", Map.of("Cuernavaca", 45, "Cuautla", 0, "Jojutla", 70));
 
     @Override
-    public List<Chamber> chambersFor(String courtCode) {
+    public List<Chamber> chambersFor(CaseFile caseFile) {
         failWhenOffline();
-        Map<String, Integer> distances = DISTANCES.getOrDefault(courtCode, Map.of());
+        Map<String, Integer> distances = DISTANCES.getOrDefault(caseFile.getCourtCode(), Map.of());
         List<Chamber> ordered = new ArrayList<>(CHAMBERS);
         ordered.sort(Comparator.comparing((Chamber chamber) -> distances.getOrDefault(chamber.getSeat(), 999)));
         return ordered;

@@ -161,7 +161,7 @@ class CaseFileServiceTest {
         private String deliveredKey;
 
         @Override
-        public List<Chamber> chambersFor(String courtCode) {
+        public List<Chamber> chambersFor(CaseFile caseFile) {
             if (offline) {
                 throw new ServiceUnavailableException("down");
             }

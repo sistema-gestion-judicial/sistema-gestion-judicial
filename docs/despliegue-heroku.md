@@ -57,6 +57,13 @@ heroku config:set --app $APP \
 - Las claves son para los otros equipos. Genera cada una con `openssl rand -hex 24` y pásasela a
   cada equipo por privado.
 - `TZ` hace que las fechas se guarden con la hora de la Ciudad de México.
+- Cuando Audiencias ya esté desplegado, agrega `OFICIALIA_AUDIENCIAS_URL` (su URL, sin `/api/v1`) y
+  `OFICIALIA_AUDIENCIAS_API_KEY` (la clave que te dé ese equipo) para pedirle las mesas de verdad. Sin la URL,
+  Oficialía reparte mesas de ejemplo. Si Audiencias no contesta, el expediente queda con la mesa pendiente y
+  se vuelve a pedir cada 5 minutos.
+- Igual con Tocas: `OFICIALIA_TOCAS_URL` y `OFICIALIA_TOCAS_API_KEY` para la lista de salas del pase a
+  segunda instancia. La clave es el valor de `TOCAS_API_KEY` en Tocas. Sin la URL se usan salas de ejemplo.
+  Si Tocas no contesta, el pase queda registrado con la sala pendiente. Tocas solo atiende Civil y Familiar.
 - Las tablas y los datos de ejemplo se crean solos al arrancar.
 
 ## 4. Desplegar

@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import mx.edu.utez.judicial.oficialia.client.ChamberClient;
-import mx.edu.utez.judicial.oficialia.client.SampleChamberClient;
+import mx.edu.utez.judicial.oficialia.client.ChamberClients;
 import mx.edu.utez.judicial.oficialia.dao.CaseFileDao;
 import mx.edu.utez.judicial.oficialia.dao.DemandRequestDao;
 import mx.edu.utez.judicial.oficialia.dao.InMemoryCaseFileDao;
@@ -40,7 +40,7 @@ public class CaseFileService {
 
     public static final int PAGE_SIZE = 10;
 
-    private static final ChamberClient SHARED_CHAMBER_CLIENT = new SampleChamberClient();
+    private static final ChamberClient SHARED_CHAMBER_CLIENT = ChamberClients.fromEnvironment(System::getenv);
 
     private final DemandRequestDao demandRequestDao;
     private final CaseFileDao caseFileDao;
@@ -152,7 +152,7 @@ public class CaseFileService {
     public SecondInstanceOptions secondInstanceOptions(User clerk, String caseFileNumber) {
         CaseFile caseFile = eligibleForSecondInstance(clerk, caseFileNumber);
         try {
-            return new SecondInstanceOptions(caseFile, chamberClient.chambersFor(caseFile.getCourtCode()), false);
+            return new SecondInstanceOptions(caseFile, chamberClient.chambersFor(caseFile), false);
         } catch (ServiceUnavailableException e) {
             return new SecondInstanceOptions(caseFile, List.of(), true);
         }
@@ -171,7 +171,7 @@ public class CaseFileService {
         CaseFile caseFile = eligibleForSecondInstance(clerk, caseFileNumber);
         Chamber chamber = null;
         try {
-            List<Chamber> chambers = chamberClient.chambersFor(caseFile.getCourtCode());
+            List<Chamber> chambers = chamberClient.chambersFor(caseFile);
             chamber = chambers.stream().filter(candidate -> candidate.getCode().equals(chamberCode)).findFirst()
                 .orElseThrow(() -> new BusinessRuleException("Elija una de las salas de la lista."));
             // The same key on a retry, so the Tocas system does not open two appeals for the case file

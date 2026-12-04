@@ -41,15 +41,25 @@
               <span>El sistema de tocas no respondió. Puede registrar el pase ahora y la sala quedará pendiente.</span>
             </div>
           </c:when>
+          <c:when test="${empty options.chambers}">
+            <div class="alert alert-mor-warning d-flex gap-2 align-items-start mb-0" role="alert">
+              <i class="bi bi-exclamation-triangle mt-1"></i>
+              <span>Ninguna sala de segunda instancia conoce la materia <c:out value="${caseFile.matter}" />.
+                El sistema de tocas solo atiende las materias Civil y Familiar.</span>
+            </div>
+          </c:when>
           <c:otherwise>
             <fieldset>
-              <legend class="form-label">Salas, de la más cercana a la más lejana *</legend>
+              <legend class="form-label">Salas, en el orden que propone el sistema de tocas *</legend>
               <c:forEach var="chamber" items="${options.chambers}" varStatus="loop">
                 <div class="form-check mb-2">
                   <input class="form-check-input" type="radio" name="chamber" id="chamber${loop.index}"
                          value="<c:out value='${chamber.code}' />" required ${loop.first ? 'checked' : ''}>
                   <label class="form-check-label" for="chamber${loop.index}">
                     <c:out value="${chamber.name}" /> <span class="text-muted">· <c:out value="${chamber.seat}" /></span>
+                    <c:if test="${chamber.forewarned}">
+                      <span class="badge text-bg-secondary ms-1" title="Ya conoció este expediente en segunda instancia">Sala prevenida</span>
+                    </c:if>
                   </label>
                 </div>
               </c:forEach>
@@ -59,7 +69,9 @@
       </div>
       <div class="section-card-footer">
         <a class="btn btn-secondary" href="<c:out value='${detailUrl}' />">Cancelar</a>
-        <button type="submit" class="btn btn-primary">Registrar pase y generar acuse</button>
+        <c:if test="${options.chambersUnavailable or not empty options.chambers}">
+          <button type="submit" class="btn btn-primary">Registrar pase y generar acuse</button>
+        </c:if>
       </div>
     </form>
   </div>

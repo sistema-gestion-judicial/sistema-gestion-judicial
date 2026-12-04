@@ -9,11 +9,18 @@ public class Chamber {
     private final String code;
     private final String name;
     private final String seat;
+    private final boolean forewarned;
 
     public Chamber(String code, String name, String seat) {
+        this(code, name, seat, false);
+    }
+
+    /** A forewarned chamber already heard this case file in a previous second instance, so it must hear it again. */
+    public Chamber(String code, String name, String seat, boolean forewarned) {
         this.code = code;
         this.name = name;
         this.seat = seat;
+        this.forewarned = forewarned;
     }
 
     public String getCode() {
@@ -26,5 +33,9 @@ public class Chamber {
 
     public String getSeat() {
         return seat;
+    }
+
+    public boolean isForewarned() {
+        return forewarned;
     }
 }

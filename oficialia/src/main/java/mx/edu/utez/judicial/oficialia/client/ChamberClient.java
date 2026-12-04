@@ -11,11 +11,12 @@ import mx.edu.utez.judicial.oficialia.model.Chamber;
 public interface ChamberClient {
 
     /**
-     * The chambers that can take a case file of the court, from the nearest to the farthest.
+     * The chambers that can take the case file, from the nearest to the farthest from its court. When the case
+     * file already had a second instance, only the chamber that heard it then (the forewarned one).
      *
      * @throws ServiceUnavailableException when the Tocas system does not answer
      */
-    List<Chamber> chambersFor(String courtCode);
+    List<Chamber> chambersFor(CaseFile caseFile);
 
     /**
      * Hands the case file to the Tocas system with the chosen chamber. The operation key is the same on a
