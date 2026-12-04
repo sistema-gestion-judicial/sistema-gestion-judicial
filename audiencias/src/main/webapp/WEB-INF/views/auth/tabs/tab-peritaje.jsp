@@ -32,18 +32,18 @@
       <div style="padding: 24px;">
         <div style="display:flex; gap:16px; align-items:center; margin-bottom: 24px;">
           <div style="background:#e9ece6; padding:12px; border-radius:8px; text-align:center; min-width:60px;">
-            <span style="display:block; font-size:24px; font-weight:700; font-family:Georgia, serif; line-height:1;">26</span>
-            <span style="display:block; font-size:11px; font-weight:700; text-transform:uppercase; margin-top:4px;">OCT</span>
+            <span style="display:block; font-size:24px; font-weight:700; font-family:Georgia, serif; line-height:1;" id="peritajeHearingDay">—</span>
+            <span style="display:block; font-size:11px; font-weight:700; text-transform:uppercase; margin-top:4px;" id="peritajeHearingMonth"></span>
           </div>
           <div>
-            <strong style="display:block; font-size:14px; margin-bottom:4px;">PEN-2025-0891</strong>
-            <span style="font-size:13px; color:var(--muted);">26/10/2026 · Próxima</span>
+            <strong style="display:block; font-size:14px; margin-bottom:4px;" id="peritajeHearingCase"></strong>
+            <span style="font-size:13px; color:var(--muted);" id="peritajeHearingDate">Sin audiencia programada</span>
           </div>
         </div>
         <div style="display:flex; flex-direction:column; gap:16px; margin-bottom: 30px;">
-          <div><span style="display:block; font-size:12px; color:var(--muted); margin-bottom:2px;">Hora</span><strong style="font-size:14px;">10:00 a.m.</strong></div>
-          <div><span style="display:block; font-size:12px; color:var(--muted); margin-bottom:2px;">Materia</span><strong style="font-size:14px;">Familiar</strong></div>
-          <div><span style="display:block; font-size:12px; color:var(--muted); margin-bottom:2px;">Mesa</span><strong style="font-size:14px;">M-06</strong></div>
+          <div><span style="display:block; font-size:12px; color:var(--muted); margin-bottom:2px;">Hora</span><strong style="font-size:14px;" id="peritajeHearingTime">—</strong></div>
+          <div><span style="display:block; font-size:12px; color:var(--muted); margin-bottom:2px;">Materia</span><strong style="font-size:14px;" id="peritajeHearingMatter">—</strong></div>
+          <div><span style="display:block; font-size:12px; color:var(--muted); margin-bottom:2px;">Mesa</span><strong style="font-size:14px;" id="peritajeHearingDesk">—</strong></div>
         </div>
         <button type="button" class="page-button" style="width:100%; font-weight:600; padding:10px 0;">Ver agenda</button>
       </div>
