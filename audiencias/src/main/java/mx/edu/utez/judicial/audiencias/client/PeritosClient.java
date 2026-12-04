@@ -35,6 +35,11 @@ public class PeritosClient {
 
     /** Sends the request; a repeat with the same idempotency key answers the request Peritos already has. */
     public Status send(ExpertRequest request) {
+        return send(request, null);
+    }
+
+    /** Sends the request with the next hearing of the case file, when it is already scheduled. */
+    public Status send(ExpertRequest request, java.time.LocalDateTime nextHearingAt) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("idempotencyKey", request.idempotencyKey());
         body.put("sourceRequestId", request.id() == null ? null : String.valueOf(request.id()));
@@ -42,6 +47,10 @@ public class PeritosClient {
         body.put("subjectMatter", matterCode(request.matter()));
         body.put("specialty", request.specialty());
         body.put("justification", request.justification());
+        if (nextHearingAt != null) {
+            body.put("nextHearingAt", nextHearingAt.withNano(0)
+                .format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME));
+        }
         return toStatus(peritos.post("/api/v1/expert-requests", body).path("data"));
     }
 

@@ -16,37 +16,23 @@ document.addEventListener("DOMContentLoaded", () => {
   let selectedHearing = null;
 
   // Colección de datos para todos los estados
-  const hearings = Array.from({ length: 26 }, (_, index) => ({
-    expediente: `PEN-2025-${String(891 + index).padStart(4, "0")}`,
-    mesa: `M-${String(1 + (index % 4)).padStart(2, "0")}`,
-    materia: index % 2 === 0 ? "Familiar" : "Penal",
-    juzgado: "Juzgado 1°",
-    recepcion: "20-10-2026",
-    fecha: "26 oct. 2026",
-    hora: index < 2 ? "13:00" : `${String(9 + Math.floor(index / 4)).padStart(2, "0")}:${index % 2 ? "30" : "00"}`,
-    estado: "Agendada"
-  })).concat(
-    Array.from({ length: 15 }, (_, index) => ({
-      expediente: `PEN-2025-${String(920 + index).padStart(4, "0")}`,
-      mesa: "M-06",
-      materia: "Familiar",
-      juzgado: "Juzgado 2°",
-      recepcion: "03-11-2025",
-      fecha: "",
-      hora: "",
-      estado: "Por agendar"
-    })),
-    Array.from({ length: 36 }, (_, index) => ({
-      expediente: `PEN-2025-${String(891 + (index % 5)).padStart(4, "0")}`,
-      mesa: "M-06",
-      materia: "Familiar",
-      juzgado: "Juzgado 2°",
-      recepcion: "03-11-2025",
-      fecha: "27 oct. 2026",
-      hora: "11:00",
-      estado: "Por reagendar"
-    }))
-  );
+  // The case files of the lawyer with their hearing, from /casos
+  let hearings = [];
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+
+  async function load() {
+    try {
+      const response = await fetch(`${window.APP_CONTEXT || ""}/casos`, { credentials: "same-origin" });
+      const body = await response.json();
+      hearings = response.ok && body.ok ? body.cases.map((c) => ({
+        expediente: c.expediente, mesa: c.mesa, materia: c.materia, juzgado: c.juzgado, recepcion: c.recepcion,
+        fecha: c.fechaCorta, iso: c.fecha, hora: c.hora, sala: c.sala, estado: c.estado
+      })) : [];
+    } catch (e) {
+      hearings = [];
+    }
+    renderRows();
+  }
 
   function filteredHearings() {
     const normalizedQuery = searchQuery.trim().toLocaleLowerCase("es");
@@ -261,8 +247,14 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("detailCase").textContent = hearing.expediente;
     document.getElementById("detailDesk").textContent = hearing.mesa;
 
-    document.getElementById("detailDateInput").value = parseSpanishDateToISO(hearing.fecha);
+    document.getElementById("detailDateInput").value = hearing.iso
+      ? hearing.iso.split("/").reverse().join("-")
+      : parseSpanishDateToISO(hearing.fecha);
     document.getElementById("detailTimeInput").value = hearing.hora;
+    const room = document.getElementById("detailRoomInput");
+    if (room) room.value = hearing.sala || "";
+    const errorBox = document.getElementById("dialogError");
+    if (errorBox) errorBox.textContent = "";
 
     dialog.showModal();
   }
@@ -275,23 +267,38 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (saveDialogBtn && dialog) {
-    saveDialogBtn.addEventListener("click", () => {
-      if (selectedHearing) {
-        const newDateVal = document.getElementById("detailDateInput").value;
-        const newTimeVal = document.getElementById("detailTimeInput").value;
-
-        if (newDateVal) selectedHearing.fecha = parseISOToSpanishDate(newDateVal);
-        if (newTimeVal) selectedHearing.hora = newTimeVal;
-
-        if (selectedHearing.estado !== "Agendada") {
-          selectedHearing.estado = "Agendada";
+    saveDialogBtn.addEventListener("click", async () => {
+      if (!selectedHearing) return;
+      const errorBox = document.getElementById("dialogError");
+      if (errorBox) errorBox.textContent = "";
+      const params = new URLSearchParams({
+        action: "schedule",
+        expediente: selectedHearing.expediente,
+        fecha: document.getElementById("detailDateInput").value,
+        hora: document.getElementById("detailTimeInput").value,
+        sala: document.getElementById("detailRoomInput")?.value || ""
+      });
+      try {
+        const response = await fetch(`${window.APP_CONTEXT || ""}/casos`, {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/x-www-form-urlencoded", "X-CSRF-Token": csrfToken },
+          body: params
+        });
+        const body = await response.json();
+        if (!response.ok || !body.ok) {
+          if (errorBox) errorBox.textContent = body.message || "No se pudo programar la audiencia.";
+          return;
         }
-        renderRows();
+        if (subtitle) subtitle.textContent = body.message;
+        selectedHearing = null;
+        dialog.close();
+        await load();
+      } catch (e) {
+        if (errorBox) errorBox.textContent = "No se pudo programar la audiencia. Intente de nuevo.";
       }
-      selectedHearing = null;
-      dialog.close();
     });
   }
+
 
   if (dialog) {
     dialog.addEventListener("click", event => {
@@ -325,4 +332,5 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   renderRows();
+  load();
 });
