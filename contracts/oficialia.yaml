@@ -328,6 +328,12 @@ components:
           type: string
           nullable: true
           enum: [INDIVIDUAL, COMPANY]
+        contactPhone:
+          type: string
+          description: >
+            Solo para Audiencias y solo en un demandante anónimo: el teléfono que dejó para que el juzgado lo cite.
+            Oficialía nunca registra su nombre. Los demás sistemas no reciben este campo.
+          example: "7771234567"
     CaseFile:
       type: object
       properties:

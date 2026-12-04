@@ -10,7 +10,8 @@ import mx.edu.utez.judicial.oficialia.util.EmailValidator;
 /**
  * Step 2 of registering a demand request (DFR 3.1): how to reach each identified party, the legal
  * representative, how the lawsuit was filed and its annexes. Only the parties identified in step 1 are asked
- * for: an anonymous plaintiff or an unknown defendant has no contact data.
+ * for, except that an anonymous plaintiff leaves a contact phone so the court can summon them; an unknown
+ * defendant has no contact data.
  */
 public class RequestDetailsForm {
 
@@ -49,6 +50,10 @@ public class RequestDetailsForm {
                 checkPhone(errors, "plaintiffPhone", plaintiffPhone);
             }
             checkEmail(errors, "plaintiffEmail", plaintiffEmail);
+        } else if (plaintiffPhone.isEmpty()) {
+            errors.put("plaintiffPhone", "Escriba un teléfono para contactar al demandante anónimo.");
+        } else {
+            checkPhone(errors, "plaintiffPhone", plaintiffPhone);
         }
         if (defendantIdentified) {
             requireAddress(errors, "defendantAddress", defendantAddress);
@@ -204,6 +209,10 @@ public class RequestDetailsForm {
 
     /** The plaintiff's contact data, stored with only the digits of the phone. */
     public Party plaintiff(Party identified) {
+        if (!identified.isIdentified()) {
+            String digits = plaintiffPhone.replaceAll("\\D", "");
+            return digits.isEmpty() ? identified : Party.anonymousWithContact(digits);
+        }
         return withContact(identified, plaintiffAddress, plaintiffPhone, plaintiffEmail);
     }
 

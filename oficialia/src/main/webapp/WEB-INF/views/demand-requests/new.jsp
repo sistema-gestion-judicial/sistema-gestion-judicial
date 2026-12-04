@@ -224,6 +224,21 @@
               </div>
             </c:if>
 
+            <c:if test="${form.plaintiffAnonymous}">
+              <h3 class="section-subtitle">Demandante · Anónimo</h3>
+              <div class="row g-3 mb-4">
+                <div class="col-md-5">
+                  <label for="plaintiffPhone" class="form-label">Teléfono de contacto *</label>
+                  <input id="plaintiffPhone" name="plaintiffPhone" type="tel" maxlength="20" placeholder="10 dígitos"
+                         aria-describedby="plaintiffPhoneHelp"
+                         class="form-control ${not empty detailErrors.plaintiffPhone ? 'is-invalid' : ''}"
+                         value="${fn:escapeXml(details.plaintiffPhone)}">
+                  <div class="invalid-feedback"><c:out value="${detailErrors.plaintiffPhone}" /></div>
+                  <div id="plaintiffPhoneHelp" class="form-text">Solo para que el juzgado pueda citarlo. Su nombre no se registra en Oficialía.</div>
+                </div>
+              </div>
+            </c:if>
+
             <c:if test="${not form.defendantUnknown}">
               <h3 class="section-subtitle">Demandado · <c:out value="${form.defendantName}" /></h3>
               <div class="row g-3 mb-4">
