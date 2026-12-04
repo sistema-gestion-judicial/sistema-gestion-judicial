@@ -23,7 +23,7 @@ class HttpChamberClientTest {
         + "{\"code\":\"SC1\",\"name\":\"Primera Sala Civil\",\"seat\":\"Cuernavaca\",\"distanceKm\":45}]}";
 
     private final CaseFile caseFile = new CaseFile(InMemoryDemandRequestDao.sampleRequests().stream()
-        .filter(request -> "2026/00431/12".equals(request.getCaseFileNumber())).findFirst().orElseThrow(), null);
+        .filter(request -> "DE-2026-12-00431".equals(request.getCaseFileNumber())).findFirst().orElseThrow(), null);
 
     private static HttpChamberClient client(FakeService tocas) {
         return new HttpChamberClient(new ServiceConnection("Tocas", tocas.url(), "clave-tocas"));
@@ -41,7 +41,7 @@ class HttpChamberClientTest {
             FakeService.Received request = tocas.last();
             assertEquals("GET", request.method());
             assertEquals("/api/v1/chambers?subjectMatter=" + java.net.URLEncoder.encode(caseFile.getMatter(),
-                java.nio.charset.StandardCharsets.UTF_8) + "&caseFileNumber=2026%2F00431%2F12", request.pathAndQuery());
+                java.nio.charset.StandardCharsets.UTF_8) + "&caseFileNumber=DE-2026-12-00431", request.pathAndQuery());
             assertEquals("clave-tocas", request.header("X-Api-Key"));
         }
     }
@@ -63,14 +63,14 @@ class HttpChamberClientTest {
     void deliversTheCaseFileAsTocasReceivesIt() throws Exception {
         try (FakeService tocas = new FakeService().answering(201, "{\"data\":{\"folio\":\"T-000506/2026\"}}")) {
             client(tocas).deliver(caseFile, new Chamber("3", "Tercera Sala Civil", "Edificio A"),
-                "second-instance:2026/00431/12");
+                "second-instance:DE-2026-12-00431");
 
             FakeService.Received request = tocas.last();
             assertEquals("POST", request.method());
             assertEquals("/api/v1/appeals", request.pathAndQuery());
-            assertEquals("second-instance:2026/00431/12", request.header("Idempotency-Key"));
+            assertEquals("second-instance:DE-2026-12-00431", request.header("Idempotency-Key"));
             JsonNode body = ApiJson.MAPPER.readTree(request.body());
-            assertEquals("2026/00431/12", body.path("caseFileNumber").asString());
+            assertEquals("DE-2026-12-00431", body.path("caseFileNumber").asString());
             assertEquals(caseFile.getMatter(), body.path("subjectMatter").asString());
             assertEquals("12", body.path("court").path("code").asString());
             assertEquals(caseFile.getCourtName(), body.path("court").path("name").asString());
@@ -87,12 +87,12 @@ class HttpChamberClientTest {
         try (FakeService tocas = new FakeService().answering(409,
                 "{\"error\":{\"code\":\"TOCA_ALREADY_RECEIVED\",\"message\":\"x\",\"details\":[]}}")) {
             client(tocas).deliver(caseFile, new Chamber("3", "Tercera Sala Civil", "Edificio A"),
-                "second-instance:2026/00431/12");
+                "second-instance:DE-2026-12-00431");
         }
         try (FakeService tocas = new FakeService().answering(409,
                 "{\"error\":{\"code\":\"CONSTRAINT_VIOLATION\",\"message\":\"x\",\"details\":[]}}")) {
             assertThrows(ServiceUnavailableException.class, () -> client(tocas).deliver(caseFile,
-                new Chamber("3", "Tercera Sala Civil", "Edificio A"), "second-instance:2026/00431/12"));
+                new Chamber("3", "Tercera Sala Civil", "Edificio A"), "second-instance:DE-2026-12-00431"));
         }
     }
 
@@ -103,7 +103,7 @@ class HttpChamberClientTest {
                     "{\"error\":{\"code\":\"CHAMBER_NOT_ALLOWED\",\"message\":\"x\",\"details\":[]}}")) {
                 assertThrows(ServiceUnavailableException.class, () -> client(tocas).chambersFor(caseFile));
                 assertThrows(ServiceUnavailableException.class, () -> client(tocas).deliver(caseFile,
-                    new Chamber("SCU", "Sala Regional de Cuautla", "Cuautla"), "second-instance:2026/00431/12"));
+                    new Chamber("SCU", "Sala Regional de Cuautla", "Cuautla"), "second-instance:DE-2026-12-00431"));
             }
         }
         try (FakeService tocas = new FakeService().answering(200, "{}")) {

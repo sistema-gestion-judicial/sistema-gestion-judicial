@@ -263,7 +263,7 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/api/v1/case-files/2026/00431/12",
+          "raw": "{{baseUrl}}/api/v1/case-files/DE-2026-12-00431",
           "host": [
             "{{baseUrl}}"
           ],
@@ -276,7 +276,7 @@
             "12"
           ]
         },
-        "description": "Un expediente por su número AAAA/NNNNN/JJ."
+        "description": "Un expediente por su número DE-AAAA-JJ-NNNNN."
       }
     }
   ]

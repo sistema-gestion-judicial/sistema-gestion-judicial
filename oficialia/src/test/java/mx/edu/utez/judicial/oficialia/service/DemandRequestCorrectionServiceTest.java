@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 
 class DemandRequestCorrectionServiceTest {
 
-    private static final String FOLIO = "S-000127/2026";
+    private static final String FOLIO = "OF-2026-12-00127";
 
     private final User clerk = new User("l@utez.edu.mx", "Laura Méndez", UserRole.CLERK, "Juzgado de Cuautla");
     private final InMemoryDemandRequestDao requests =
@@ -69,16 +69,16 @@ class DemandRequestCorrectionServiceTest {
     void keepsTheAddressCapturedInStepTwoForTheSamePerson() {
         DemandRequest before = requests.findByFolio(FOLIO).orElseThrow();
         Party plaintiff = before.getPlaintiff();
-        requests.insert(new DemandRequest("S-000200/2026", before.getReceivedDate(), before.getCourtName(),
+        requests.insert(new DemandRequest("OF-2026-12-00200", before.getReceivedDate(), before.getCourtName(),
             before.getCourtCode(), before.getMatter(), new Party(plaintiff.getRole(), plaintiff.getName(),
                 plaintiff.getPersonType(), plaintiff.getPersonId(), plaintiff.getPhone(), plaintiff.getEmail(),
                 "Av. Morelos 5, Cuautla"), before.getDefendant(), null, before.getCapturedBy(),
             before.getAnnexes(), null));
 
-        service.correct(clerk, "S-000200/2026", form("Civil", plaintiff.getPersonId()), null, false);
+        service.correct(clerk, "OF-2026-12-00200", form("Civil", plaintiff.getPersonId()), null, false);
 
         assertEquals("Av. Morelos 5, Cuautla",
-            requests.findByFolio("S-000200/2026").orElseThrow().getPlaintiff().getAddress());
+            requests.findByFolio("OF-2026-12-00200").orElseThrow().getPlaintiff().getAddress());
     }
 
     @Test

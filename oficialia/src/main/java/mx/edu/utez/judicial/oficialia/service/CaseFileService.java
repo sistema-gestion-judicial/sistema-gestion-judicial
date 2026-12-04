@@ -36,7 +36,7 @@ import mx.edu.utez.judicial.oficialia.util.CatalogNames;
 public class CaseFileService {
 
     /** YYYY/NNNNN/CC, the format of every case file number (DFR 2.5). */
-    public static final Pattern CASE_FILE_NUMBER = Pattern.compile("\\d{4}/\\d{5}/\\d{2}");
+    public static final Pattern CASE_FILE_NUMBER = mx.edu.utez.judicial.oficialia.model.CaseNumbers.CASE_FILE;
 
     public static final int PAGE_SIZE = 10;
 

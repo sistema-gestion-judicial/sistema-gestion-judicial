@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
  */
 class JdbcCaseFileDaoTest {
 
-    private static final String NUMBER = "2026/00431/12";
+    private static final String NUMBER = "DE-2026-12-00431";
     private static final LocalDateTime AT = LocalDateTime.parse("2026-11-20T10:00");
 
     private Database database;
@@ -49,7 +49,7 @@ class JdbcCaseFileDaoTest {
         CaseFileState state = dao.findState(NUMBER).orElseThrow();
         assertEquals(CaseFileStatus.ACTIVE, state.status());
         assertNull(state.firstInstanceResolvedAt());
-        assertTrue(dao.findState("2026/99999/12").isEmpty());
+        assertTrue(dao.findState("DE-2026-12-99999").isEmpty());
     }
 
     @Test
@@ -62,7 +62,7 @@ class JdbcCaseFileDaoTest {
         assertEquals(AT, state.firstInstanceResolvedAt());
         assertEquals(AT.plusDays(5), state.concludedAt());
         assertEquals(CaseFileStatus.CONCLUDED, state.status());
-        assertFalse(dao.recordConclusion("2026/99999/12", AT));
+        assertFalse(dao.recordConclusion("DE-2026-12-99999", AT));
     }
 
     @Test

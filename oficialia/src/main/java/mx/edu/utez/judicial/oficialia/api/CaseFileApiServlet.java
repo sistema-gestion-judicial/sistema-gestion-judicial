@@ -20,13 +20,13 @@ import mx.edu.utez.judicial.oficialia.service.CaseFileService;
 
 /**
  * Case files for Audiencias, Tocas and the other systems (#29, contract in contracts/oficialia.yaml).
- * GET /api/v1/case-files lists them; GET /api/v1/case-files/{year}/{sequence}/{court} returns one.
+ * GET /api/v1/case-files lists them; GET /api/v1/case-files/{number} returns one.
  */
 @WebServlet("/api/v1/case-files/*")
 public class CaseFileApiServlet extends HttpServlet {
 
     private static final Pattern EVENT_PATH =
-        Pattern.compile("/(\\d{4}/\\d{5}/\\d{2})/(first-instance-resolution|conclusion)");
+        Pattern.compile("/(DE-\\d{4}-\\d{2}-\\d{5})/(first-instance-resolution|conclusion)");
 
     private final CaseFileService caseFileService = new CaseFileService();
 
@@ -64,7 +64,7 @@ public class CaseFileApiServlet extends HttpServlet {
     private void findOne(String number, HttpServletResponse response) throws IOException {
         if (!CaseFileService.CASE_FILE_NUMBER.matcher(number).matches()) {
             ApiResponses.error(response, HttpServletResponse.SC_BAD_REQUEST, "INVALID_CASE_FILE_NUMBER",
-                "The case file number must look like 2026/00432/12.");
+                "The case file number must look like DE-2026-12-00432.");
             return;
         }
         Optional<DemandRequest> caseFile = caseFileService.findByNumber(number);
@@ -78,7 +78,7 @@ public class CaseFileApiServlet extends HttpServlet {
 
     /**
      * Another system reports an event of a case file (DFR 3.6):
-     * POST /api/v1/case-files/{year}/{sequence}/{court}/first-instance-resolution when the first instance is
+     * POST /api/v1/case-files/{number}/first-instance-resolution when the first instance is
      * resolved, and POST .../conclusion when the case file concludes. Reporting the same event again keeps the
      * first date.
      */
@@ -87,7 +87,7 @@ public class CaseFileApiServlet extends HttpServlet {
         Matcher event = EVENT_PATH.matcher(request.getPathInfo() == null ? "" : request.getPathInfo());
         if (!event.matches()) {
             ApiResponses.error(response, HttpServletResponse.SC_NOT_FOUND, "NOT_FOUND",
-                "Use /api/v1/case-files/{year}/{sequence}/{court}/first-instance-resolution or .../conclusion.");
+                "Use /api/v1/case-files/{number}/first-instance-resolution or .../conclusion.");
             return;
         }
         String number = event.group(1);

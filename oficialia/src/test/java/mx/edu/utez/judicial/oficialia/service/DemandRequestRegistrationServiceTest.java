@@ -58,8 +58,8 @@ class DemandRequestRegistrationServiceTest {
             service.register(clerk, parties("LOJU900512KL3"), details(), false);
 
         assertTrue(registration.isSaved());
-        assertEquals("S-000128/2026", registration.folio());
-        DemandRequest saved = requests.findByFolio("S-000128/2026").orElseThrow();
+        assertEquals("OF-2026-12-00128", registration.folio());
+        DemandRequest saved = requests.findByFolio("OF-2026-12-00128").orElseThrow();
         assertEquals(RequestStatus.PENDING, saved.getStatus());
         assertEquals("12", saved.getCourtCode());
         assertEquals("Laura Méndez", saved.getCapturedBy());
@@ -93,7 +93,7 @@ class DemandRequestRegistrationServiceTest {
 
         assertEquals(List.of("plaintiffAddress", "plaintiffPhone", "filingType", "annexes"),
             List.copyOf(rejected.errors().keySet()));
-        assertTrue(requests.findByFolio("S-000128/2026").isEmpty());
+        assertTrue(requests.findByFolio("OF-2026-12-00128").isEmpty());
     }
 
     @Test

@@ -33,7 +33,7 @@ class DuplicityServiceTest {
 
     @Test
     void anAdmissibleRequestBecomesAnActiveLawsuit() {
-        DemandRequest request = new DemandRequest("S-000001/2026", LocalDate.parse("2026-11-05"),
+        DemandRequest request = new DemandRequest("OF-2026-12-00001", LocalDate.parse("2026-11-05"),
                 "Juzgado de Cuautla", "12", "Familiar",
                 new Party(PartyRole.PLAINTIFF, "Ana Torres", "Persona física", "TOAA900512KL3", null, null),
                 Party.unidentified(PartyRole.DEFENDANT), null, "Laura Méndez", List.of(), null);
@@ -43,7 +43,7 @@ class DuplicityServiceTest {
 
         assertTrue(fromRequests.findMatch(sameParty).isEmpty());
 
-        request.recordAdmissible("2026/00432/12", "Mesa 2", "Laura Méndez", LocalDateTime.now());
+        request.recordAdmissible("DE-2026-12-00432", "Mesa 2", "Laura Méndez", LocalDateTime.now());
 
         assertEquals("Juzgado de Cuautla", fromRequests.findMatch(sameParty).get().getCourtName());
     }
