@@ -91,7 +91,13 @@ public final class Persistence {
                     return;
                 }
                 new SqlMigrator(db, Persistence.class.getClassLoader()).migrate("db/migration", DatabaseStartupListener.MIGRATIONS);
-                TocasSeed.syncFromMemoryStore(db);
+                // The demo data (with published passwords) goes in only when asked, never in production
+                if (TocasSeed.sampleDataWanted(System::getenv)) {
+                    TocasSeed.syncFromMemoryStore(db);
+                } else {
+                    LOG.info("Sin datos de ejemplo (TOCAS_SAMPLE_DATA no es true). El administrador de Tocas se da de alta "
+                        + "desde Oficialía, en Administradores de sistemas.");
+                }
                 TocasDaos.markReadyAfterMigration();
                 degraded = false;
                 LOG.info("BD: MySQL lista (migraciones aplicadas y datos semilla sincronizados).");

@@ -56,7 +56,7 @@ public class SystemUsersServlet extends BaseApiServlet {
             boolean generated = pw == null;
             if (generated) pw = generatePassword(); else checkPassword(pw);
             String salt = PasswordHasher.newSalt();
-            TocasDaos.users().updatePassword(id, PasswordHasher.hash(pw, salt), salt);
+            TocasDaos.users().updatePassword(id, PasswordHasher.hash(pw, salt), salt, generated);
             TocasDaos.audit().log(u.id(), "RESTABLECER_CONTRASENA", "users", target.email());
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("reset", true);

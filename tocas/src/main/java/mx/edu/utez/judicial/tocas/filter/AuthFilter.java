@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.util.regex.Pattern;
+import mx.edu.utez.judicial.tocas.controller.ChangePasswordController;
 
 /**
  * Only logged-in users can reach the screens (except login and static files).
@@ -38,7 +39,12 @@ public class AuthFilter implements Filter {
 
         HttpSession session = request.getSession(false);
         boolean loggedIn = session != null && session.getAttribute("user") != null;
-        if (loggedIn || path.equals("/login")) {
+        if (loggedIn && session.getAttribute(ChangePasswordController.SCREEN_FLAG) != null
+                && !path.equals("/cambiar-contrasena") && !path.equals("/logout")) {
+            response.sendRedirect(request.getContextPath() + "/cambiar-contrasena");
+            return;
+        }
+        if (loggedIn || path.equals("/login") || path.equals("/admin")) {
             chain.doFilter(req, res);
             return;
         }

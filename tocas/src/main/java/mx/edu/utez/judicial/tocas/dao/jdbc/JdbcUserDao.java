@@ -68,10 +68,26 @@ public class JdbcUserDao {
     }
 
     public void updatePassword(int id, String hash, String salt) {
-        Tx.update(db, "UPDATE users SET password_hash = ?, salt = ? WHERE id = ?", ps -> {
+        updatePassword(id, hash, salt, false);
+    }
+
+    /** mustChange = true for a generated password, which the user must replace at the next sign in. */
+    public void updatePassword(int id, String hash, String salt, boolean mustChange) {
+        Tx.update(db, "UPDATE users SET password_hash = ?, salt = ?, must_change_password = ? WHERE id = ?", ps -> {
             ps.setString(1, hash);
             ps.setString(2, salt);
-            ps.setInt(3, id);
+            ps.setBoolean(3, mustChange);
+            ps.setInt(4, id);
         });
+    }
+
+    /** Whether the account still has a generated password; false when it does not exist. */
+    public boolean mustChangePassword(int id) {
+        return Tx.one(db, "SELECT must_change_password FROM users WHERE id = ?", ps -> ps.setInt(1, id),
+            rs -> rs.getBoolean("must_change_password")).orElse(false);
+    }
+
+    public void requirePasswordChange(int id) {
+        Tx.update(db, "UPDATE users SET must_change_password = 1 WHERE id = ?", ps -> ps.setInt(1, id));
     }
 }
