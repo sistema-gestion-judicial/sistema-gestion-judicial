@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css?v=1.2">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/abogados.css?v=1.2">
 </head>
-<body data-ctx="<c:out value='${pageContext.request.contextPath}'/>">
+<body data-ctx="<c:out value='${pageContext.request.contextPath}'/>" data-court="<c:out value='${ownCourt}'/>">
 <div class="page layout-figma">
 
   <!-- Barra Lateral Institucional -->

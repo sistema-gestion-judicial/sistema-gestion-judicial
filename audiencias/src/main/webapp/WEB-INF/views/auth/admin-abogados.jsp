@@ -6,6 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="<%= mx.edu.utez.judicial.audiencias.security.CsrfTokens.issue(request) %>">
+  <script>window.APP_CONTEXT = "${pageContext.request.contextPath}";</script>
   <meta name="theme-color" content="#e9e9e2">
   <title>SGA Audiencias | Abogados de audiencia</title>
 
