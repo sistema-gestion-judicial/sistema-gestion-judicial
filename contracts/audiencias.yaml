@@ -1,0 +1,147 @@
+openapi: 3.0.3
+info:
+  title: Audiencias (SCD-2026)
+  version: 1.0.0
+  description: |
+    Mesas de trámite y estado de salud del módulo de Audiencias.
+
+    - JSON en UTF-8, propiedades en camelCase.
+    - Endpoints abiertos (sin cabecera de autenticación requerida).
+servers:
+  - url: http://localhost:8080/audiencias
+    description: Tomcat local
+paths:
+  /api/v1/health:
+    get:
+      summary: Estado del sistema y de su base de datos
+      responses:
+        "200":
+          description: El sistema responde
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: El sistema responde pero no alcanza su base de datos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+
+  /api/v1/desks:
+    get:
+      summary: Mesas activas ordenadas por clave de juzgado
+      description: Devuelve todas las mesas activas ordenadas ascendentemente por `courtId` (colocando los nulos al final) y después por `deskName`.
+      responses:
+        "200":
+          description: Lista de mesas activas ordenadas por juzgado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Desk"
+                  count:
+                    type: integer
+                    example: 3
+
+  /api/v1/desks/{id}:
+    get:
+      summary: Una mesa por su identificador interno
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          example: 2
+      responses:
+        "200":
+          description: La mesa solicitada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Desk"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  responses:
+    NotFound:
+      description: No existe (DESK_NOT_FOUND)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    BadRequest:
+      description: Parámetro con formato incorrecto (INVALID_PARAMETER)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    Health:
+      type: object
+      properties:
+        system:
+          type: string
+          example: audiencias
+        status:
+          type: string
+          enum: [UP, DEGRADED]
+        database:
+          type: string
+          enum: [UP, DOWN, NOT_CONFIGURED]
+
+    Desk:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 2
+        deskName:
+          type: string
+          maxLength: 50
+          example: Mesa 2
+        matter:
+          type: string
+          maxLength: 30
+          example: Familiar
+        active:
+          type: boolean
+          example: true
+        userId:
+          type: integer
+          nullable: true
+          example: 14
+        courtId:
+          type: string
+          nullable: true
+          example: "12"
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: DESK_NOT_FOUND
+            message:
+              type: string
+              example: Desk not found.
+            details:
+              type: array
+              items:
+                type: string
