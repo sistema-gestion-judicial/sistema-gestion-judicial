@@ -48,6 +48,37 @@ class ChamberOptionsTest {
     }
 
     @Test
+    void putsTheSalasOfTheDistrictOfTheCourtFirstAndThenTheNearest() {
+        List<Sala> salas = List.of(
+            sala(1, "Sala Civil de Cuernavaca", "CIV", "DISPONIBLE", "CVA"),
+            sala(2, "Sala Civil de Jojutla", "CIV", "DISPONIBLE", "JOJ"),
+            sala(3, "Sala Civil de Yautepec", "CIV", "OCUPADA", "YAU"),
+            sala(4, "Sala Civil de Cuautla", "CIV", "OCUPADA", "CUA"));
+        Map<String, Integer> fromCuautla = Map.of("YAU", 20, "CVA", 50, "JOJ", 65);
+
+        List<Map<String, Object>> options = ChamberOptions.of(salas, "CIV", null, "CUA", fromCuautla);
+
+        // Its own district even when busy, then by distance; availability only decides within a district
+        assertEquals(List.of("4", "3", "1", "2"), codes(options));
+        assertEquals("CUA", options.get(0).get("district"));
+        assertEquals(0, options.get(0).get("distanceKm"));
+        assertEquals(20, options.get(1).get("distanceKm"));
+    }
+
+    @Test
+    void theForewarnedSalaStillGoesFirstAndAnUnknownDistrictLast() {
+        List<Sala> salas = List.of(
+            sala(1, "Sala de Cuautla", "FAM", "DISPONIBLE", "CUA"),
+            sala(2, "Sala de un distrito nuevo", "FAM", "DISPONIBLE", "TET"),
+            sala(3, "Sala de Cuernavaca", "FAM", "DISPONIBLE", "CVA"));
+
+        List<Map<String, Object>> options = ChamberOptions.of(salas, "FAM", 3, "CUA", Map.of("CVA", 50));
+
+        assertEquals(List.of("3", "1", "2"), codes(options));
+        assertEquals(null, options.get(2).get("distanceKm"));
+    }
+
+    @Test
     void readsTheSubjectMatterAsOficialiaNamesIt() {
         assertEquals("CIV", ServiceAccess.materiaOrNull("Civil"));
         assertEquals("FAM", ServiceAccess.materiaOrNull("familiar"));
@@ -56,7 +87,11 @@ class ChamberOptionsTest {
     }
 
     private static Sala sala(int id, String name, String materia, String estado) {
-        return new Sala(id, name, "Edificio " + id, materia, null, null, estado, null);
+        return sala(id, name, materia, estado, "CVA");
+    }
+
+    private static Sala sala(int id, String name, String materia, String estado, String distrito) {
+        return new Sala(id, name, "Edificio " + id, materia, null, null, estado, null, distrito);
     }
 
     private static List<String> codes(List<Map<String, Object>> options) {

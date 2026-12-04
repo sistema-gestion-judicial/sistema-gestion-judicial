@@ -29,8 +29,9 @@ paths:
       summary: Salas que pueden conocer un expediente en segunda instancia
       description: |
         Primero la sala prevenida (la que ya conoció un toca del mismo expediente), marcada con
-        `forewarned: true`: Oficialía solo ofrece esa. Después las salas de la materia, primero las disponibles.
-        Las salas todavía no tienen distrito judicial, así que no se ordenan por distancia al juzgado.
+        `forewarned: true`: Oficialía solo ofrece esa. Después las salas de la materia: primero las del distrito
+        judicial del juzgado, luego las de los distritos más cercanos (por kilómetros de carretera entre las
+        cabeceras) y, dentro de un distrito, primero las disponibles.
         Una materia que segunda instancia no atiende responde una lista vacía.
       parameters:
         - name: subjectMatter
@@ -45,6 +46,12 @@ paths:
           schema:
             type: string
           example: DE-2026-12-00431
+        - name: districtCode
+          in: query
+          description: Clave del distrito judicial del juzgado, la de Oficialía (CVA, YAU, JOJ, CUA)
+          schema:
+            type: string
+          example: CUA
       responses:
         "200":
           description: Las salas, en el orden en que se ofrecen
@@ -143,6 +150,15 @@ components:
           type: boolean
         forewarned:
           type: boolean
+        district:
+          type: string
+          description: Distrito judicial de la sala
+          example: CUA
+        distanceKm:
+          type: integer
+          nullable: true
+          description: Km del distrito del juzgado al de la sala; 0 en el mismo distrito, null si no se mandó districtCode o no se conoce la distancia
+          example: 20
     AppealSubmission:
       type: object
       required: [caseFileNumber, subjectMatter, court]

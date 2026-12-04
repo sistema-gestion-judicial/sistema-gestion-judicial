@@ -9,7 +9,8 @@ import java.util.List;
 @WebListener
 public class DatabaseStartupListener implements ServletContextListener {
 
-    static final List<String> MIGRATIONS = List.of("V001__create_tocas_tables.sql", "V002__ui_model_and_hybrid_seed.sql");
+    static final List<String> MIGRATIONS = List.of("V001__create_tocas_tables.sql", "V002__ui_model_and_hybrid_seed.sql",
+        "V003__add_sala_districts.sql");
 
     @Override
     public void contextInitialized(ServletContextEvent event) {
