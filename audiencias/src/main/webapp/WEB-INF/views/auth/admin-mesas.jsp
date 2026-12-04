@@ -80,10 +80,10 @@
       <div class="topbar-right">
         <div class="profile-wrap">
           <button class="profile" id="profileButton" aria-expanded="false" aria-haspopup="true" aria-controls="profileMenu" type="button">
-            <span class="avatar" aria-hidden="true">RS</span>
+            <span class="avatar" aria-hidden="true"><c:out value="${sessionScope.authUser.initials}"/></span>
             <span class="profile-text">
-              <span class="profile-name">Ricardo Salgado</span>
-              <span class="profile-role">Administrador</span>
+              <span class="profile-name"><c:out value="${sessionScope.authUser.fullName}"/></span>
+              <span class="profile-role"><c:out value="${sessionScope.authUser.roleLabel}"/></span>
             </span>
           </button>
 
