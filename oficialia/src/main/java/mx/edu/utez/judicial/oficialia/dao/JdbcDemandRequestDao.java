@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import mx.edu.utez.judicial.common.db.Database;
+import mx.edu.utez.judicial.oficialia.model.CaseNumbers;
 import mx.edu.utez.judicial.oficialia.model.Annex;
 import mx.edu.utez.judicial.oficialia.model.DemandRequest;
 import mx.edu.utez.judicial.oficialia.model.DuplicityWarning;
@@ -36,7 +37,6 @@ import mx.edu.utez.judicial.oficialia.model.User;
 public class JdbcDemandRequestDao implements DemandRequestDao {
 
     private static final String REQUEST = "DEMAND_REQUEST";
-    private static final Pattern FOLIO = Pattern.compile("S-(\\d{6})/(\\d{4})");
 
     private static final String SELECT_REQUESTS = "SELECT r.*, c.name AS court_name FROM demand_requests r "
         + "JOIN courts c ON c.code = r.court_code";
@@ -108,8 +108,8 @@ public class JdbcDemandRequestDao implements DemandRequestDao {
         try (Connection connection = database.getConnection()) {
             connection.setAutoCommit(false);
             try {
-                String folio = String.format("S-%06d/%d", nextFolioSequence(connection, registeredAt.getYear()),
-                    registeredAt.getYear());
+                String folio = CaseNumbers.folio(registeredAt.getYear(), draft.getCourtCode(),
+                    nextFolioSequence(connection, draft.getCourtCode(), registeredAt.getYear()));
                 DemandRequest request = withFolio(draft, folio);
                 insertRequest(connection, request);
                 insertParty(connection, folio, request.getPlaintiff());
@@ -156,11 +156,12 @@ public class JdbcDemandRequestDao implements DemandRequestDao {
     }
 
     /** Same upsert as {@link #nextSequence}: the row stays locked until the registration commits. */
-    private static int nextFolioSequence(Connection connection, int year) throws SQLException {
+    private static int nextFolioSequence(Connection connection, String courtCode, int year) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("INSERT INTO request_folio_sequences "
-            + "(year, last_sequence) VALUES (?, LAST_INSERT_ID(1)) "
+            + "(court_code, year, last_sequence) VALUES (?, ?, LAST_INSERT_ID(1)) "
             + "ON DUPLICATE KEY UPDATE last_sequence = LAST_INSERT_ID(last_sequence + 1)")) {
-            statement.setInt(1, year);
+            statement.setString(1, courtCode);
+            statement.setInt(2, year);
             statement.executeUpdate();
         }
         try (PreparedStatement statement = connection.prepareStatement("SELECT LAST_INSERT_ID()");
@@ -175,15 +176,16 @@ public class JdbcDemandRequestDao implements DemandRequestDao {
      * registered later never gets a folio that already exists.
      */
     private static void keepFolioSequenceAhead(Connection connection, String folio) throws SQLException {
-        Matcher parts = FOLIO.matcher(folio);
+        Matcher parts = CaseNumbers.FOLIO.matcher(folio);
         if (!parts.matches()) {
             return;
         }
         try (PreparedStatement statement = connection.prepareStatement("INSERT INTO request_folio_sequences "
-            + "(year, last_sequence) VALUES (?, ?) ON DUPLICATE KEY UPDATE "
+            + "(court_code, year, last_sequence) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE "
             + "last_sequence = GREATEST(last_sequence, VALUES(last_sequence))")) {
-            statement.setInt(1, Integer.parseInt(parts.group(2)));
+            statement.setString(1, parts.group(2));
             statement.setInt(2, Integer.parseInt(parts.group(1)));
+            statement.setInt(3, Integer.parseInt(parts.group(3)));
             statement.executeUpdate();
         }
     }
@@ -206,7 +208,7 @@ public class JdbcDemandRequestDao implements DemandRequestDao {
                 requirePending(connection, folio);
                 int year = ruledAt.getYear();
                 int sequence = nextSequence(connection, request.getCourtCode(), year);
-                String number = String.format("%d/%05d/%s", year, sequence, request.getCourtCode());
+                String number = CaseNumbers.caseFile(year, request.getCourtCode(), sequence);
                 try (PreparedStatement statement = connection.prepareStatement("UPDATE demand_requests SET "
                     + "status = 'ADMISSIBLE', case_file_number = ?, ruled_by = ?, ruled_at = ? WHERE folio = ?")) {
                     statement.setString(1, number);
@@ -380,18 +382,18 @@ public class JdbcDemandRequestDao implements DemandRequestDao {
         }
     }
 
-    /** The case file number has the form AAAA/NNNNN/JJ; a later desk assignment only updates the desk. */
+    /** The case file number has the form DE-AAAA-JJ-NNNNN; a later desk assignment only updates the desk. */
     private static void saveCaseFile(Connection connection, DemandRequest request) throws SQLException {
         String number = request.getCaseFileNumber();
-        String[] parts = number.split("/");
+        CaseNumbers.Parts parts = CaseNumbers.parse(number);
         String sql = "INSERT INTO case_files (number, folio, court_code, year, sequence, desk_name, opened_at) "
             + "VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE desk_name = VALUES(desk_name)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, number);
             statement.setString(2, request.getFolio());
             statement.setString(3, request.getCourtCode());
-            statement.setInt(4, Integer.parseInt(parts[0]));
-            statement.setInt(5, Integer.parseInt(parts[1]));
+            statement.setInt(4, parts.year());
+            statement.setInt(5, parts.sequence());
             statement.setString(6, request.getDeskName());
             statement.setTimestamp(7, timestamp(request.getRuledAt() == null ? LocalDateTime.now() : request.getRuledAt()));
             statement.executeUpdate();
@@ -401,8 +403,8 @@ public class JdbcDemandRequestDao implements DemandRequestDao {
             + "(court_code, year, last_sequence) VALUES (?, ?, ?) "
             + "ON DUPLICATE KEY UPDATE last_sequence = GREATEST(last_sequence, VALUES(last_sequence))")) {
             statement.setString(1, request.getCourtCode());
-            statement.setInt(2, Integer.parseInt(parts[0]));
-            statement.setInt(3, Integer.parseInt(parts[1]));
+            statement.setInt(2, parts.year());
+            statement.setInt(3, parts.sequence());
             statement.executeUpdate();
         }
     }

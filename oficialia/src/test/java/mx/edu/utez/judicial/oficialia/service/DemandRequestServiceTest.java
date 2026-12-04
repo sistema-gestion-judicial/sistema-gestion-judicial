@@ -22,15 +22,15 @@ class DemandRequestServiceTest {
     private static final String CUAUTLA = "Juzgado de Cuautla";
 
     private final DemandRequestService service = new DemandRequestService(new InMemoryDemandRequestDao(List.of(
-            request("S-000002/2026", CUAUTLA, "Ana Torres"),
-            request("S-000001/2026", CUAUTLA, "Rosa León"),
-            request("S-000009/2026", "Juzgado de Jojutla", "Teresa Ortiz"))));
+            request("OF-2026-12-00002", CUAUTLA, "Ana Torres"),
+            request("OF-2026-12-00001", CUAUTLA, "Rosa León"),
+            request("OF-2026-07-00009", "Juzgado de Jojutla", "Teresa Ortiz"))));
 
     @Test
     void listsOnlyTheRequestsOfTheUsersCourt() {
         ResultPage<DemandRequest> result = service.search(CUAUTLA, new DemandRequestFilter(), 1);
 
-        assertEquals(List.of("S-000002/2026", "S-000001/2026"),
+        assertEquals(List.of("OF-2026-12-00002", "OF-2026-12-00001"),
                 result.getItems().stream().map(DemandRequest::getFolio).toList());
         assertEquals(2, result.getTotalItems());
     }
@@ -53,7 +53,7 @@ class DemandRequestServiceTest {
         assertEquals(0, service.search(CUAUTLA, filter, 1).getTotalItems());
 
         filter.setPlaintiff("rosa");
-        assertEquals(List.of("S-000001/2026"),
+        assertEquals(List.of("OF-2026-12-00001"),
                 service.search(CUAUTLA, filter, 1).getItems().stream().map(DemandRequest::getFolio).toList());
     }
 
@@ -61,7 +61,7 @@ class DemandRequestServiceTest {
     void showsTenRequestsPerPageNewestFirst() {
         List<DemandRequest> many = new ArrayList<>();
         for (int number = 1; number <= 23; number++) {
-            many.add(request(String.format("S-%06d/2026", number), CUAUTLA, "Parte " + number));
+            many.add(request(String.format("OF-2026-12-%05d", number), CUAUTLA, "Parte " + number));
         }
         DemandRequestService paged = new DemandRequestService(new InMemoryDemandRequestDao(many));
 
@@ -69,19 +69,19 @@ class DemandRequestServiceTest {
 
         assertEquals(23, third.getTotalItems());
         assertEquals(3, third.getTotalPages());
-        assertEquals(List.of("S-000003/2026", "S-000002/2026", "S-000001/2026"),
+        assertEquals(List.of("OF-2026-12-00003", "OF-2026-12-00002", "OF-2026-12-00001"),
                 third.getItems().stream().map(DemandRequest::getFolio).toList());
-        assertEquals("S-000023/2026", paged.search(CUAUTLA, new DemandRequestFilter(), 1).getItems().get(0).getFolio());
+        assertEquals("OF-2026-12-00023", paged.search(CUAUTLA, new DemandRequestFilter(), 1).getItems().get(0).getFolio());
     }
 
     @Test
     void deniesTheDetailOfAnotherCourt() {
-        assertThrows(AccessDeniedException.class, () -> service.getForCourt("S-000009/2026", CUAUTLA));
+        assertThrows(AccessDeniedException.class, () -> service.getForCourt("OF-2026-07-00009", CUAUTLA));
     }
 
     @Test
     void reportsAnUnknownFolio() {
-        assertThrows(NotFoundException.class, () -> service.getForCourt("S-999999/2026", CUAUTLA));
+        assertThrows(NotFoundException.class, () -> service.getForCourt("OF-2026-12-999999", CUAUTLA));
     }
 
     private static DemandRequest request(String folio, String court, String plaintiff) {

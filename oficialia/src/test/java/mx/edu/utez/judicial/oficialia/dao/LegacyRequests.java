@@ -23,10 +23,10 @@ final class LegacyRequests {
     static void insert(Database database, DemandRequest request) {
         try (Connection connection = database.getConnection()) {
             insertRequest(connection, request);
-            insertParty(connection, request.getFolio(), request.getPlaintiff());
-            insertParty(connection, request.getFolio(), request.getDefendant());
+            insertParty(connection, oldFolio(request.getFolio()), request.getPlaintiff());
+            insertParty(connection, oldFolio(request.getFolio()), request.getDefendant());
             for (Annex annex : request.getAnnexes()) {
-                JdbcDemandRequestDao.insertAnnex(connection, request.getFolio(), annex);
+                JdbcDemandRequestDao.insertAnnex(connection, oldFolio(request.getFolio()), annex);
             }
         } catch (Exception e) {
             throw new IllegalStateException("Could not save " + request.getFolio(), e);
@@ -40,7 +40,7 @@ final class LegacyRequests {
             + "desk_name, rejection_reason, ruled_by, ruled_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         DuplicityWarning warning = request.getDuplicityWarning();
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, request.getFolio());
+            statement.setString(1, oldFolio(request.getFolio()));
             statement.setDate(2, Date.valueOf(request.getReceivedDate()));
             statement.setString(3, request.getCourtCode());
             statement.setString(4, request.getMatter());
@@ -50,7 +50,7 @@ final class LegacyRequests {
             statement.setString(8, warning == null ? null : warning.getMatter());
             statement.setString(9, warning == null ? null : warning.getDecision());
             statement.setString(10, request.getStatus().name());
-            statement.setString(11, request.getCaseFileNumber());
+            statement.setString(11, oldCaseFileNumber(request.getCaseFileNumber()));
             statement.setString(12, request.getDeskName());
             statement.setString(13, request.getRejectionReason());
             statement.setString(14, request.getRuledBy());
@@ -72,5 +72,20 @@ final class LegacyRequests {
             statement.setString(7, party.getEmail());
             statement.executeUpdate();
         }
+    }
+
+    /** Databases from before V012 numbered folios S-NNNNNN/AAAA: OF-2026-12-00124 was S-000124/2026. */
+    static String oldFolio(String folio) {
+        java.util.regex.Matcher parts = mx.edu.utez.judicial.oficialia.model.CaseNumbers.FOLIO.matcher(folio);
+        return parts.matches() ? String.format("S-%06d/%s", Integer.parseInt(parts.group(3)), parts.group(1)) : folio;
+    }
+
+    /** And case files AAAA/NNNNN/JJ: DE-2026-12-00431 was 2026/00431/12. */
+    static String oldCaseFileNumber(String number) {
+        if (number == null) {
+            return null;
+        }
+        java.util.regex.Matcher parts = mx.edu.utez.judicial.oficialia.model.CaseNumbers.CASE_FILE.matcher(number);
+        return parts.matches() ? parts.group(1) + "/" + parts.group(3) + "/" + parts.group(2) : number;
     }
 }

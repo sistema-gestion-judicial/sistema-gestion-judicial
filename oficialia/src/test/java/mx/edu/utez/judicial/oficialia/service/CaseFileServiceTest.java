@@ -35,7 +35,7 @@ class CaseFileServiceTest {
         List<String> numbers = service.search(null, null, null).stream()
             .map(DemandRequest::getCaseFileNumber).toList();
 
-        assertEquals(List.of("2026/00431/12", "2026/00428/12", "2026/00425/12", "2026/00419/12"), numbers);
+        assertEquals(List.of("DE-2026-12-00431", "DE-2026-12-00428", "DE-2026-12-00425", "DE-2026-12-00419"), numbers);
     }
 
     @Test
@@ -46,8 +46,8 @@ class CaseFileServiceTest {
 
     @Test
     void findsACaseFileByItsNumber() {
-        assertEquals("S-000124/2026", service.findByNumber("2026/00431/12").orElseThrow().getFolio());
-        assertTrue(service.findByNumber("2026/99999/12").isEmpty());
+        assertEquals("OF-2026-12-00124", service.findByNumber("DE-2026-12-00431").orElseThrow().getFolio());
+        assertTrue(service.findByNumber("DE-2026-12-99999").isEmpty());
     }
 
     private final InMemoryDemandRequestDao requests =
@@ -63,12 +63,12 @@ class CaseFileServiceTest {
 
     @Test
     void listsTheCaseFilesOfTheCourtWithTheirStatus() {
-        courtService.recordConclusion("2026/00419/12");
+        courtService.recordConclusion("DE-2026-12-00419");
 
         ResultPage<CaseFile> page = courtService.listForCourt(clerk, "", null, 1);
 
         assertEquals(4, page.getTotalItems());
-        assertEquals(List.of("2026/00419/12"),
+        assertEquals(List.of("DE-2026-12-00419"),
             courtService.listForCourt(courtAdmin, null, CaseFileStatus.CONCLUDED, 1).getItems().stream()
                 .map(CaseFile::getNumber).toList());
         assertTrue(courtService.listForCourt(otherClerk, "", null, 1).getItems().isEmpty());
@@ -77,7 +77,7 @@ class CaseFileServiceTest {
 
     @Test
     void aCaseFileOfAnotherCourtIsNotFound() {
-        assertThrows(NotFoundException.class, () -> courtService.get(otherClerk, "2026/00431/12"));
+        assertThrows(NotFoundException.class, () -> courtService.get(otherClerk, "DE-2026-12-00431"));
         assertThrows(AccessDeniedException.class, () -> courtService.listForCourt(
             new User("o@utez.edu.mx", "Elena Ríos", UserRole.JUDICIAL_BODY_ADMIN, null), "", null, 1));
     }
@@ -85,61 +85,61 @@ class CaseFileServiceTest {
     @Test
     void refusesTheSecondInstanceWithoutAFirstInstanceResolution() {
         BusinessRuleException refused = assertThrows(BusinessRuleException.class,
-            () -> courtService.moveToSecondInstance(clerk, "2026/00431/12", "SCU"));
+            () -> courtService.moveToSecondInstance(clerk, "DE-2026-12-00431", "SCU"));
 
         assertTrue(refused.getMessage().contains("resolución de primera instancia"));
-        assertFalse(courtService.get(clerk, "2026/00431/12").isSecondInstance());
+        assertFalse(courtService.get(clerk, "DE-2026-12-00431").isSecondInstance());
     }
 
     @Test
     void movesToSecondInstanceWithAnOfferedChamberAndDeliversIt() {
-        courtService.recordFirstInstanceResolution("2026/00431/12");
+        courtService.recordFirstInstanceResolution("DE-2026-12-00431");
 
-        assertEquals(List.of("SCU", "SC1"), courtService.secondInstanceOptions(clerk, "2026/00431/12")
+        assertEquals(List.of("SCU", "SC1"), courtService.secondInstanceOptions(clerk, "DE-2026-12-00431")
             .chambers().stream().map(Chamber::getCode).toList());
-        CaseFile moved = courtService.moveToSecondInstance(clerk, "2026/00431/12", "SCU");
+        CaseFile moved = courtService.moveToSecondInstance(clerk, "DE-2026-12-00431", "SCU");
 
         assertEquals(CaseFileStatus.SECOND_INSTANCE, moved.getStatus());
         assertEquals("Sala Regional de Cuautla", moved.getChamberName());
-        assertEquals("second-instance:2026/00431/12", chambers.deliveredKey);
+        assertEquals("second-instance:DE-2026-12-00431", chambers.deliveredKey);
         BusinessRuleException again = assertThrows(BusinessRuleException.class,
-            () -> courtService.secondInstanceOptions(clerk, "2026/00431/12"));
+            () -> courtService.secondInstanceOptions(clerk, "DE-2026-12-00431"));
         assertTrue(again.getMessage().contains("Sala Regional de Cuautla"));
     }
 
     @Test
     void refusesAChamberThatWasNotOffered() {
-        courtService.recordFirstInstanceResolution("2026/00431/12");
+        courtService.recordFirstInstanceResolution("DE-2026-12-00431");
 
-        assertThrows(BusinessRuleException.class, () -> courtService.moveToSecondInstance(clerk, "2026/00431/12", "XXX"));
-        assertFalse(courtService.get(clerk, "2026/00431/12").isSecondInstance());
+        assertThrows(BusinessRuleException.class, () -> courtService.moveToSecondInstance(clerk, "DE-2026-12-00431", "XXX"));
+        assertFalse(courtService.get(clerk, "DE-2026-12-00431").isSecondInstance());
     }
 
     @Test
     void whenTheTocasSystemDoesNotAnswerTheMoveIsRecordedWithTheChamberPending() {
-        courtService.recordFirstInstanceResolution("2026/00431/12");
+        courtService.recordFirstInstanceResolution("DE-2026-12-00431");
         chambers.offline = true;
 
-        assertTrue(courtService.secondInstanceOptions(clerk, "2026/00431/12").chambersUnavailable());
-        CaseFile moved = courtService.moveToSecondInstance(clerk, "2026/00431/12", null);
+        assertTrue(courtService.secondInstanceOptions(clerk, "DE-2026-12-00431").chambersUnavailable());
+        CaseFile moved = courtService.moveToSecondInstance(clerk, "DE-2026-12-00431", null);
 
         assertTrue(moved.isChamberPending());
         chambers.offline = false;
-        assertEquals("SC1", courtService.moveToSecondInstance(clerk, "2026/00431/12", "SC1").getChamberCode());
+        assertEquals("SC1", courtService.moveToSecondInstance(clerk, "DE-2026-12-00431", "SC1").getChamberCode());
     }
 
     @Test
     void onlyTheClerkRecordsTheSecondInstance() {
-        courtService.recordFirstInstanceResolution("2026/00431/12");
+        courtService.recordFirstInstanceResolution("DE-2026-12-00431");
 
         assertThrows(AccessDeniedException.class,
-            () -> courtService.moveToSecondInstance(courtAdmin, "2026/00431/12", "SCU"));
+            () -> courtService.moveToSecondInstance(courtAdmin, "DE-2026-12-00431", "SCU"));
     }
 
     @Test
     void aConcludedCaseFileNoLongerCountsForDuplicity() {
         DemandRequest admitted = requests.findAll().stream()
-            .filter(request -> "2026/00431/12".equals(request.getCaseFileNumber())).findFirst().orElseThrow();
+            .filter(request -> "DE-2026-12-00431".equals(request.getCaseFileNumber())).findFirst().orElseThrow();
         DuplicityCheckForm form = new DuplicityCheckForm();
         form.setMatter(admitted.getMatter());
         form.setPlaintiffId(admitted.getPlaintiff().getPersonId());
@@ -147,7 +147,7 @@ class CaseFileServiceTest {
         boolean matchedBefore = duplicity.findMatch(form)
             .filter(match -> match.getCourtName().equals(admitted.getCourtName())).isPresent();
 
-        courtService.recordConclusion("2026/00431/12");
+        courtService.recordConclusion("DE-2026-12-00431");
 
         assertTrue(matchedBefore);
         assertFalse(duplicity.findMatch(form)
