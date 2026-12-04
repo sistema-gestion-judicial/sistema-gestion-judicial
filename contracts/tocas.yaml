@@ -41,10 +41,10 @@ paths:
           example: Civil
         - name: caseFileNumber
           in: query
-          description: Número de expediente AAAA/NNNNN/JJ, para saber si tiene sala prevenida
+          description: Número de expediente DE-AAAA-JJ-NNNNN, para saber si tiene sala prevenida
           schema:
             type: string
-          example: 2026/00431/12
+          example: DE-2026-12-00431
       responses:
         "200":
           description: Las salas, en el orden en que se ofrecen
@@ -149,8 +149,8 @@ components:
       properties:
         caseFileNumber:
           type: string
-          pattern: "^\\d{4}/\\d{5}/\\d{2}$"
-          example: 2026/00431/12
+          pattern: "^DE-\\d{4}-\\d{2}-\\d{5}$"
+          example: DE-2026-12-00431
         subjectMatter:
           type: string
           example: Civil

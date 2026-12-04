@@ -37,11 +37,11 @@ class ConclusionReporterTest {
         HttpServer server = oficialia();
         try {
             ConclusionReporter reporter = new ConclusionReporter(url(server), "k-toc",
-                () -> List.of("2026/00431/12", "TOCA-DE-EJEMPLO", "2026/00431/12"));
+                () -> List.of("DE-2026-12-00431", "TOCA-DE-EJEMPLO", "DE-2026-12-00431"));
 
             assertEquals(1, reporter.reportPending());
             assertEquals(0, reporter.reportPending());
-            assertEquals(List.of("POST /api/v1/case-files/2026/00431/12/conclusion k-toc"), asked);
+            assertEquals(List.of("POST /api/v1/case-files/DE-2026-12-00431/conclusion k-toc"), asked);
         } finally {
             server.stop(0);
         }
@@ -51,13 +51,13 @@ class ConclusionReporterTest {
     void triesAgainWhileOficialiaFailsButNotForACaseFileItDoesNotHave() throws Exception {
         HttpServer server = oficialia();
         try {
-            ConclusionReporter reporter = new ConclusionReporter(url(server), "k", () -> List.of("2026/00431/12"));
+            ConclusionReporter reporter = new ConclusionReporter(url(server), "k", () -> List.of("DE-2026-12-00431"));
             status.set(503);
             assertEquals(0, reporter.reportPending());
             status.set(200);
             assertEquals(1, reporter.reportPending());
 
-            ConclusionReporter unknown = new ConclusionReporter(url(server), "k", () -> List.of("2026/99999/12"));
+            ConclusionReporter unknown = new ConclusionReporter(url(server), "k", () -> List.of("DE-2026-12-99999"));
             status.set(404);
             unknown.reportPending();
             unknown.reportPending();
@@ -69,7 +69,7 @@ class ConclusionReporterTest {
 
     @Test
     void withoutUrlOrKeyNothingIsSent() {
-        ConclusionReporter reporter = new ConclusionReporter(null, "k", () -> List.of("2026/00431/12"));
+        ConclusionReporter reporter = new ConclusionReporter(null, "k", () -> List.of("DE-2026-12-00431"));
         assertFalse(reporter.isConfigured());
         assertEquals(0, reporter.reportPending());
     }

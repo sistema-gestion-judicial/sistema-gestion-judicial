@@ -25,7 +25,7 @@ import mx.edu.utez.judicial.tocas.domain.TocasException;
  */
 @WebServlet("/api/v1/appeals")
 public class AppealReceptionServlet extends BaseApiServlet {
-    private static final Pattern CASE_NUMBER = Pattern.compile("^\\d{4}/\\d{5}/\\d{2}$");
+    private static final Pattern CASE_NUMBER = Pattern.compile("^DE-\\d{4}-\\d{2}-\\d{5}$");
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
@@ -33,7 +33,7 @@ public class AppealReceptionServlet extends BaseApiServlet {
         Map<String, Object> b = body(req);
         String expediente = reqStr(b, "caseFileNumber");
         if (!CASE_NUMBER.matcher(expediente).matches()) {
-            throw new TocasException(400, "INVALID_CASE_FILE_NUMBER", "El número de expediente debe tener el formato AAAA/NNNNN/JJ.");
+            throw new TocasException(400, "INVALID_CASE_FILE_NUMBER", "El número de expediente debe tener el formato DE-AAAA-JJ-NNNNN.");
         }
         String materia = materia(reqStr(b, "subjectMatter"));
         Map<String, Object> court = nested(b, "court");

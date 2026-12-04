@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 public final class ConclusionReporter {
 
     private static final Logger LOG = Logger.getLogger(ConclusionReporter.class.getName());
-    private static final Pattern CASE_FILE = Pattern.compile("\\d{4}/\\d{5}/\\d{2}");
+    private static final Pattern CASE_FILE = Pattern.compile("DE-\\d{4}-\\d{2}-\\d{5}");
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private static volatile ConclusionReporter instance;
 
