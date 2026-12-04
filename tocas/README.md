@@ -28,8 +28,8 @@ Las contraseñas se guardan con PBKDF2, no en texto plano. Son cuentas de ejempl
 
 ## Datos de ejemplo
 
-- "Hoy" está fijado en **24/10/2026** (`demo.today` en `src/main/resources/app.properties`) para que
-  coincida con el diseño de Figma. Déjalo vacío para usar la fecha real.
+- "Hoy" es la fecha real (Ciudad de México). Para capturas que deban coincidir con Figma se puede fijar con
+  `TOCAS_DEMO_TODAY=2026-10-24` (o `demo.today` en `app.properties`); nunca en producción.
 - Toca con flujo completo para probar: **T-000418/2026** (borrador v3, finalizar, subir PDF firmado, concluir).
 - Los documentos del expediente son simulados: todavía no hay archivos reales.
 - Los PDF firmados que se suben se guardan en `upload.dir` (por defecto la carpeta temporal del sistema,
