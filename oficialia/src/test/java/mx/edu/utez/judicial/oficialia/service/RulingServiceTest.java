@@ -119,4 +119,45 @@ class RulingServiceTest {
         request.recordAdmissible(caseFile, "Mesa 3", "Laura Méndez", LocalDate.parse("2026-11-01").atStartOfDay());
         return request;
     }
+
+    @Test
+    void assignsThePendingDeskOnceTheHearingsSystemAnswersAgain() {
+        boolean[] online = {false};
+        HearingDeskClient sometimes = (caseFile, matter) -> {
+            if (!online[0]) {
+                throw new ServiceUnavailableException("Audiencias no responde");
+            }
+            return "Mesa 3";
+        };
+        RulingService service = new RulingService(dao, sometimes, NOV_6);
+        service.rule("S-000002/2026", CLERK, form("ADMISSIBLE", ""));
+        assertEquals(0, service.assignPendingDesks());
+        assertTrue(dao.findByFolio("S-000002/2026").orElseThrow().isDeskPending());
+
+        online[0] = true;
+
+        assertEquals(1, service.assignPendingDesks());
+        DemandRequest ruled = dao.findByFolio("S-000002/2026").orElseThrow();
+        assertEquals("Mesa 3", ruled.getDeskName());
+        assertEquals(0, service.assignPendingDesks());
+    }
+
+    @Test
+    void passesTheObservationsOfTheRulingToBeKept() {
+        String[] kept = new String[1];
+        InMemoryDemandRequestDao keeping = new InMemoryDemandRequestDao(List.of(pending("S-000002/2026"))) {
+            @Override
+            public synchronized void reject(DemandRequest request, String reason, User clerk,
+                                            java.time.LocalDateTime ruledAt, String observations) {
+                kept[0] = observations;
+                super.reject(request, reason, clerk, ruledAt, observations);
+            }
+        };
+        RulingForm form = form("INADMISSIBLE", "Falta la firma del promovente.");
+        form.setObservations("Se avisó al abogado");
+
+        new RulingService(keeping, (caseFile, matter) -> "Mesa 1", NOV_6).rule("S-000002/2026", CLERK, form);
+
+        assertEquals("Se avisó al abogado", kept[0]);
+    }
 }

@@ -1,0 +1,104 @@
+.app-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  min-height: 72px;
+  margin-bottom: 70px;
+  padding: 0 16px 0 23px;
+  border: 1px solid var(--mor-white);
+  border-radius: 24px;
+  background: linear-gradient(rgba(228, 233, 224, 0.12), rgba(228, 233, 224, 0.12)),
+    linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.6));
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 2px 6px rgba(46, 59, 43, 0.08), 0 5px 30px rgba(46, 59, 43, 0.16),
+    inset 0 1px 2px rgba(255, 255, 255, 0.6);
+  z-index: 2;
+}
+
+.app-bar-brand {
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+}
+
+.app-bar-system {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 700;
+  color: var(--mor-primary);
+}
+
+.app-bar-area {
+  margin-top: -6px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--mor-text-secondary, #404540);
+}
+
+.app-bar-divider {
+  flex: 0 0 1px;
+  width: 1px;
+  height: 32px;
+  background: rgba(111, 127, 106, 0.4);
+}
+
+.app-bar-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 24px;
+  white-space: nowrap;
+  color: var(--mor-text-secondary, #404540);
+}
+
+.app-bar-breadcrumb a {
+  color: var(--mor-text-secondary, #404540);
+  text-decoration: none;
+}
+
+.app-bar-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.app-bar-separator {
+  color: #566a52;
+}
+
+.app-bar-breadcrumb [aria-current="page"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+  color: var(--mor-text);
+}
+
+.app-bar-end {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.app-bar-notifications {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--mor-white);
+  border-radius: 22px;
+  background: linear-gradient(rgba(228, 233, 224, 0.3), rgba(228, 233, 224, 0.3)),
+    linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4));
+  font-size: 14px;
+  line-height: 16px;
+  color: var(--mor-text);
+  white-space: nowrap;
+}
+
+.app-bar-notifications .bi {
+  font-size: 18px;
+  color: var(--mor-primary);
+}

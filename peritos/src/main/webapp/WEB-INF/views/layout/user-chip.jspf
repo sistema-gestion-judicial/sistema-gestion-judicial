@@ -1,0 +1,10 @@
+<div class="dropdown">
+  <button type="button" class="user-chip user-chip-button" data-bs-toggle="dropdown" aria-expanded="false">
+    <span class="user-chip-avatar" aria-hidden="true"><c:out value="${sessionScope.currentUser.initials}" /></span>
+    <span>
+      <span class="user-chip-name d-block"><c:out value="${sessionScope.currentUser.fullName}" /></span>
+      <span class="user-chip-role d-block"><c:out value="${sessionScope.currentUser.roleLabel}" /></span>
+    </span>
+    <span class="user-chip-chevron" aria-hidden="true"></span>
+  </button>
+</div>

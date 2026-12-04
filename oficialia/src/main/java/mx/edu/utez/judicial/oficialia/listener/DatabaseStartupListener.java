@@ -28,7 +28,11 @@ public class DatabaseStartupListener implements ServletContextListener {
         "V002__create_demand_requests.sql",
         "V003__add_judicial_districts_and_court_details.sql",
         "V004__add_matter_codes_and_rejection_reasons.sql",
-        "V005__create_users.sql");
+        "V005__create_users.sql",
+        "V006__add_roles_case_files_and_logs.sql",
+        "V007__add_case_file_sequences_and_audit_log.sql",
+        "V008__cascade_subject_matter_renames.sql",
+        "V010__add_request_registration_details.sql");
 
     private static final Logger LOG = Logger.getLogger(DatabaseStartupListener.class.getName());
 

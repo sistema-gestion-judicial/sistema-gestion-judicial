@@ -1,0 +1,50 @@
+package mx.edu.utez.judicial.peritos.dao;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.atomic.AtomicLong;
+import mx.edu.utez.judicial.peritos.model.Expert;
+
+public class InMemoryExpertDao implements ExpertDao {
+
+    private static final InMemoryExpertDao INSTANCE = new InMemoryExpertDao();
+
+    private final ConcurrentMap<Long, Expert> expertsById = new ConcurrentHashMap<>();
+    private final AtomicLong nextId = new AtomicLong(1);
+
+    public static InMemoryExpertDao getInstance() {
+        return INSTANCE;
+    }
+
+    @Override
+    public List<Expert> findAll() {
+        return expertsById.values().stream()
+            .sorted(Comparator.comparing(Expert::getLastName, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(Expert::getFirstName, String.CASE_INSENSITIVE_ORDER))
+            .toList();
+    }
+
+    @Override
+    public Optional<Expert> findById(long id) {
+        return Optional.ofNullable(expertsById.get(id));
+    }
+
+    @Override
+    public synchronized long insert(Expert expert) {
+        for (Expert existing : expertsById.values()) {
+            if (existing.getEmail().equalsIgnoreCase(expert.getEmail())) {
+                throw new DuplicateExpertException(DuplicateExpertException.Field.EMAIL, expert.getEmail(), null);
+            }
+            if (existing.getProfessionalLicense().equals(expert.getProfessionalLicense())) {
+                throw new DuplicateExpertException(DuplicateExpertException.Field.PROFESSIONAL_LICENSE,
+                    expert.getProfessionalLicense(), null);
+            }
+        }
+        long id = nextId.getAndIncrement();
+        expertsById.put(id, expert.withId(id));
+        return id;
+    }
+}
