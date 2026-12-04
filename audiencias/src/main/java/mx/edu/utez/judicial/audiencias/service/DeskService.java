@@ -23,7 +23,7 @@ import mx.edu.utez.judicial.audiencias.model.user.User;
 public class DeskService {
 
     private static final int MAX_DESK_NAME = 50;   // desks.desk_name VARCHAR(50)
-    private static final int MAX_MATTER = 30;      // desks.matter VARCHAR(30)
+    private static final int MAX_MATTER = 60;      // desks.matter VARCHAR(60), as long as Oficialía allows
     private static final Pattern COURT_CODE = Pattern.compile("^\\d{2}$");
 
     /** An active lawyer and the desk that already has him or her, if any. */
