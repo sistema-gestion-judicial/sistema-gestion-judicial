@@ -130,6 +130,18 @@ public class JdbcUserDao implements UserDao {
     }
 
     @Override
+    public void assignCourt(int id, String courtCode) {
+        try (Connection con = database.getConnection();
+             PreparedStatement ps = con.prepareStatement("UPDATE users SET court_code = ? WHERE id = ?")) {
+            setNullableString(ps, 1, courtCode);
+            ps.setInt(2, id);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not assign the court of user " + id, e);
+        }
+    }
+
+    @Override
     public int insert(User user, String passwordHash) {
         String sql = "INSERT INTO users (professional_license, matter, role, status, email, password, "
             + "must_change_password, full_name, phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";

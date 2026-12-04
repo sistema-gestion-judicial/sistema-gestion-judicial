@@ -16,5 +16,8 @@ public interface DeskDao {
     void clearUserAssignment(int userId);
     void setActive(int deskId, boolean active);
     void update(Desk desk);
+
+    List<Desk> findActiveByFilters(String courtCode, String subjectMatter);
 }
+
 

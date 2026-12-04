@@ -10,6 +10,9 @@ public interface UserDao {
 
     Optional<User> findByEmail(String email);
 
+    /** The court the user works in (DE-AAAA-JJ: JJ); the lawyers an administrator registers belong to it too. */
+    void assignCourt(int id, String courtCode);
+
     User update(User usuario);
 
     int insert(User user,String pass);
