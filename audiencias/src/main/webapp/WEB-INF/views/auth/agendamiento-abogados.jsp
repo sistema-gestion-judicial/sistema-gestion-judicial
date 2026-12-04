@@ -5,6 +5,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= mx.edu.utez.judicial.audiencias.security.CsrfTokens.issue(request) %>">
   <title>SGA Audiencias | Agendamiento</title>
 
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css">
@@ -208,6 +209,13 @@
         <label for="detailTimeInput" class="detail-label">Hora</label>
         <input type="time" id="detailTimeInput" class="form-control" required>
       </div>
+
+      <div class="form-group">
+        <label for="detailRoomInput" class="detail-label">Sala de audiencias</label>
+        <input type="text" id="detailRoomInput" class="form-control" maxlength="50" placeholder="Ej. Sala 2">
+      </div>
+
+      <p id="dialogError" class="text-danger small full-width mb-0" role="alert"></p>
 
       <div class="info-banner full-width">
         <svg viewBox="0 0 20 20" fill="none" width="18" height="18" class="info-icon">

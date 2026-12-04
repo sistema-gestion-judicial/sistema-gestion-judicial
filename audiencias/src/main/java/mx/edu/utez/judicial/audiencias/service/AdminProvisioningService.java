@@ -71,7 +71,7 @@ public class AdminProvisioningService {
     }
 
     /** 12 characters with upper and lower case letters, digits and a symbol, without look-alikes (0/O, 1/l). */
-    static String temporaryPassword() {
+    public static String temporaryPassword() {
         String all = UPPER + LOWER + DIGITS + SYMBOLS;
         StringBuilder password = new StringBuilder();
         password.append(pick(UPPER)).append(pick(LOWER)).append(pick(DIGITS)).append(pick(SYMBOLS));
