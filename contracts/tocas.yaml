@@ -116,6 +116,59 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /api/v1/admins:
+    post:
+      summary: Registrar al administrador de este sistema (solo Oficialía)
+      description: |
+        El administrador del órgano judicial, desde Oficialía, registra al administrador de Tocas (ADMIN_TOCAS),
+        que después da de alta salas y magistrados. No está ligado a un distrito. Usa la misma clave de
+        Oficialía (`TOCAS_API_KEY`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email]
+              properties:
+                fullName:
+                  type: string
+                  example: Hugo Ortiz
+                email:
+                  type: string
+                  example: admin.tocas@utez.edu.mx
+      responses:
+        "201":
+          description: Cuenta creada; la contraseña temporal se entrega una sola vez
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      email:
+                        type: string
+                      role:
+                        type: string
+                      temporaryPassword:
+                        type: string
+                        example: "h#jbEV7$yqYd"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "409":
+          description: Ya existe una cuenta con ese correo (`EMAIL_TAKEN`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Faltan datos o no son válidos (`VALIDATION_ERROR`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   securitySchemes:
     apiKey:
