@@ -301,7 +301,7 @@
   </div>
 </dialog>
 
-<script src="${pageContext.request.contextPath}/assets/js/mesas.js?v=1.4"></script>
+<script src="${pageContext.request.contextPath}/assets/js/mesas.js?v=1.5"></script>
 </body>
 </html>
 
