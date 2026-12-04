@@ -135,6 +135,22 @@ public class CaseBoardDao {
         }
     }
 
+    /** The next pending hearing of a case file, if one is scheduled from now on. */
+    public Optional<LocalDateTime> nextHearing(String caseNumber) {
+        String sql = "SELECT MIN(h.hearing_date) FROM hearings h JOIN cases c ON c.id = h.case_id "
+            + "WHERE c.case_number = ? AND h.status = 'PENDING' AND h.hearing_date >= ?";
+        try (Connection con = database.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, caseNumber);
+            ps.setTimestamp(2, Timestamp.valueOf(LocalDateTime.now()));
+            try (ResultSet rs = ps.executeQuery()) {
+                Timestamp at = rs.next() ? rs.getTimestamp(1) : null;
+                return Optional.ofNullable(at).map(Timestamp::toLocalDateTime);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not read the next hearing of " + caseNumber, e);
+        }
+    }
+
     /** The lawyers of a court (every lawyer when the administrator has no court). */
     public List<LawyerRow> lawyersOf(String courtCode) {
         String sql = "SELECT u.id, u.full_name, u.email, u.professional_license, u.matter, u.status, "

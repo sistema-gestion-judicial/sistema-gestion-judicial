@@ -28,12 +28,20 @@ public class ExpertRequestService {
     private final ExpertRequestDao requests;
     private final CaseImportService cases;
     private final PeritosClient peritos;
+    private final java.util.function.Function<String, java.util.Optional<java.time.LocalDateTime>> nextHearing;
 
     /** Without a client (no PERITOS_API_URL) the requests are kept and wait to be sent. */
     public ExpertRequestService(ExpertRequestDao requests, CaseImportService cases, PeritosClient peritos) {
+        this(requests, cases, peritos, caseNumber -> java.util.Optional.empty());
+    }
+
+    /** nextHearing gives the next pending hearing of a case file, which Peritos shows to the expert. */
+    public ExpertRequestService(ExpertRequestDao requests, CaseImportService cases, PeritosClient peritos,
+                                java.util.function.Function<String, java.util.Optional<java.time.LocalDateTime>> nextHearing) {
         this.requests = requests;
         this.cases = cases;
         this.peritos = peritos;
+        this.nextHearing = nextHearing;
     }
 
     /** The result of asking: the saved request, or the reason per field why it was not accepted. */
@@ -120,7 +128,7 @@ public class ExpertRequestService {
             return;
         }
         try {
-            requests.saveStatus(request.id(), peritos.send(request));
+            requests.saveStatus(request.id(), peritos.send(request, nextHearing.apply(request.caseNumber()).orElse(null)));
         } catch (ServiceException e) {
             LOG.log(Level.WARNING, "Expert request " + request.id() + " not sent: " + e.getMessage());
             requests.saveSendError(request.id(), e.getMessage());
