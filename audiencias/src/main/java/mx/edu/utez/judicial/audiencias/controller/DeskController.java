@@ -136,6 +136,7 @@ public class DeskController extends HttpServlet {
             return;
         }
         req.setAttribute("csrfToken", csrfToken(req));
+        req.setAttribute("ownCourt", ownCourt(req));
         resp.setHeader("Cache-Control", "no-store");
         req.getRequestDispatcher(VIEW).forward(req, resp);
     }
@@ -245,11 +246,16 @@ public class DeskController extends HttpServlet {
      * administrator without a court (registered before courts existed) may choose it.
      */
     private static String courtOf(HttpServletRequest req) {
-        String own = AuthSession.current(req)
+        String own = ownCourt(req);
+        return own != null ? own : req.getParameter("courtId");
+    }
+
+    /** The court of the signed-in administrator, or null. */
+    private static String ownCourt(HttpServletRequest req) {
+        return AuthSession.current(req)
             .flatMap(user -> HearingsDaos.database().map(db -> new mx.edu.utez.judicial.audiencias.dao.board.CaseBoardDao(db)
                 .scopeOf(user.getId()).courtCode()))
             .orElse(null);
-        return own != null ? own : req.getParameter("courtId");
     }
 
     private static String csrfToken(HttpServletRequest req) {
