@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import mx.edu.utez.judicial.audiencias.model.Case;
+import mx.edu.utez.judicial.audiencias.model.ImportedCase;
 import mx.edu.utez.judicial.common.db.Database;
 
 public class JdbcCaseDao implements CaseDao {
@@ -83,6 +84,52 @@ public class JdbcCaseDao implements CaseDao {
             }
         } catch (SQLException e) {
             throw new DataAccessException("Could not create the case " + caseEntity.getCaseNumber(), e);
+        }
+    }
+
+    @Override
+    public int saveImported(ImportedCase imported) {
+        String sql = "INSERT INTO cases (case_number, court_id, matter, plaintiff, defendant, desk_name, "
+            + "received_date, status, imported_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, NOW()) "
+            + "ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), plaintiff = VALUES(plaintiff), "
+            + "defendant = VALUES(defendant), desk_name = VALUES(desk_name), "
+            + "received_date = VALUES(received_date), imported_at = NOW()";
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setString(1, imported.caseNumber());
+            statement.setString(2, imported.courtCode());
+            statement.setString(3, imported.matter());
+            setNullableString(statement, 4, imported.plaintiff());
+            setNullableString(statement, 5, imported.defendant());
+            setNullableString(statement, 6, imported.deskName());
+            statement.setObject(7, imported.receivedDate());
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                keys.next();
+                return keys.getInt(1);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not import the case " + imported.caseNumber(), e);
+        }
+    }
+
+    @Override
+    public List<ImportedCase> findImported() {
+        String sql = "SELECT case_number, court_id, matter, plaintiff, defendant, desk_name, received_date "
+            + "FROM cases WHERE imported_at IS NOT NULL ORDER BY received_date DESC, case_number DESC";
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet rows = statement.executeQuery()) {
+            List<ImportedCase> cases = new ArrayList<>();
+            while (rows.next()) {
+                java.sql.Date received = rows.getDate("received_date");
+                cases.add(new ImportedCase(rows.getString("case_number"), rows.getString("court_id"),
+                    rows.getString("matter"), rows.getString("plaintiff"), rows.getString("defendant"),
+                    rows.getString("desk_name"), received == null ? null : received.toLocalDate()));
+            }
+            return cases;
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not read the imported cases", e);
         }
     }
 

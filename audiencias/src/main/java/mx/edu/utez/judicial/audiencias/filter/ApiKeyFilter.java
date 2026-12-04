@@ -35,7 +35,8 @@ public class ApiKeyFilter implements Filter {
         HttpServletResponse response = (HttpServletResponse) res;
 
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        if ("/api/health".equals(path)) {
+        // Health checks (the platform, the other teams) call without a key
+        if ("/api/v1/health".equals(path)) {
             chain.doFilter(req, res);
             return;
         }

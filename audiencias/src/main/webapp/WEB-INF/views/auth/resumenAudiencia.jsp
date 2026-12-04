@@ -157,5 +157,6 @@
 
 <script>window.APP_CONTEXT = "${pageContext.request.contextPath}";</script>
 <script src="${pageContext.request.contextPath}/assets/js/resumenAudiencia.js?v=<%= System.currentTimeMillis() %>"></script>
+<script src="${pageContext.request.contextPath}/assets/js/peritaje.js?v=<%= System.currentTimeMillis() %>"></script>
 </body>
 </html>

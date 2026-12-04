@@ -1,19 +1,25 @@
 openapi: 3.0.3
 info:
   title: Audiencias (SCD-2026)
-  version: 1.0.0
+  version: 1.1.0
   description: |
-    Mesas de trámite y estado de salud del módulo de Audiencias.
+    Lo que Audiencias comparte con los otros sistemas: sus mesas (Oficialía las usa para asignar la mesa
+    de un expediente nuevo, DFR 3.5) y las audiencias de un expediente (Peritos se las muestra al perito).
 
-    - JSON en UTF-8, propiedades en camelCase.
-    - Endpoints abiertos (sin cabecera de autenticación requerida).
+    - JSON en UTF-8, propiedades en camelCase, fechas en ISO 8601 (hora local de la Ciudad de México).
+    - Cada sistema manda su clave en `X-Api-Key`; las claves válidas van en `AUDIENCIAS_API_KEYS`,
+      separadas por comas. `/api/v1/health` no pide clave.
+    - Errores con el formato de `ApiError` del módulo `common`.
 servers:
   - url: http://localhost:8080/audiencias
     description: Tomcat local
+security:
+  - apiKey: []
 paths:
   /api/v1/health:
     get:
       summary: Estado del sistema y de su base de datos
+      security: []
       responses:
         "200":
           description: El sistema responde
@@ -27,14 +33,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Health"
-
   /api/v1/desks:
     get:
-      summary: Mesas activas ordenadas por clave de juzgado
-      description: Devuelve todas las mesas activas ordenadas ascendentemente por `courtId` (colocando los nulos al final) y después por `deskName`.
+      summary: Mesas activas, con filtros opcionales
+      description: Ordenadas por nombre. Sin filtros devuelve todas las mesas activas.
+      parameters:
+        - name: courtCode
+          in: query
+          description: Clave del juzgado, la misma de `/api/v1/courts` de Oficialía
+          schema:
+            type: string
+          example: "12"
+        - name: subjectMatter
+          in: query
+          description: Nombre de la materia, sin importar mayúsculas (Civil, Familiar, Mercantil, Penal)
+          schema:
+            type: string
+          example: Familiar
       responses:
         "200":
-          description: Lista de mesas activas ordenadas por juzgado
+          description: Las mesas
           content:
             application/json:
               schema:
@@ -46,11 +64,13 @@ paths:
                       $ref: "#/components/schemas/Desk"
                   count:
                     type: integer
-                    example: 3
-
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "503":
+          $ref: "#/components/responses/Unavailable"
   /api/v1/desks/{id}:
     get:
-      summary: Una mesa por su identificador interno
+      summary: Una mesa por su identificador
       parameters:
         - name: id
           in: path
@@ -58,10 +78,9 @@ paths:
           schema:
             type: integer
             minimum: 1
-          example: 2
       responses:
         "200":
-          description: La mesa solicitada
+          description: La mesa
           content:
             application/json:
               schema:
@@ -70,25 +89,74 @@ paths:
                   data:
                     $ref: "#/components/schemas/Desk"
         "400":
-          $ref: "#/components/responses/BadRequest"
+          description: El identificador no es un número positivo (`INVALID_PARAMETER`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
         "404":
-          $ref: "#/components/responses/NotFound"
-
+          description: No existe la mesa (`DESK_NOT_FOUND`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/hearings:
+    get:
+      summary: Audiencias de un expediente
+      description: Por fecha; las que todavía no tienen fecha van al final con `scheduledAt` null.
+      parameters:
+        - name: caseFileNumber
+          in: query
+          required: true
+          description: Número de expediente de Oficialía, AAAA/NNNNN/JJ
+          schema:
+            type: string
+          example: 2026/00431/12
+      responses:
+        "200":
+          description: Las audiencias del expediente (lista vacía si no tiene)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Hearing"
+                  count:
+                    type: integer
+        "400":
+          description: El número no tiene la forma AAAA/NNNNN/JJ (`INVALID_CASE_FILE_NUMBER`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
   responses:
-    NotFound:
-      description: No existe (DESK_NOT_FOUND)
+    InvalidCredentials:
+      description: Falta el encabezado X-Api-Key o la clave no es válida (`UNAUTHORIZED`)
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-    BadRequest:
-      description: Parámetro con formato incorrecto (INVALID_PARAMETER)
+    Unavailable:
+      description: La base de datos no está configurada o no responde
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-
   schemas:
     Health:
       type: object
@@ -98,37 +166,50 @@ components:
           example: audiencias
         status:
           type: string
-          enum: [UP, DEGRADED]
+          example: UP
         database:
           type: string
-          enum: [UP, DOWN, NOT_CONFIGURED]
-
+          example: UP
     Desk:
       type: object
       properties:
         id:
           type: integer
-          example: 2
+          example: 1
         deskName:
           type: string
-          maxLength: 50
-          example: Mesa 2
-        matter:
-          type: string
-          maxLength: 30
-          example: Familiar
-        active:
-          type: boolean
-          example: true
-        userId:
-          type: integer
-          nullable: true
-          example: 14
-        courtId:
+          example: Mesa 1
+        courtCode:
           type: string
           nullable: true
           example: "12"
-
+        subjectMatter:
+          type: string
+          example: Familiar
+        active:
+          type: boolean
+    Hearing:
+      type: object
+      properties:
+        id:
+          type: integer
+        caseFileNumber:
+          type: string
+          example: 2026/00431/12
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2026-12-15T10:00"
+        status:
+          type: string
+          enum: [PENDING, IN_PROGRESS, COMPLETED]
+        courtroom:
+          type: string
+          nullable: true
+        deskName:
+          type: string
+          nullable: true
     Error:
       type: object
       properties:
@@ -137,11 +218,8 @@ components:
           properties:
             code:
               type: string
-              example: DESK_NOT_FOUND
             message:
               type: string
-              example: Desk not found.
             details:
               type: array
-              items:
-                type: string
+              items: {}

@@ -19,7 +19,8 @@ public class DatabaseStartupListener implements ServletContextListener {
 
     static final List<String> MIGRATIONS = List.of(
         "V001__create_audiencias_tables.sql",
-        "V002__add_lawyer_account_fields.sql"
+        "V002__add_lawyer_account_fields.sql",
+        "V003__add_case_import_and_expert_requests.sql"
     );
 
     private static final Logger LOG = Logger.getLogger(DatabaseStartupListener.class.getName());
