@@ -64,6 +64,10 @@ heroku config:set --app $APP \
 - Igual con Tocas: `OFICIALIA_TOCAS_URL` y `OFICIALIA_TOCAS_API_KEY` para la lista de salas del pase a
   segunda instancia. La clave es el valor de `TOCAS_API_KEY` en Tocas. Sin la URL se usan salas de ejemplo.
   Si Tocas no contesta, el pase queda registrado con la sala pendiente. Tocas solo atiende Civil y Familiar.
+- "Administradores de sistemas" (administrador del órgano judicial) registra a los administradores de Audiencias,
+  Tocas y Peritos con su `POST /api/v1/admins`. Usa las mismas conexiones de Audiencias y Tocas, más
+  `OFICIALIA_PERITOS_URL` y `OFICIALIA_PERITOS_API_KEY`. En Audiencias la clave de Oficialía va con nombre
+  (`AUDIENCIAS_API_KEYS=oficialia=clave,...`) y en Peritos igual (`PERITOS_API_KEYS=oficialia=clave;...`).
 - Las tablas y los datos de ejemplo se crean solos al arrancar.
 
 ## 4. Desplegar

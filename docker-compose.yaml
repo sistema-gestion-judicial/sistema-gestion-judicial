@@ -59,6 +59,9 @@ services:
       # Chambers of the Tocas system; without a URL the sample chambers are used (contracts/tocas.yaml)
       OFICIALIA_TOCAS_URL: ${OFICIALIA_TOCAS_URL:-}
       OFICIALIA_TOCAS_API_KEY: ${OFICIALIA_TOCAS_API_KEY:-}
+      # Peritos, to register its administrator from "Administradores de sistemas" (POST /api/v1/admins)
+      OFICIALIA_PERITOS_URL: ${OFICIALIA_PERITOS_URL:-}
+      OFICIALIA_PERITOS_API_KEY: ${OFICIALIA_PERITOS_API_KEY:-}
     ports:
       # 8081 so it does not clash with the Tomcat that IntelliJ runs on 8080
       - "8081:8080"
