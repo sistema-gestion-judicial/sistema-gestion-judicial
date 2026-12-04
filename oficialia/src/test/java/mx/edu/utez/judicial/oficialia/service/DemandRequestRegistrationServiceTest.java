@@ -73,6 +73,32 @@ class DemandRequestRegistrationServiceTest {
     }
 
     @Test
+    void anAnonymousPlaintiffLeavesOnlyAPhoneToBeSummoned() {
+        DuplicityCheckForm anonymous = new DuplicityCheckForm();
+        anonymous.setMatter("Familiar");
+        anonymous.setPlaintiffAnonymous(true);
+        anonymous.setDefendantType("INDIVIDUAL");
+        anonymous.setDefendantName("Mario Torres");
+        anonymous.setDefendantId("TOMA800101HMSRRR09");
+        RequestDetailsForm details = details();
+        details.setDefendantAddress("Calle 5 de Mayo 3, Cuautla");
+        details.setPlaintiffPhone("");
+
+        assertEquals("Escriba un teléfono para contactar al demandante anónimo.",
+            service.register(clerk, anonymous, details, false).errors().get("plaintiffPhone"));
+
+        details.setPlaintiffPhone("777 123 4567");
+        String folio = service.register(clerk, anonymous, details, false).folio();
+
+        DemandRequest saved = requests.findByFolio(folio).orElseThrow();
+        assertFalse(saved.getPlaintiff().isIdentified());
+        assertNull(saved.getPlaintiff().getName());
+        assertEquals("7771234567", saved.getPlaintiff().getPhone());
+        assertNull(saved.getPlaintiff().getAddress());
+        assertNull(saved.getPlaintiff().getEmail());
+    }
+
+    @Test
     void aMatchStopsTheSaveUntilTheClerkContinuesAndThenTheWarningIsKept() {
         DemandRequestRegistrationService.Registration warned =
             service.register(clerk, parties("ROGA800101AB1"), details(), false);

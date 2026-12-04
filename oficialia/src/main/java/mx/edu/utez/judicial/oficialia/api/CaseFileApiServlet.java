@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import mx.edu.utez.judicial.oficialia.filter.ApiKeyFilter;
 import mx.edu.utez.judicial.oficialia.model.CaseFileState;
 import mx.edu.utez.judicial.oficialia.model.DemandRequest;
 import mx.edu.utez.judicial.oficialia.model.Party;
@@ -36,7 +37,7 @@ public class CaseFileApiServlet extends HttpServlet {
         if (path == null || path.equals("/")) {
             list(request, response);
         } else {
-            findOne(path.substring(1), response);
+            findOne(request, path.substring(1), response);
         }
     }
 
@@ -53,7 +54,8 @@ public class CaseFileApiServlet extends HttpServlet {
         List<Map<String, Object>> caseFiles = caseFileService.search(
                 blankToNull(request.getParameter("courtCode")),
                 blankToNull(request.getParameter("subjectMatter")), admittedSince)
-            .stream().map(caseFile -> toJson(caseFile, caseFileService.stateOf(caseFile.getCaseFileNumber())))
+            .stream().map(caseFile -> forCaller(request, caseFile,
+                toJson(caseFile, caseFileService.stateOf(caseFile.getCaseFileNumber()))))
             .toList();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("data", caseFiles);
@@ -61,7 +63,8 @@ public class CaseFileApiServlet extends HttpServlet {
         ApiResponses.ok(response, body);
     }
 
-    private void findOne(String number, HttpServletResponse response) throws IOException {
+    private void findOne(HttpServletRequest request, String number, HttpServletResponse response)
+            throws IOException {
         if (!CaseFileService.CASE_FILE_NUMBER.matcher(number).matches()) {
             ApiResponses.error(response, HttpServletResponse.SC_BAD_REQUEST, "INVALID_CASE_FILE_NUMBER",
                 "The case file number must look like DE-2026-12-00432.");
@@ -73,7 +76,8 @@ public class CaseFileApiServlet extends HttpServlet {
                 "No case file has the number " + number + ".");
             return;
         }
-        ApiResponses.ok(response, Map.of("data", toJson(caseFile.get(), caseFileService.stateOf(number))));
+        ApiResponses.ok(response, Map.of("data",
+            forCaller(request, caseFile.get(), toJson(caseFile.get(), caseFileService.stateOf(number)))));
     }
 
     /**
@@ -132,6 +136,21 @@ public class CaseFileApiServlet extends HttpServlet {
         json.put("chamber", chamber);
         json.put("chamberPending", state.secondInstance() && state.chamberCode() == null);
         json.put("concludedAt", state.concludedAt());
+        return json;
+    }
+
+    /**
+     * Audiencias summons the parties, so it also gets the phone an anonymous plaintiff left for that; no other
+     * system sees it, and Oficialía never had the name.
+     */
+    static Map<String, Object> forCaller(HttpServletRequest request, DemandRequest caseFile, Map<String, Object> json) {
+        Party plaintiff = caseFile.getPlaintiff();
+        if ("audiencias".equals(request.getAttribute(ApiKeyFilter.API_CLIENT)) && !plaintiff.isIdentified()
+                && plaintiff.getPhone() != null) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> party = (Map<String, Object>) json.get("plaintiff");
+            party.put("contactPhone", plaintiff.getPhone());
+        }
         return json;
     }
 
