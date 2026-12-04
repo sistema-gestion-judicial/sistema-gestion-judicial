@@ -1,16 +1,16 @@
 openapi: 3.0.3
 info:
-  title: Tocas (SCD-2026)
-  version: 0.1.0
+  title: Tocas (segunda instancia)
+  version: 0.2.0
   description: |
-    Lo que la Oficialía de Partes le pide al sistema de Tocas en el pase a segunda instancia (DFR 3.7).
-    Propuesta de Oficialía: la tiene que aprobar el equipo de Tocas antes de pasar a 1.0.0.
+    Lo que Oficialía de Partes le pide a Tocas en el pase a segunda instancia (DFR 3.7): las salas que
+    pueden conocer el expediente y la entrega del expediente para abrir el toca.
 
-    - JSON en UTF-8, propiedades en camelCase.
-    - Oficialía manda su clave en `X-Api-Key`; Tocas se la da por privado.
+    - JSON en UTF-8, propiedades en camelCase, fechas en ISO 8601.
+    - Oficialía manda su clave en `X-Api-Key`; es el valor de `TOCAS_API_KEY` en Tocas.
     - Errores con el formato de `ApiError` del módulo `common`.
-    - Los datos del expediente y de las partes los lee Tocas de la API de Oficialía
-      (`GET /api/v1/case-files/{year}/{sequence}/{courtCode}`); aquí solo viaja lo necesario.
+    - Segunda instancia solo atiende Civil (`CIV`) y Familiar (`FAM`).
+    - Si Tocas está en Modo Respaldo (RAM), estos endpoints responden `503 PERSISTENCE_RAM_MODE`.
 servers:
   - url: http://localhost:8080/tocas
     description: Tomcat local
@@ -19,7 +19,7 @@ security:
 paths:
   /api/v1/health:
     get:
-      summary: Estado del sistema
+      summary: Estado del sistema y de su persistencia
       security: []
       responses:
         "200":
@@ -28,82 +28,83 @@ paths:
     get:
       summary: Salas que pueden conocer un expediente en segunda instancia
       description: |
-        Ordenadas de la más cercana a la más lejana al distrito judicial del juzgado.
-
-        Si el expediente ya tuvo segunda instancia, la lista trae solo la sala que lo conoció entonces (la sala
-        prevenida), con `forewarned: true`. Oficialía solo ofrece esa.
+        Primero la sala prevenida (la que ya conoció un toca del mismo expediente), marcada con
+        `forewarned: true`: Oficialía solo ofrece esa. Después las salas de la materia, primero las disponibles.
+        Las salas todavía no tienen distrito judicial, así que no se ordenan por distancia al juzgado.
+        Una materia que segunda instancia no atiende responde una lista vacía.
       parameters:
-        - name: courtCode
+        - name: subjectMatter
           in: query
-          required: true
-          description: Clave del juzgado, la misma de `/api/v1/courts` de Oficialía
+          description: Materia del expediente, con el nombre o la clave de Oficialía (Civil, CIV, Familiar, FAM)
           schema:
             type: string
-          example: "12"
+          example: Civil
         - name: caseFileNumber
           in: query
-          required: true
           description: Número de expediente AAAA/NNNNN/JJ, para saber si tiene sala prevenida
           schema:
             type: string
           example: 2026/00431/12
       responses:
         "200":
-          description: Salas, de la más cercana a la más lejana
+          description: Las salas, en el orden en que se ofrecen
           content:
             application/json:
               schema:
                 type: object
-                required: [data]
                 properties:
                   data:
                     type: array
                     items:
                       $ref: "#/components/schemas/Chamber"
-        "400":
-          $ref: "#/components/responses/BadRequest"
+                  count:
+                    type: integer
         "401":
           $ref: "#/components/responses/InvalidCredentials"
   /api/v1/appeals:
     post:
-      summary: Entrega un expediente a la sala elegida y abre su toca
+      summary: Recibir un expediente y abrir su toca
       description: |
-        Oficialía manda una clave de operación en `Idempotency-Key`, la misma en cada reintento del mismo pase.
-        Si Tocas ya recibió esa clave, contesta 200 con la misma toca y no abre otra.
-      parameters:
-        - name: Idempotency-Key
-          in: header
-          required: true
-          description: Única por pase a segunda instancia
-          schema:
-            type: string
-          example: second-instance:2026/00431/12
+        La forma es la de `CaseFile` de `contracts/oficialia.yaml`, más la sala elegida. Si el expediente ya se
+        recibió responde `409 TOCA_ALREADY_RECEIVED` y no abre otro toca: el cliente lo toma como entregado.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AppealRequest"
+              $ref: "#/components/schemas/AppealSubmission"
       responses:
         "201":
-          description: Toca abierta
+          description: Toca abierto
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Appeal"
-        "200":
-          description: Esa clave ya se había recibido; es la misma toca
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Appeal"
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Toca"
         "400":
-          $ref: "#/components/responses/BadRequest"
+          description: Datos inválidos (`VALIDATION_ERROR`, `INVALID_CASE_FILE_NUMBER`, `INVALID_BODY`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/InvalidCredentials"
+        "404":
+          description: La sala no existe (`SALA_NOT_FOUND`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El expediente ya se recibió (`TOCA_ALREADY_RECEIVED`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "422":
-          description: La sala no puede conocer el expediente, por ejemplo porque tiene otra sala prevenida
-            (CHAMBER_NOT_ALLOWED). Oficialía deja el pase registrado con la sala pendiente.
+          description: Materia no atendida (`UNSUPPORTED_SUBJECT_MATTER`) o sin sala para la materia (`NO_SALA_FOR_SUBJECT_MATTER`)
           content:
             application/json:
               schema:
@@ -115,14 +116,8 @@ components:
       in: header
       name: X-Api-Key
   responses:
-    BadRequest:
-      description: Falta un dato o tiene formato incorrecto (INVALID_DATA o INVALID_CASE_FILE_NUMBER)
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
     InvalidCredentials:
-      description: Falta la clave o no es válida (INVALID_CREDENTIALS)
+      description: Falta el encabezado X-Api-Key o la clave no es válida (`INVALID_CREDENTIALS`)
       content:
         application/json:
           schema:
@@ -130,56 +125,104 @@ components:
   schemas:
     Chamber:
       type: object
-      required: [code, name]
       properties:
         code:
           type: string
-          example: SCU
+          description: Identificador de la sala; se manda de vuelta como `chamberCode`
+          example: "3"
         name:
           type: string
-          example: Sala Regional de Cuautla
+          example: Tercera Sala Civil
         seat:
           type: string
-          description: Municipio donde está la sala
-          example: Cuautla
-        distanceKm:
-          type: integer
-          description: Distancia aproximada a la cabecera del distrito del juzgado
-          example: 0
-        forewarned:
-          type: boolean
-          description: Ya conoció este expediente en una segunda instancia anterior
-          example: false
-    AppealRequest:
-      type: object
-      required: [caseFileNumber, courtCode, subjectMatter, chamberCode]
-      properties:
-        caseFileNumber:
-          type: string
-          example: 2026/00431/12
-        courtCode:
-          type: string
-          example: "12"
+          example: Edificio A, piso 2
         subjectMatter:
           type: string
-          example: Familiar
-        chamberCode:
-          type: string
-          description: Una de las salas que dio `/api/v1/chambers`
-          example: SCU
-    Appeal:
+          enum: [CIV, FAM]
+        available:
+          type: boolean
+        forewarned:
+          type: boolean
+    AppealSubmission:
       type: object
+      required: [caseFileNumber, subjectMatter, court]
       properties:
-        appealNumber:
-          type: string
-          description: Número de toca
-          example: TOCA-2026/0153
         caseFileNumber:
           type: string
+          pattern: "^\\d{4}/\\d{5}/\\d{2}$"
           example: 2026/00431/12
+        subjectMatter:
+          type: string
+          example: Civil
+        court:
+          type: object
+          description: Se necesita `name` o `code`
+          properties:
+            code:
+              type: string
+              example: "12"
+            name:
+              type: string
+              example: Juzgado de Cuautla
+        plaintiff:
+          $ref: "#/components/schemas/Party"
+        defendant:
+          $ref: "#/components/schemas/Party"
+        receivedDate:
+          type: string
+          format: date
+          description: Si no viene, la fecha de hoy
         chamberCode:
           type: string
-          example: SCU
+          description: El `code` de la sala que eligió Oficialía en `GET /api/v1/chambers`
+          example: "3"
+        salaId:
+          type: integer
+          description: Lo mismo que `chamberCode`, como número; sin ninguno de los dos, la primera sala de la materia
+        documents:
+          type: array
+          items:
+            type: object
+            required: [title]
+            properties:
+              title:
+                type: string
+              instance:
+                type: string
+                enum: [PRIMERA_INSTANCIA, SEGUNDA_INSTANCIA]
+              pages:
+                type: integer
+              url:
+                type: string
+              date:
+                type: string
+                format: date
+    Party:
+      type: object
+      description: Sin `name` (o sin el objeto) queda como "No identificado"
+      properties:
+        name:
+          type: string
+          nullable: true
+    Toca:
+      type: object
+      properties:
+        id:
+          type: integer
+        folio:
+          type: string
+          example: T-000506/2026
+        expedienteOrigen:
+          type: string
+        materia:
+          type: string
+        salaId:
+          type: integer
+        salaNombre:
+          type: string
+        estado:
+          type: string
+          example: NUEVA
     Error:
       type: object
       properties:
@@ -188,10 +231,8 @@ components:
           properties:
             code:
               type: string
-              example: CHAMBER_NOT_ALLOWED
             message:
               type: string
             details:
               type: array
-              items:
-                type: string
+              items: {}

@@ -2,6 +2,7 @@ package mx.edu.utez.judicial.oficialia.client;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,10 +13,13 @@ import mx.edu.utez.judicial.oficialia.model.Chamber;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Talks to the Tocas system as contracts/tocas.yaml says (DFR 3.7, #124): the chambers for a case file, nearest
- * first, and the delivery of the case file with an operation key, so a retry never opens two appeals.
+ * Talks to the Tocas system as contracts/tocas.yaml says (DFR 3.7, #124): the chambers for a case file, the
+ * forewarned one first, and the delivery of the case file. Tocas opens one appeal per case file and answers
+ * 409 TOCA_ALREADY_RECEIVED to a repeat, so a retry never opens two appeals.
  */
 public class HttpChamberClient implements ChamberClient {
+
+    private static final String ALREADY_RECEIVED = "TOCA_ALREADY_RECEIVED";
 
     private final ServiceConnection tocas;
 
@@ -25,7 +29,7 @@ public class HttpChamberClient implements ChamberClient {
 
     @Override
     public List<Chamber> chambersFor(CaseFile caseFile) {
-        JsonNode data = tocas.get("/api/v1/chambers?courtCode=" + encode(caseFile.getCourtCode())
+        JsonNode data = tocas.get("/api/v1/chambers?subjectMatter=" + encode(caseFile.getMatter())
             + "&caseFileNumber=" + encode(caseFile.getNumber())).path("data");
         if (!data.isArray()) {
             throw new ServiceUnavailableException("The Tocas system answered without the chambers");
@@ -42,12 +46,33 @@ public class HttpChamberClient implements ChamberClient {
 
     @Override
     public void deliver(CaseFile caseFile, Chamber chamber, String operationKey) {
-        Map<String, String> body = new LinkedHashMap<>();
+        Map<String, Object> court = new LinkedHashMap<>();
+        court.put("code", caseFile.getCourtCode());
+        court.put("name", caseFile.getCourtName());
+        Map<String, Object> body = new LinkedHashMap<>();
         body.put("caseFileNumber", caseFile.getNumber());
-        body.put("courtCode", caseFile.getCourtCode());
         body.put("subjectMatter", caseFile.getMatter());
+        body.put("court", court);
+        body.put("plaintiff", party(caseFile.getPlaintiffName()));
+        body.put("defendant", party(caseFile.getDefendantName()));
+        LocalDate received = caseFile.getRequest().getReceivedDate();
+        body.put("receivedDate", received == null ? null : received.toString());
         body.put("chamberCode", chamber.getCode());
-        tocas.post("/api/v1/appeals", body, Map.of("Idempotency-Key", operationKey));
+        try {
+            tocas.post("/api/v1/appeals", body, Map.of("Idempotency-Key", operationKey));
+        } catch (ServiceRefusedException e) {
+            // A retry of a delivery Tocas already took: the appeal exists, so it counts as delivered
+            if (e.getStatus() != 409 || !ALREADY_RECEIVED.equals(e.getErrorCode())) {
+                throw e;
+            }
+        }
+    }
+
+    /** Only the name: phones, emails and RFC or CURP never leave Oficialía. Null when anonymous or unknown. */
+    private static Map<String, Object> party(String name) {
+        Map<String, Object> party = new LinkedHashMap<>();
+        party.put("name", name);
+        return party;
     }
 
     private static String encode(String value) {

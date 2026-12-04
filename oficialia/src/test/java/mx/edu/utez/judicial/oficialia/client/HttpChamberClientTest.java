@@ -40,7 +40,8 @@ class HttpChamberClientTest {
             assertFalse(chambers.get(0).isForewarned());
             FakeService.Received request = tocas.last();
             assertEquals("GET", request.method());
-            assertEquals("/api/v1/chambers?courtCode=12&caseFileNumber=2026%2F00431%2F12", request.pathAndQuery());
+            assertEquals("/api/v1/chambers?subjectMatter=" + java.net.URLEncoder.encode(caseFile.getMatter(),
+                java.nio.charset.StandardCharsets.UTF_8) + "&caseFileNumber=2026%2F00431%2F12", request.pathAndQuery());
             assertEquals("clave-tocas", request.header("X-Api-Key"));
         }
     }
@@ -59,9 +60,9 @@ class HttpChamberClientTest {
     }
 
     @Test
-    void deliversWithTheOperationKeySoARetryDoesNotOpenTwoAppeals() throws Exception {
-        try (FakeService tocas = new FakeService().answering(201, "{\"appealNumber\":\"TOCA-2026/0153\"}")) {
-            client(tocas).deliver(caseFile, new Chamber("SCU", "Sala Regional de Cuautla", "Cuautla"),
+    void deliversTheCaseFileAsTocasReceivesIt() throws Exception {
+        try (FakeService tocas = new FakeService().answering(201, "{\"data\":{\"folio\":\"T-000506/2026\"}}")) {
+            client(tocas).deliver(caseFile, new Chamber("3", "Tercera Sala Civil", "Edificio A"),
                 "second-instance:2026/00431/12");
 
             FakeService.Received request = tocas.last();
@@ -70,11 +71,28 @@ class HttpChamberClientTest {
             assertEquals("second-instance:2026/00431/12", request.header("Idempotency-Key"));
             JsonNode body = ApiJson.MAPPER.readTree(request.body());
             assertEquals("2026/00431/12", body.path("caseFileNumber").asString());
-            assertEquals("12", body.path("courtCode").asString());
             assertEquals(caseFile.getMatter(), body.path("subjectMatter").asString());
-            assertEquals("SCU", body.path("chamberCode").asString());
-            // The parties stay in Oficialia; Tocas reads the case file from its API
-            assertEquals(4, body.size());
+            assertEquals("12", body.path("court").path("code").asString());
+            assertEquals(caseFile.getCourtName(), body.path("court").path("name").asString());
+            assertEquals(caseFile.getRequest().getReceivedDate().toString(), body.path("receivedDate").asString());
+            assertEquals("3", body.path("chamberCode").asString());
+            // Only the names of the parties travel, never their contact data
+            assertEquals(1, body.path("plaintiff").size());
+            assertEquals(1, body.path("defendant").size());
+        }
+    }
+
+    @Test
+    void takesARepeatedDeliveryAsDoneBecauseTocasAlreadyOpenedTheAppeal() throws Exception {
+        try (FakeService tocas = new FakeService().answering(409,
+                "{\"error\":{\"code\":\"TOCA_ALREADY_RECEIVED\",\"message\":\"x\",\"details\":[]}}")) {
+            client(tocas).deliver(caseFile, new Chamber("3", "Tercera Sala Civil", "Edificio A"),
+                "second-instance:2026/00431/12");
+        }
+        try (FakeService tocas = new FakeService().answering(409,
+                "{\"error\":{\"code\":\"CONSTRAINT_VIOLATION\",\"message\":\"x\",\"details\":[]}}")) {
+            assertThrows(ServiceUnavailableException.class, () -> client(tocas).deliver(caseFile,
+                new Chamber("3", "Tercera Sala Civil", "Edificio A"), "second-instance:2026/00431/12"));
         }
     }
 

@@ -62,8 +62,8 @@ heroku config:set --app $APP \
   Oficialía reparte mesas de ejemplo. Si Audiencias no contesta, el expediente queda con la mesa pendiente y
   se vuelve a pedir cada 5 minutos.
 - Igual con Tocas: `OFICIALIA_TOCAS_URL` y `OFICIALIA_TOCAS_API_KEY` para la lista de salas del pase a
-  segunda instancia. Sin la URL se usan salas de ejemplo. Si Tocas no contesta, el pase queda registrado con
-  la sala pendiente.
+  segunda instancia. La clave es el valor de `TOCAS_API_KEY` en Tocas. Sin la URL se usan salas de ejemplo.
+  Si Tocas no contesta, el pase queda registrado con la sala pendiente. Tocas solo atiende Civil y Familiar.
 - Las tablas y los datos de ejemplo se crean solos al arrancar.
 
 ## 4. Desplegar

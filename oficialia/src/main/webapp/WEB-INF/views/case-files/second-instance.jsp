@@ -41,9 +41,16 @@
               <span>El sistema de tocas no respondió. Puede registrar el pase ahora y la sala quedará pendiente.</span>
             </div>
           </c:when>
+          <c:when test="${empty options.chambers}">
+            <div class="alert alert-mor-warning d-flex gap-2 align-items-start mb-0" role="alert">
+              <i class="bi bi-exclamation-triangle mt-1"></i>
+              <span>Ninguna sala de segunda instancia conoce la materia <c:out value="${caseFile.matter}" />.
+                El sistema de tocas solo atiende las materias Civil y Familiar.</span>
+            </div>
+          </c:when>
           <c:otherwise>
             <fieldset>
-              <legend class="form-label">Salas, de la más cercana a la más lejana *</legend>
+              <legend class="form-label">Salas, en el orden que propone el sistema de tocas *</legend>
               <c:forEach var="chamber" items="${options.chambers}" varStatus="loop">
                 <div class="form-check mb-2">
                   <input class="form-check-input" type="radio" name="chamber" id="chamber${loop.index}"
@@ -62,7 +69,9 @@
       </div>
       <div class="section-card-footer">
         <a class="btn btn-secondary" href="<c:out value='${detailUrl}' />">Cancelar</a>
-        <button type="submit" class="btn btn-primary">Registrar pase y generar acuse</button>
+        <c:if test="${options.chambersUnavailable or not empty options.chambers}">
+          <button type="submit" class="btn btn-primary">Registrar pase y generar acuse</button>
+        </c:if>
       </div>
     </form>
   </div>

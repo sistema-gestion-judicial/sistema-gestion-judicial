@@ -83,8 +83,7 @@ public class ServiceConnection {
         }
         int status = response.statusCode();
         if (status < 200 || status > 299) {
-            throw new ServiceUnavailableException("The " + system + " system answered " + status + " "
-                + errorCode(response.body()));
+            throw new ServiceRefusedException(system, status, errorCode(response.body()));
         }
         try {
             return ApiJson.MAPPER.readTree(response.body().isEmpty() ? "{}" : response.body());
