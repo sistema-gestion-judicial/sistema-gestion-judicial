@@ -84,7 +84,7 @@ public class AppealReceptionServlet extends BaseApiServlet {
     private static String materia(String v) {
         String materia = ServiceAccess.materiaOrNull(v);
         if (materia == null) {
-            throw new TocasException(422, "UNSUPPORTED_SUBJECT_MATTER", "Segunda instancia solo atiende las materias CIV y FAM.");
+            throw new TocasException(422, "UNSUPPORTED_SUBJECT_MATTER", "La materia debe ser Civil, Familiar, Mercantil o Penal.");
         }
         return materia;
     }

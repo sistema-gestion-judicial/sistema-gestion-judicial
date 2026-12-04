@@ -111,7 +111,7 @@
         <div class="col-md-4"><label class="form-label" for="salaNombre">Nombre *</label><input class="form-control" id="salaNombre" required maxlength="100"></div>
         <div class="col-md-3"><label class="form-label" for="salaUbicacion">Ubicación</label><input class="form-control" id="salaUbicacion" maxlength="150"></div>
         <div class="col-md-2"><label class="form-label" for="salaMateria">Materia *</label>
-          <select class="form-select" id="salaMateria"><option value="CIV">Civil</option><option value="FAM">Familiar</option></select></div>
+          <select class="form-select" id="salaMateria"><option value="CIV">Civil</option><option value="FAM">Familiar</option><option value="MER">Mercantil</option><option value="PEN">Penal</option></select></div>
         <div class="col-md-3"><label class="form-label" for="salaDistrito">Distrito judicial *</label>
           <select class="form-select" id="salaDistrito">
             <option value="CVA">Cuernavaca (CVA)</option><option value="YAU">Yautepec (YAU)</option>
@@ -144,6 +144,6 @@
   </section>
 </div>
 
-<script src="${ctx}/assets/js/admin.js"></script>
+<script src="${ctx}/assets/js/admin.js?v=1.1"></script>
 </body>
 </html>
