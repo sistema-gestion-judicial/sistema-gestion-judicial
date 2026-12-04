@@ -234,6 +234,6 @@
   </div>
 </dialog>
 
-<script src="${pageContext.request.contextPath}/assets/js/agendamiento.js?v=1.2"></script>
+<script src="${pageContext.request.contextPath}/assets/js/agendamiento.js?v=1.3"></script>
 </body>
 </html>

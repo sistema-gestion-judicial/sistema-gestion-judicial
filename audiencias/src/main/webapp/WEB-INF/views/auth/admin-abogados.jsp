@@ -295,6 +295,6 @@
   </div>
 </dialog>
 
-<script src="${pageContext.request.contextPath}/assets/js/abogados.js?v=1.0"></script>
+<script src="${pageContext.request.contextPath}/assets/js/abogados.js?v=1.1"></script>
 </body>
 </html>
