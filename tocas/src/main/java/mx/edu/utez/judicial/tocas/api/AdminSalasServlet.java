@@ -34,7 +34,7 @@ public class AdminSalasServlet extends BaseApiServlet {
         SessionUser u = requireRole(req, Domain.ADMIN_TOCAS);
         Map<String, Object> b = body(req);
         int id = TocasDaos.salas().insert(reqStr(b, "nombre"), optStr(b, "ubicacion"),
-            oneOf(optStr(b, "materia"), "materia", "CIV", "FAM"), titular(b), estado(b, "DISPONIBLE"), optDate(b, "fechaLibre"),
+            oneOf(optStr(b, "materia"), "materia", "CIV", "FAM", "MER", "PEN"), titular(b), estado(b, "DISPONIBLE"), optDate(b, "fechaLibre"),
             distrito(b, "CVA"));
         TocasDaos.audit().log(u.id(), "CREAR_SALA", "salas", "id " + id + " · " + b.get("nombre"));
         send(resp, 201, find(id));
@@ -50,7 +50,7 @@ public class AdminSalasServlet extends BaseApiServlet {
         Map<String, Object> b = body(req);
         String nombre = b.containsKey("nombre") ? reqStr(b, "nombre") : cur.nombre();
         String ubicacion = b.containsKey("ubicacion") ? optStr(b, "ubicacion") : cur.ubicacion();
-        String materia = b.containsKey("materia") ? oneOf(optStr(b, "materia"), "materia", "CIV", "FAM") : cur.materia();
+        String materia = b.containsKey("materia") ? oneOf(optStr(b, "materia"), "materia", "CIV", "FAM", "MER", "PEN") : cur.materia();
         Integer titular = b.containsKey("magistradoTitularId") ? titular(b) : cur.magistradoTitularId();
         String estado = b.containsKey("estado") ? estado(b, cur.estado()) : cur.estado();
         LocalDate libre = b.containsKey("fechaLibre") ? optDate(b, "fechaLibre") : cur.fechaLibre();

@@ -32,8 +32,8 @@ final class ServiceAccess {
     }
 
     /**
-     * CIV or FAM for the names and codes Oficialía uses (Civil, CIV, Familiar, FAM), or null when second
-     * instance does not hear that subject matter.
+     * CIV, FAM, MER or PEN for the names and codes Oficialía uses (Civil, Familiar, Mercantil, Penal), or null
+     * when the value is not a subject matter of the judicial body.
      */
     static String materiaOrNull(String value) {
         if (value == null) {
@@ -42,6 +42,8 @@ final class ServiceAccess {
         return switch (value.trim().toUpperCase()) {
             case "CIV", "CIVIL" -> "CIV";
             case "FAM", "FAMILIAR" -> "FAM";
+            case "MER", "MERCANTIL" -> "MER";
+            case "PEN", "PENAL" -> "PEN";
             default -> null;
         };
     }

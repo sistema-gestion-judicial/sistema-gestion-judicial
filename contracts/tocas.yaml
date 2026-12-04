@@ -9,7 +9,7 @@ info:
     - JSON en UTF-8, propiedades en camelCase, fechas en ISO 8601.
     - Oficialía manda su clave en `X-Api-Key`; es el valor de `TOCAS_API_KEY` en Tocas.
     - Errores con el formato de `ApiError` del módulo `common`.
-    - Segunda instancia solo atiende Civil (`CIV`) y Familiar (`FAM`).
+    - Segunda instancia conoce las cuatro materias: Civil (`CIV`), Familiar (`FAM`), Mercantil (`MER`) y Penal (`PEN`).
     - Si Tocas está en Modo Respaldo (RAM), estos endpoints responden `503 PERSISTENCE_RAM_MODE`.
 servers:
   - url: http://localhost:8080/tocas
@@ -32,11 +32,11 @@ paths:
         `forewarned: true`: Oficialía solo ofrece esa. Después las salas de la materia: primero las del distrito
         judicial del juzgado, luego las de los distritos más cercanos (por kilómetros de carretera entre las
         cabeceras) y, dentro de un distrito, primero las disponibles.
-        Una materia que segunda instancia no atiende responde una lista vacía.
+        Una materia que no es del órgano judicial responde una lista vacía.
       parameters:
         - name: subjectMatter
           in: query
-          description: Materia del expediente, con el nombre o la clave de Oficialía (Civil, CIV, Familiar, FAM)
+          description: Materia del expediente, con el nombre o la clave de Oficialía (Civil, Familiar, Mercantil, Penal o CIV, FAM, MER, PEN)
           schema:
             type: string
           example: Civil
@@ -198,7 +198,7 @@ components:
           example: Edificio A, piso 2
         subjectMatter:
           type: string
-          enum: [CIV, FAM]
+          enum: [CIV, FAM, MER, PEN]
         available:
           type: boolean
         forewarned:
