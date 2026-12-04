@@ -44,8 +44,7 @@
 
     <ul class="app-nav">
       <c:choose>
-        <%-- DEMO (temporary): the judicial body administrator gets the Oficial de Partes menu --%>
-        <c:when test="${navRole == 'CLERK' or navRole == 'JUDICIAL_BODY_ADMIN'}">
+        <c:when test="${navRole == 'CLERK'}">
           <li>
             <a class="app-nav-link ${activeNav == 'new-request' ? 'active' : ''}" href="${ctx}/demand-requests/new">
               <i class="bi bi-file-earmark-plus"></i> Registrar solicitud
@@ -53,19 +52,6 @@
           </li>
           ${navRequests}
           ${navCaseFiles}
-          <c:if test="${navRole == 'JUDICIAL_BODY_ADMIN'}">
-            <li>
-              <a class="app-nav-link ${activeNav == 'districts' ? 'active' : ''}" href="${ctx}/judicial-districts">
-                <i class="bi bi-geo-alt"></i> Distritos judiciales
-              </a>
-            </li>
-            ${navMatters}
-            <li>
-              <a class="app-nav-link ${activeNav == 'system-admins' ? 'active' : ''}" href="${ctx}/system-admins">
-                <i class="bi bi-person-gear"></i> Administradores de sistemas
-              </a>
-            </li>
-          </c:if>
           ${navCourts}
         </c:when>
         <c:when test="${navRole == 'COURT_ADMIN'}">
@@ -75,8 +61,6 @@
             </a>
           </li>
           ${navCourts}
-          ${navRequests}
-          ${navCaseFiles}
         </c:when>
         <c:otherwise>
           <li>
@@ -86,6 +70,11 @@
           </li>
           ${navMatters}
           ${navCourts}
+          <li>
+            <a class="app-nav-link ${activeNav == 'system-admins' ? 'active' : ''}" href="${ctx}/system-admins">
+              <i class="bi bi-person-gear"></i> Administradores de sistemas
+            </a>
+          </li>
         </c:otherwise>
       </c:choose>
     </ul>
