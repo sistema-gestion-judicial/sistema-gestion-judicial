@@ -2,14 +2,15 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="pageTitle" value="Administradores de los sistemas" />
 <c:set var="activeNav" value="system-admins" />
+<c:set var="pageScript" value="system-admin-new.js" />
 <%@ include file="/WEB-INF/views/layout/head.jspf" %>
 <%@ include file="/WEB-INF/views/layout/app-start.jspf" %>
 
 <header class="app-topbar">
   <div>
     <h1 class="page-title">Administradores de los sistemas</h1>
-    <p class="page-subtitle">Registre al administrador de Audiencias, de Tocas o de Peritos. Cada uno da de alta
-      después al personal de su sistema. Los administradores de juzgado de Oficialía se registran en Usuarios.</p>
+    <p class="page-subtitle">Registre al administrador de cada sistema: Oficialía y Audiencias, de un juzgado;
+      Tocas y Peritos, de todo el órgano judicial. Cada uno da de alta después al personal de su sistema.</p>
   </div>
 </header>
 
@@ -65,7 +66,7 @@
           <c:if test="${not empty errors.courtCode}">
             <div class="invalid-feedback"><c:out value="${errors.courtCode}" /></div>
           </c:if>
-          <div id="courtHelp" class="form-text">Tocas y Peritos atienden a todo el órgano judicial.</div>
+          <div id="courtHelp" class="form-text">Solo para Oficialía y Audiencias. Tocas y Peritos atienden a todo el órgano judicial.</div>
         </div>
         <div class="col-md-6">
           <label for="firstName" class="form-label">Nombre(s) *</label>
