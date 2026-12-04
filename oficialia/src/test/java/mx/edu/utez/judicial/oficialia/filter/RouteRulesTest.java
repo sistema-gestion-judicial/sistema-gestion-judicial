@@ -57,12 +57,23 @@ class RouteRulesTest {
     void onlyTheClerkRegistersRequests() {
         assertTrue(RouteRules.canAccess("/demand-requests/new", UserRole.CLERK));
         assertFalse(RouteRules.canAccess("/demand-requests/new", UserRole.COURT_ADMIN));
+        assertFalse(RouteRules.canAccess("/demand-requests/new", UserRole.JUDICIAL_BODY_ADMIN));
     }
 
     @Test
-    void courtStaffSeeRequests() {
-        assertTrue(RouteRules.canAccess("/demand-requests", UserRole.CLERK));
-        assertTrue(RouteRules.canAccess("/demand-requests/detail", UserRole.COURT_ADMIN));
+    void onlyTheClerkSeesAndRulesRequests() {
+        for (String path : new String[] {"/demand-requests", "/demand-requests/detail", "/demand-requests/rule",
+            "/demand-requests/receipt"}) {
+            assertTrue(RouteRules.canAccess(path, UserRole.CLERK), path);
+            assertFalse(RouteRules.canAccess(path, UserRole.COURT_ADMIN), path);
+            assertFalse(RouteRules.canAccess(path, UserRole.JUDICIAL_BODY_ADMIN), path);
+        }
+    }
+
+    @Test
+    void theJudicialBodyAdministratorDoesNotSeeRequests() {
+        assertFalse(RouteRules.canAccess("/demand-requests", UserRole.JUDICIAL_BODY_ADMIN));
+        assertFalse(RouteRules.canAccess("/demand-requests/detail", UserRole.JUDICIAL_BODY_ADMIN));
     }
 
     @Test
@@ -72,14 +83,25 @@ class RouteRulesTest {
         }
     }
 
-    // DEMO (temporary): the judicial body administrator works as the Oficial de Partes
     @Test
-    void theJudicialBodyAdministratorReachesEverythingTheClerkReaches() {
-        assertTrue(RouteRules.canAccess("/demand-requests", UserRole.JUDICIAL_BODY_ADMIN));
-        assertTrue(RouteRules.canAccess("/demand-requests/detail", UserRole.JUDICIAL_BODY_ADMIN));
-        assertTrue(RouteRules.canAccess("/demand-requests/new", UserRole.JUDICIAL_BODY_ADMIN));
-        assertTrue(RouteRules.canAccess("/demand-requests/rule", UserRole.JUDICIAL_BODY_ADMIN));
+    void theJudicialBodyAdministratorReachesHomeSignOutAndTheEntryRedirect() {
         assertTrue(RouteRules.canAccess("/logout", UserRole.JUDICIAL_BODY_ADMIN));
+        assertTrue(RouteRules.canAccess("/", UserRole.JUDICIAL_BODY_ADMIN));
+        assertTrue(RouteRules.canAccess("/index.jsp", UserRole.JUDICIAL_BODY_ADMIN));
+    }
+
+    @Test
+    void theJudicialBodyAdministratorReachesNothingElse() {
+        assertFalse(RouteRules.canAccess("/demand-requests/new", UserRole.JUDICIAL_BODY_ADMIN));
+        assertFalse(RouteRules.canAccess("/demand-requests-report", UserRole.JUDICIAL_BODY_ADMIN));
+        assertFalse(RouteRules.canAccess("/any-future-page", UserRole.JUDICIAL_BODY_ADMIN));
+    }
+
+    @Test
+    void theJudicialBodyAdministratorRegistersTheSystemAdministrators() {
+        assertTrue(RouteRules.canAccess("/system-admins", UserRole.JUDICIAL_BODY_ADMIN));
+        assertFalse(RouteRules.canAccess("/system-admins", UserRole.COURT_ADMIN));
+        assertFalse(RouteRules.canAccess("/system-admins", UserRole.CLERK));
     }
 
     @Test
@@ -146,10 +168,10 @@ class RouteRulesTest {
     }
 
     @Test
-    void courtStaffSeeTheirCaseFilesAndOnlyTheClerkMovesThemToSecondInstance() {
+    void onlyTheClerkSeesCaseFilesAndMovesThemToSecondInstance() {
         for (String path : new String[] {"/case-files", "/case-files/detail", "/case-files/receipt"}) {
             assertTrue(RouteRules.canAccess(path, UserRole.CLERK), path);
-            assertTrue(RouteRules.canAccess(path, UserRole.COURT_ADMIN), path);
+            assertFalse(RouteRules.canAccess(path, UserRole.COURT_ADMIN), path);
             assertFalse(RouteRules.canAccess(path, UserRole.JUDICIAL_BODY_ADMIN), path);
         }
         assertTrue(RouteRules.canAccess("/case-files/second-instance", UserRole.CLERK));
