@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Gestión de Peritos (SGP-2026)
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Solicitudes de peritaje que Audiencias manda a Peritos.
     Al recibir una solicitud, Peritos le da un folio PER-AAAA-NNNN y busca un perito activo de la
@@ -106,6 +106,68 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /api/v1/expert-requests/{folio}/report-receipt:
+    post:
+      summary: Confirmar que Audiencias ya tiene el dictamen
+      description: |
+        Audiencias lo llama después de guardar el dictamen que leyó en `GET /api/v1/expert-requests/{folio}`.
+        La entrega queda como "Entregada" en Peritos y en la bitácora. Confirmar otra vez no cambia nada.
+      parameters:
+        - name: folio
+          in: path
+          required: true
+          schema:
+            type: string
+            example: PER-2026-0001
+      responses:
+        "200":
+          description: Entrega registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpertRequestResponse"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "404":
+          description: No existe una solicitud con ese folio (`EXPERT_REQUEST_NOT_FOUND`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El perito todavía no emite el dictamen (`REPORT_NOT_ISSUED`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/specialties:
+    get:
+      summary: Catálogo de especialidades por rama
+      description: Los nombres que acepta `specialty` al crear una solicitud.
+      responses:
+        "200":
+          description: Las ramas con sus especialidades
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        branch:
+                          type: string
+                          example: Ciencias forenses
+                        specialties:
+                          type: array
+                          items:
+                            type: string
+                  count:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
 components:
   securitySchemes:
     apiKey:
@@ -204,6 +266,27 @@ components:
           format: date-time
         annexCount:
           type: integer
+        report:
+          type: object
+          nullable: true
+          description: El dictamen, solo cuando el perito ya lo emitió; null mientras es borrador o no existe
+          properties:
+            issuedAt:
+              type: string
+              format: date-time
+            methodology:
+              type: string
+              nullable: true
+            answers:
+              type: string
+              nullable: true
+            conclusion:
+              type: string
+            evidenceCount:
+              type: integer
+            delivered:
+              type: boolean
+              description: true cuando Audiencias ya confirmó que lo tiene
     Error:
       type: object
       properties:

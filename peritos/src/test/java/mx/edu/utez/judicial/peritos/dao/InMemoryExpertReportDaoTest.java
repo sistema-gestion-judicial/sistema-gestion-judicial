@@ -54,4 +54,26 @@ class InMemoryExpertReportDaoTest {
         assertThrows(ReportLockedException.class, () -> reports.save(issued.withContent("x", "y", "z"), List.of(),
             false, "Ana López"));
     }
+
+    @Test
+    void audienciasConfirmsAnIssuedReportOnceAndTheLogSaysSo() {
+        reports.save(ExpertReport.draft(request.getId(), 1, null, null, "Conclusión"), List.of(), true, "Ana López");
+
+        ExpertReport delivered = reports.markDelivered(request.getId(), "Recibido por audiencias", "audiencias")
+            .orElseThrow();
+        ExpertReport again = reports.markDelivered(request.getId(), "Otra vez", "audiencias").orElseThrow();
+
+        assertEquals(DeliveryStatus.DELIVERED, delivered.getDelivery().status());
+        assertEquals("Recibido por audiencias", again.getDelivery().receipt());
+        assertEquals(1, requests.auditLog().findAll().stream()
+            .filter(entry -> AuditAction.REPORT_DELIVERED.name().equals(entry.getAction())).count());
+    }
+
+    @Test
+    void aDraftCannotBeConfirmedBecauseItNeverLeftTheExpert() {
+        reports.save(ExpertReport.draft(request.getId(), 1, "Revisión", null, null), List.of(), false, "Ana López");
+
+        assertTrue(reports.markDelivered(request.getId(), "x", "audiencias").isEmpty());
+        assertTrue(reports.markDelivered(9999, "x", "audiencias").isEmpty());
+    }
 }

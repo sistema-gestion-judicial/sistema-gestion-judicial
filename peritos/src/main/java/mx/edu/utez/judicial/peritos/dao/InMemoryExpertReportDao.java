@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import mx.edu.utez.judicial.peritos.exception.ReportLockedException;
 import mx.edu.utez.judicial.peritos.model.AuditAction;
 import mx.edu.utez.judicial.peritos.model.AuditEntry;
+import mx.edu.utez.judicial.peritos.model.DeliveryStatus;
 import mx.edu.utez.judicial.peritos.model.ExpertReport;
 import mx.edu.utez.judicial.peritos.model.ExpertRequest;
 import mx.edu.utez.judicial.peritos.model.ReportEvidence;
@@ -78,5 +79,21 @@ public class InMemoryExpertReportDao implements ExpertReportDao {
                 AuditEntry.ACTOR_USER, actorName, null));
         }
         return saved;
+    }
+
+    @Override
+    public synchronized Optional<ExpertReport> markDelivered(long requestId, String receipt, String client) {
+        ExpertReport current = reportsByRequest.get(requestId);
+        if (current == null || current.isDraft()) {
+            return Optional.empty();
+        }
+        if (current.getDelivery().status() == DeliveryStatus.DELIVERED) {
+            return Optional.of(current);
+        }
+        ExpertReport delivered = current.delivered(receipt, LocalDateTime.now());
+        reportsByRequest.put(requestId, delivered);
+        requests.findById(requestId).ifPresent(request -> requests.auditLog().record(AuditEntry.ofRequest(
+            AuditAction.REPORT_DELIVERED, request, AuditEntry.ACTOR_API_CLIENT, client, receipt)));
+        return Optional.of(delivered);
     }
 }

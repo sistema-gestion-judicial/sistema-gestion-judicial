@@ -14,7 +14,8 @@ public enum AuditAction {
     REQUEST_REASSIGNED("Reasignó al perito"),
     REQUEST_NOTIFIED("Notificó al perito asignado"),
     REPORT_DRAFT_SAVED("Guardó el borrador del dictamen"),
-    REPORT_ISSUED("Envió el dictamen");
+    REPORT_ISSUED("Envió el dictamen"),
+    REPORT_DELIVERED("Audiencias recibió el dictamen");
 
     private final String label;
 

@@ -114,6 +114,42 @@ public class JdbcExpertReportDao implements ExpertReportDao {
         }
     }
 
+    @Override
+    public Optional<ExpertReport> markDelivered(long requestId, String receipt, String client) {
+        try (Connection connection = database.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                lockReportOf(connection, requestId);
+                ExpertReport current = findByRequest(connection, requestId);
+                if (current == null || current.isDraft()) {
+                    connection.rollback();
+                    return Optional.empty();
+                }
+                if (current.getDelivery().status() != DeliveryStatus.DELIVERED) {
+                    try (PreparedStatement statement = connection.prepareStatement("UPDATE report_deliveries "
+                        + "SET status = ?, attempts = attempts + 1, receipt = ?, delivered_at = ? WHERE report_id = ?")) {
+                        statement.setString(1, DeliveryStatus.DELIVERED.name());
+                        statement.setString(2, receipt);
+                        statement.setTimestamp(3, Timestamp.valueOf(LocalDateTime.now()));
+                        statement.setLong(4, current.getId());
+                        statement.executeUpdate();
+                    }
+                    JdbcAuditLogDao.record(connection, AuditEntry.ofRequest(AuditAction.REPORT_DELIVERED,
+                        JdbcExpertRequestDao.findById(connection, requestId), AuditEntry.ACTOR_API_CLIENT, client,
+                        receipt));
+                }
+                ExpertReport saved = findByRequest(connection, requestId);
+                connection.commit();
+                return Optional.of(saved);
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not record the delivery of the report of the request " + requestId, e);
+        }
+    }
+
     private static long insert(Connection connection, ExpertReport report) throws SQLException {
         long id;
         try (PreparedStatement statement = connection.prepareStatement("INSERT INTO expert_reports (request_id, "
