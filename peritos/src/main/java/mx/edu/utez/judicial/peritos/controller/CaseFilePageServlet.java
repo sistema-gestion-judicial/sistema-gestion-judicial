@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import mx.edu.utez.judicial.peritos.client.AudienciasClient;
 import mx.edu.utez.judicial.peritos.exception.NotFoundException;
 import mx.edu.utez.judicial.peritos.model.CaseFileDocument;
 import mx.edu.utez.judicial.peritos.model.RequestRow;
@@ -38,6 +39,11 @@ public class CaseFilePageServlet extends HttpServlet {
         request.setAttribute("latest", latest);
         request.setAttribute("caseFile", caseFileService.caseFile(caseFileNumber).orElse(null));
         request.setAttribute("documents", documents);
+        if (request.getServletPath().endsWith("/hearings")) {
+            // Null when Audiencias is not configured or does not answer: the page then says so
+            request.setAttribute("hearings",
+                AudienciasClient.getInstance().hearings(caseFileNumber).orElse(null));
+        }
         String view = request.getServletPath().substring("/case-files/".length());
         if (view.equals("viewer")) {
             CaseFileDocument selected = selectDocument(request, caseFileNumber, documents);
