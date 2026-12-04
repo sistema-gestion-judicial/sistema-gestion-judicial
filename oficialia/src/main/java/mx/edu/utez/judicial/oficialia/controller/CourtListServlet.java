@@ -45,6 +45,11 @@ public class CourtListServlet extends HttpServlet {
         request.setAttribute("districts", courtService.districts());
         request.setAttribute("subjectMatters", courtService.subjectMatters());
         request.setAttribute("canSeeInactive", canSeeInactive);
+        boolean canChangeStatus = CourtService.canChangeStatus(user);
+        request.setAttribute("canChangeStatus", canChangeStatus);
+        if (canChangeStatus) {
+            request.setAttribute("userCounts", courtService.userCounts(user));
+        }
         // Only the judicial body administrator registers courts (DFR 2.9)
         request.setAttribute("canRegister", user != null && user.getRole() == UserRole.JUDICIAL_BODY_ADMIN);
         request.setAttribute("query", query);

@@ -16,6 +16,7 @@ import mx.edu.utez.judicial.oficialia.exception.NotFoundException;
 import mx.edu.utez.judicial.oficialia.model.ActiveDemand;
 import mx.edu.utez.judicial.oficialia.model.DemandRequest;
 import mx.edu.utez.judicial.oficialia.model.DuplicityCheckForm;
+import mx.edu.utez.judicial.oficialia.model.Party;
 import mx.edu.utez.judicial.oficialia.model.User;
 import mx.edu.utez.judicial.oficialia.model.UserRole;
 import org.junit.jupiter.api.Test;
@@ -62,6 +63,22 @@ class DemandRequestCorrectionServiceTest {
         assertEquals(before.getAnnexes().size(), after.getAnnexes().size());
         // Same person, so the phone captured before is kept
         assertEquals(before.getPlaintiff().getPhone(), after.getPlaintiff().getPhone());
+    }
+
+    @Test
+    void keepsTheAddressCapturedInStepTwoForTheSamePerson() {
+        DemandRequest before = requests.findByFolio(FOLIO).orElseThrow();
+        Party plaintiff = before.getPlaintiff();
+        requests.insert(new DemandRequest("S-000200/2026", before.getReceivedDate(), before.getCourtName(),
+            before.getCourtCode(), before.getMatter(), new Party(plaintiff.getRole(), plaintiff.getName(),
+                plaintiff.getPersonType(), plaintiff.getPersonId(), plaintiff.getPhone(), plaintiff.getEmail(),
+                "Av. Morelos 5, Cuautla"), before.getDefendant(), null, before.getCapturedBy(),
+            before.getAnnexes(), null));
+
+        service.correct(clerk, "S-000200/2026", form("Civil", plaintiff.getPersonId()), null, false);
+
+        assertEquals("Av. Morelos 5, Cuautla",
+            requests.findByFolio("S-000200/2026").orElseThrow().getPlaintiff().getAddress());
     }
 
     @Test
