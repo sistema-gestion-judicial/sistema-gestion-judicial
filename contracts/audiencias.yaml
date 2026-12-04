@@ -1,14 +1,14 @@
 openapi: 3.0.3
 info:
   title: Audiencias (SCD-2026)
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Lo que Audiencias comparte con los otros sistemas: sus mesas (Oficialía las usa para asignar la mesa
     de un expediente nuevo, DFR 3.5) y las audiencias de un expediente (Peritos se las muestra al perito).
 
     - JSON en UTF-8, propiedades en camelCase, fechas en ISO 8601 (hora local de la Ciudad de México).
     - Cada sistema manda su clave en `X-Api-Key`; las claves válidas van en `AUDIENCIAS_API_KEYS`,
-      separadas por comas. `/api/v1/health` no pide clave.
+      separadas por comas, de preferencia con el nombre del sistema: `oficialia=clave,peritos=clave`. `/api/v1/health` no pide clave.
     - Errores con el formato de `ApiError` del módulo `common`.
 servers:
   - url: http://localhost:8080/audiencias
@@ -138,6 +138,69 @@ paths:
           $ref: "#/components/responses/InvalidCredentials"
         "503":
           $ref: "#/components/responses/Unavailable"
+  /api/v1/admins:
+    post:
+      summary: Registrar al administrador de este sistema (solo Oficialía)
+      description: |
+        El administrador del órgano judicial, desde Oficialía, registra al administrador de Audiencias de un
+        juzgado (rol ADMINISTRATOR). Los abogados que ese administrador registre pertenecen al mismo juzgado.
+        Solo la clave con nombre `oficialia` en `AUDIENCIAS_API_KEYS` (`oficialia=clave,peritos=clave`) puede
+        llamarlo. Al entrar por primera vez, el sistema pide cambiar la contraseña.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email, courtCode]
+              properties:
+                fullName:
+                  type: string
+                  example: Rosa Luna
+                email:
+                  type: string
+                  example: admin.aud12@utez.edu.mx
+                courtCode:
+                  type: string
+                  example: "12"
+      responses:
+        "201":
+          description: Cuenta creada; la contraseña temporal se entrega una sola vez
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      email:
+                        type: string
+                      role:
+                        type: string
+                      temporaryPassword:
+                        type: string
+                        example: "h#jbEV7$yqYd"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "403":
+          description: La clave no es la de Oficialía (`FORBIDDEN`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Ya existe una cuenta con ese correo (`EMAIL_TAKEN`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Faltan datos o no son válidos (`VALIDATION_ERROR`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   securitySchemes:
     apiKey:

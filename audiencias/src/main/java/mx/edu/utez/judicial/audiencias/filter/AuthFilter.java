@@ -45,6 +45,14 @@ public class AuthFilter extends HttpFilter {
         // Private pages must not be kept by the browser: "back" after logging out would show them
         response.setHeader("Cache-Control", "no-store");
 
+        // An account created with a temporary password (by the administrator of the judicial body, or an
+        // administrator for a lawyer) chooses its own before anything else
+        if (AuthSession.mustChangePassword(request) && !path.startsWith("/api/")
+                && !AuthSession.CHANGE_PASSWORD_PATH.equals(path)) {
+            response.sendRedirect(request.getContextPath() + AuthSession.CHANGE_PASSWORD_PATH);
+            return;
+        }
+
         if (isSelfProtected(path)) {
             chain.doFilter(request, response);
             return;
