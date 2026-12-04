@@ -31,6 +31,7 @@ public class AdminProvisioningServlet extends BaseApiServlet {
         String password = generatePassword();
         String salt = PasswordHasher.newSalt();
         int id = TocasDaos.users().insert(email, name, Domain.ADMIN_TOCAS, PasswordHasher.hash(password, salt), salt);
+        TocasDaos.users().requirePasswordChange(id);
         TocasDaos.audit().log(null, "CREAR_USUARIO", "users",
             "id " + id + " · " + email + " · " + Domain.ADMIN_TOCAS + " · registrado desde Oficialía");
         Map<String, Object> data = new LinkedHashMap<>();

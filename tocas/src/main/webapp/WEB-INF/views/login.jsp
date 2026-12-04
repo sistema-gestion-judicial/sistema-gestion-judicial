@@ -40,6 +40,7 @@
         </div>
         <div class="login-row">
           <c:if test="${not empty error}"><span class="login-error"><t:icon name="alert" size="15"/> <c:out value="${error}"/></span></c:if>
+          <a href="${ctx}/admin" class="link-g">Administración</a>
           <a href="#" class="ms-auto link-g" data-bs-toggle="modal" data-bs-target="#forgotModal">¿Olvidó su contraseña?</a>
         </div>
         <button type="submit" class="btn btn-dark-g w-100 mt-2">Entrar</button>
