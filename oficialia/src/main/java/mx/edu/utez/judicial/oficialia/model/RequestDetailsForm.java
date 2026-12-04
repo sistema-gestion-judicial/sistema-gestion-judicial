@@ -3,7 +3,6 @@ package mx.edu.utez.judicial.oficialia.model;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import mx.edu.utez.judicial.oficialia.util.EmailValidator;
 
@@ -69,11 +68,9 @@ public class RequestDetailsForm {
             errors.put("filingType", "Seleccione el tipo de presentación.");
         }
         if (annexes.isEmpty()) {
-            errors.put("annexes", "Adjunte al menos un anexo en PDF, como el escrito inicial de demanda.");
+            errors.put("annexes", "Adjunte al menos un anexo, como el escrito inicial de demanda.");
         } else if (annexes.size() > MAX_ANNEXES) {
             errors.put("annexes", "Adjunte como máximo " + MAX_ANNEXES + " archivos.");
-        } else if (annexes.stream().anyMatch(annex -> !isPdf(annex))) {
-            errors.put("annexes", "Los anexos deben ser archivos PDF.");
         } else if (annexes.stream().anyMatch(annex -> annex.sizeBytes() > MAX_ANNEX_BYTES)) {
             errors.put("annexes", "Cada anexo puede pesar como máximo 10 MB.");
         }
@@ -87,11 +84,6 @@ public class RequestDetailsForm {
             .toList();
     }
 
-    private static boolean isPdf(AnnexUpload annex) {
-        return annex.fileName().toLowerCase(Locale.ROOT).endsWith(".pdf")
-            && (annex.contentType() == null || annex.contentType().equals("application/pdf")
-                || annex.contentType().equals("application/octet-stream"));
-    }
 
     private static void requireAddress(Map<String, String> errors, String field, String value) {
         if (value.isEmpty()) {
