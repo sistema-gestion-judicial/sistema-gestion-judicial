@@ -131,6 +131,8 @@ class ExpertRequestServiceTest {
     static final class FakeCases implements CaseDao {
         final Map<String, ImportedCase> imported = new LinkedHashMap<>();
         final Map<String, Integer> ids = new LinkedHashMap<>();
+        final Map<String, LocalDateTime> closed = new LinkedHashMap<>();
+        final Map<String, LocalDateTime> reported = new LinkedHashMap<>();
 
         @Override
         public int saveImported(ImportedCase found) {
@@ -142,7 +144,23 @@ class ExpertRequestServiceTest {
         public Optional<Case> findByCaseNumber(String caseNumber) {
             ImportedCase found = imported.get(caseNumber);
             return found == null ? Optional.empty() : Optional.of(new Case(ids.get(caseNumber), caseNumber,
-                found.courtCode(), found.matter(), found.defendant(), found.plaintiff(), true, null, null, null, null));
+                found.courtCode(), found.matter(), found.defendant(), found.plaintiff(), !closed.containsKey(caseNumber),
+                null, closed.get(caseNumber), null, null));
+        }
+
+        private String numberOf(int id) {
+            return ids.entrySet().stream().filter(entry -> entry.getValue() == id).map(Map.Entry::getKey)
+                .findFirst().orElseThrow();
+        }
+
+        @Override
+        public List<String> findClosedUnreported() {
+            return closed.keySet().stream().filter(number -> !reported.containsKey(number)).toList();
+        }
+
+        @Override
+        public void markResolutionReported(String caseNumber, LocalDateTime reportedAt) {
+            reported.put(caseNumber, reportedAt);
         }
 
         @Override
@@ -152,7 +170,7 @@ class ExpertRequestServiceTest {
 
         @Override
         public Optional<Case> findById(int id) {
-            throw new UnsupportedOperationException();
+            return findByCaseNumber(numberOf(id));
         }
 
         @Override
@@ -177,7 +195,7 @@ class ExpertRequestServiceTest {
 
         @Override
         public void close(int id, LocalDateTime closedAt) {
-            throw new UnsupportedOperationException();
+            closed.put(numberOf(id), closedAt);
         }
 
         @Override

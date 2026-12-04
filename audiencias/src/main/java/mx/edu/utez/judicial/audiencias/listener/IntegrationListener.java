@@ -12,7 +12,8 @@ import mx.edu.utez.judicial.audiencias.service.Integrations;
 
 /**
  * Every 5 minutes (the first time 30 seconds after startup): imports the case files of Oficialía, sends the
- * expert requests that are still pending and brings back the news and reports from Peritos.
+ * expert requests that are still pending, brings back the news and reports from Peritos, and tells Oficialía
+ * the first-instance resolutions it did not get.
  * A system that does not answer only waits for the next round.
  */
 @WebListener
@@ -45,6 +46,13 @@ public class IntegrationListener implements ServletContextListener {
                 cases.importAll();
             } catch (RuntimeException e) {
                 LOG.log(Level.WARNING, "Case files not imported this round: " + e.getMessage());
+            }
+        });
+        Integrations.resolutions().ifPresent(resolutions -> {
+            try {
+                resolutions.reportPending();
+            } catch (RuntimeException e) {
+                LOG.log(Level.WARNING, "Resolutions not reported this round: " + e.getMessage());
             }
         });
         Integrations.expertRequests().ifPresent(requests -> {

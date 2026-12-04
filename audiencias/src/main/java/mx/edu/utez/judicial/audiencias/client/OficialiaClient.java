@@ -3,6 +3,7 @@ package mx.edu.utez.judicial.audiencias.client;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import mx.edu.utez.judicial.audiencias.model.ImportedCase;
 import tools.jackson.databind.JsonNode;
@@ -46,6 +47,11 @@ public class OficialiaClient {
             }
             throw e;
         }
+    }
+
+    /** Tells Oficialía the first instance of the case file is resolved (DFR 3.6); repeating it keeps the first date. */
+    public void reportFirstInstanceResolution(String number) {
+        oficialia.post("/api/v1/case-files/" + number + "/first-instance-resolution", Map.of());
     }
 
     static ImportedCase toCase(JsonNode node) {

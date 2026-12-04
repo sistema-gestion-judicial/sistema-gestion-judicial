@@ -21,11 +21,19 @@ public final class Integrations {
         .flatMap(database -> CASES.map(cases -> new ExpertRequestService(new JdbcExpertRequestDao(database), cases,
             PeritosClient.fromEnvironment().orElse(null))));
 
+    private static final Optional<CaseResolutionService> RESOLUTIONS = HearingsDaos.database()
+        .flatMap(database -> CASES.map(cases -> new CaseResolutionService(new JdbcCaseDao(database), cases,
+            OficialiaClient.fromEnvironment().orElse(null), java.time.LocalDateTime::now)));
+
     private Integrations() {
     }
 
     public static Optional<CaseImportService> cases() {
         return CASES;
+    }
+
+    public static Optional<CaseResolutionService> resolutions() {
+        return RESOLUTIONS;
     }
 
     public static Optional<ExpertRequestService> expertRequests() {

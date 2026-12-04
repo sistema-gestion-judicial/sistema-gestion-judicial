@@ -114,6 +114,36 @@ public class JdbcCaseDao implements CaseDao {
     }
 
     @Override
+    public List<String> findClosedUnreported() {
+        String sql = "SELECT case_number FROM cases WHERE closed_at IS NOT NULL AND resolution_reported_at IS NULL "
+            + "AND imported_at IS NOT NULL ORDER BY closed_at";
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet rows = statement.executeQuery()) {
+            List<String> numbers = new ArrayList<>();
+            while (rows.next()) {
+                numbers.add(rows.getString("case_number"));
+            }
+            return numbers;
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not read the closed cases", e);
+        }
+    }
+
+    @Override
+    public void markResolutionReported(String caseNumber, LocalDateTime reportedAt) {
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                 "UPDATE cases SET resolution_reported_at = ? WHERE case_number = ?")) {
+            statement.setTimestamp(1, Timestamp.valueOf(reportedAt));
+            statement.setString(2, caseNumber);
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not mark the resolution of " + caseNumber, e);
+        }
+    }
+
+    @Override
     public List<ImportedCase> findImported() {
         String sql = "SELECT case_number, court_id, matter, plaintiff, defendant, desk_name, received_date "
             + "FROM cases WHERE imported_at IS NOT NULL ORDER BY received_date DESC, case_number DESC";

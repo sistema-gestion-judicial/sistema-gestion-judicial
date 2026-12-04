@@ -24,6 +24,9 @@ public interface CaseDao {
     /** The cases that came from Oficialía, newest first. */
     List<ImportedCase> findImported();
     void close(int id, LocalDateTime closedAt);
+    /** Numbers of the closed cases whose resolution Oficialía has not been told about yet. */
+    List<String> findClosedUnreported();
+    void markResolutionReported(String caseNumber, LocalDateTime reportedAt);
     /** Records where the single merged PDF of the case's documents was saved, and when. */
     void saveCompiledDocument(int id, String compiledUrl, LocalDateTime compiledAt);
 
