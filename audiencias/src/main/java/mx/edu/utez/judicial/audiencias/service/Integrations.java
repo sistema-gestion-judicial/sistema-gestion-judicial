@@ -19,7 +19,8 @@ public final class Integrations {
 
     private static final Optional<ExpertRequestService> EXPERT_REQUESTS = HearingsDaos.database()
         .flatMap(database -> CASES.map(cases -> new ExpertRequestService(new JdbcExpertRequestDao(database), cases,
-            PeritosClient.fromEnvironment().orElse(null))));
+            PeritosClient.fromEnvironment().orElse(null),
+            new mx.edu.utez.judicial.audiencias.dao.board.CaseBoardDao(database)::nextHearing)));
 
     private static final Optional<CaseResolutionService> RESOLUTIONS = HearingsDaos.database()
         .flatMap(database -> CASES.map(cases -> new CaseResolutionService(new JdbcCaseDao(database), cases,
