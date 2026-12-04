@@ -16,7 +16,15 @@ public class DatabaseStartupListener implements ServletContextListener {
 
     public static final List<String> MIGRATIONS = List.of(
         "V001__create_experts.sql",
-        "V002__create_expert_documents.sql");
+        "V002__create_expert_documents.sql",
+        "V003__create_expert_status_changes.sql",
+        "V004__create_audit_log.sql",
+        "V005__create_expert_requests.sql",
+        "V006__create_assignment_history.sql",
+        "V007__create_users.sql",
+        "V008__create_expert_reports.sql",
+        "V009__add_notices_seen_at.sql",
+        "V010__add_expert_document_kind.sql");
 
     private static final Logger LOG = Logger.getLogger(DatabaseStartupListener.class.getName());
 
@@ -24,6 +32,20 @@ public class DatabaseStartupListener implements ServletContextListener {
     public void contextInitialized(ServletContextEvent event) {
         PeritosDaos.database().ifPresentOrElse(this::migrate,
             () -> LOG.info("PERITOS_DB_URL is not set: using in-memory data"));
+        new InitialAccounts(PeritosDaos.users(), System::getenv).createIfEmpty();
+    }
+
+    @Override
+    public void contextDestroyed(ServletContextEvent event) {
+        PeritosDaos.database().ifPresent(database -> {
+            if (database instanceof AutoCloseable pool) {
+                try {
+                    pool.close();
+                } catch (Exception e) {
+                    LOG.warning("Could not close the database connections: " + e.getMessage());
+                }
+            }
+        });
     }
 
     private void migrate(Database database) {
