@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class SystemAdminFormTest {
 
     @Test
-    void onlyTheAdministratorOfAudienciasNeedsACourt() {
+    void oficialiaAndAudienciasNeedACourt() {
         SystemAdminForm form = new SystemAdminForm();
         form.setSystem("audiencias");
         form.setFirstName(" Ana ");
@@ -19,7 +19,15 @@ class SystemAdminFormTest {
         assertEquals("Ana Pérez López", form.getFullName());
         assertEquals("ana@utez.edu.mx", form.getEmail());
 
+        form.setSystem("oficialia");
+        assertEquals(List.of("courtCode"), List.copyOf(form.validate().keySet()));
+        form.setCourtCode("12");
+        assertTrue(form.validate().isEmpty());
+
+        form.setCourtCode("");
         form.setSystem("PERITOS");
+        assertTrue(form.validate().isEmpty());
+        form.setSystem("TOCAS");
         assertTrue(form.validate().isEmpty());
     }
 

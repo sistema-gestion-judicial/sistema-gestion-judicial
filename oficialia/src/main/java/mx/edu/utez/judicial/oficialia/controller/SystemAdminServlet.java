@@ -16,7 +16,7 @@ import mx.edu.utez.judicial.oficialia.model.User;
 import mx.edu.utez.judicial.oficialia.service.SystemAdminService;
 
 /**
- * The administrator of the judicial body registers the administrator of Audiencias, Tocas or Peritos. The
+ * The administrator of the judicial body registers the administrator of Oficialía, Audiencias, Tocas or Peritos. The
  * temporary password is shown once on the answer page and is not kept in Oficialía.
  */
 @WebServlet("/system-admins")
@@ -24,7 +24,8 @@ public class SystemAdminServlet extends HttpServlet {
 
     private static final String VIEW = "/WEB-INF/views/system-admins/new.jsp";
 
-    private final SystemAdminService service = new SystemAdminService(SystemAdminClient.fromEnvironment(System::getenv));
+    private final SystemAdminService service = new SystemAdminService(SystemAdminClient.fromEnvironment(System::getenv),
+        OficialiaDaos.users(), OficialiaDaos.catalogs());
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
