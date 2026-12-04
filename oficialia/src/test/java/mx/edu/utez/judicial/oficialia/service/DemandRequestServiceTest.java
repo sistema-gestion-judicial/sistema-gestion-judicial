@@ -5,14 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import mx.edu.utez.judicial.oficialia.dao.InMemoryDemandRequestDao;
 import mx.edu.utez.judicial.oficialia.exception.AccessDeniedException;
 import mx.edu.utez.judicial.oficialia.exception.NotFoundException;
 import mx.edu.utez.judicial.oficialia.model.DemandRequest;
+import mx.edu.utez.judicial.oficialia.model.DemandRequestFilter;
 import mx.edu.utez.judicial.oficialia.model.Party;
 import mx.edu.utez.judicial.oficialia.model.PartyRole;
-import mx.edu.utez.judicial.oficialia.model.RequestStatus;
+import mx.edu.utez.judicial.oficialia.model.ResultPage;
 import org.junit.jupiter.api.Test;
 
 class DemandRequestServiceTest {
@@ -26,17 +28,50 @@ class DemandRequestServiceTest {
 
     @Test
     void listsOnlyTheRequestsOfTheUsersCourt() {
-        List<DemandRequest> result = service.search(CUAUTLA, "", null);
+        ResultPage<DemandRequest> result = service.search(CUAUTLA, new DemandRequestFilter(), 1);
 
         assertEquals(List.of("S-000002/2026", "S-000001/2026"),
-                result.stream().map(DemandRequest::getFolio).toList());
-        assertEquals(2, service.countByCourt(CUAUTLA));
+                result.getItems().stream().map(DemandRequest::getFolio).toList());
+        assertEquals(2, result.getTotalItems());
     }
 
     @Test
     void filtersByPartyNameAndStatus() {
-        assertEquals(1, service.search(CUAUTLA, "rosa", RequestStatus.PENDING).size());
-        assertTrue(service.search(CUAUTLA, "rosa", RequestStatus.ADMISSIBLE).isEmpty());
+        DemandRequestFilter filter = new DemandRequestFilter();
+        filter.setPlaintiff("rosa");
+        filter.setStatus("PENDING");
+        assertEquals(1, service.search(CUAUTLA, filter, 1).getTotalItems());
+
+        filter.setStatus("ADMISSIBLE");
+        assertTrue(service.search(CUAUTLA, filter, 1).getItems().isEmpty());
+    }
+
+    @Test
+    void searchesOnlyInTheUsersCourtWithTheFilter() {
+        DemandRequestFilter filter = new DemandRequestFilter();
+        filter.setPlaintiff("teresa");
+        assertEquals(0, service.search(CUAUTLA, filter, 1).getTotalItems());
+
+        filter.setPlaintiff("rosa");
+        assertEquals(List.of("S-000001/2026"),
+                service.search(CUAUTLA, filter, 1).getItems().stream().map(DemandRequest::getFolio).toList());
+    }
+
+    @Test
+    void showsTenRequestsPerPageNewestFirst() {
+        List<DemandRequest> many = new ArrayList<>();
+        for (int number = 1; number <= 23; number++) {
+            many.add(request(String.format("S-%06d/2026", number), CUAUTLA, "Parte " + number));
+        }
+        DemandRequestService paged = new DemandRequestService(new InMemoryDemandRequestDao(many));
+
+        ResultPage<DemandRequest> third = paged.search(CUAUTLA, new DemandRequestFilter(), 3);
+
+        assertEquals(23, third.getTotalItems());
+        assertEquals(3, third.getTotalPages());
+        assertEquals(List.of("S-000003/2026", "S-000002/2026", "S-000001/2026"),
+                third.getItems().stream().map(DemandRequest::getFolio).toList());
+        assertEquals("S-000023/2026", paged.search(CUAUTLA, new DemandRequestFilter(), 1).getItems().get(0).getFolio());
     }
 
     @Test

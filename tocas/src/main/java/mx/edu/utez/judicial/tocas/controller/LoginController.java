@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import mx.edu.utez.judicial.tocas.db.Persistence;
+import mx.edu.utez.judicial.tocas.db.TocasDaos;
 import mx.edu.utez.judicial.tocas.domain.Domain;
 import mx.edu.utez.judicial.tocas.model.User;
 import mx.edu.utez.judicial.tocas.service.AuthService;
@@ -48,6 +49,12 @@ public class LoginController extends BaseController {
                 session.setAttribute("tocasUser", new Domain.SessionUser(user.getId(), user.getEmail(), user.getFullName(), Domain.MAGISTRADO));
             }
             session.setMaxInactiveInterval(30 * 60);
+            if (Persistence.isMySql() && TocasDaos.users().mustChangePassword(user.getId())) {
+                session.setAttribute(ChangePasswordController.SCREEN_FLAG, Boolean.TRUE);
+                session.setAttribute(mx.edu.utez.judicial.tocas.api.BaseApiServlet.MUST_CHANGE_PASSWORD, Boolean.TRUE);
+                redirect(request, response, "/cambiar-contrasena");
+                return;
+            }
             redirect(request, response, "/home");
         } catch (BusinessException e) {
             request.setAttribute("error", e.getMessage());

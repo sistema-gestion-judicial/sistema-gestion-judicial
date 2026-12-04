@@ -1,0 +1,8 @@
+package mx.edu.utez.judicial.peritos.dao;
+
+public class DataAccessException extends RuntimeException {
+
+    public DataAccessException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}

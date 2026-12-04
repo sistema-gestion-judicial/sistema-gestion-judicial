@@ -33,6 +33,8 @@ import mx.edu.utez.judicial.tocas.service.PasswordHasher;
 public abstract class BaseApiServlet extends HttpServlet {
     protected static final Logger LOG = Logger.getLogger("tocas.api");
     protected static final String SESSION_USER = "tocasUser";
+    /** Present while the signed-in user still has a generated password: only /api/v1/auth works until it is changed. */
+    public static final String MUST_CHANGE_PASSWORD = "tocasMustChangePassword";
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     private static final String PW_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -97,6 +99,10 @@ public abstract class BaseApiServlet extends HttpServlet {
         SessionUser u = currentUser(req);
         if (u == null) {
             throw new TocasException(401, "INVALID_CREDENTIALS", "Inicie sesión para continuar.");
+        }
+        if (req.getSession(false).getAttribute(MUST_CHANGE_PASSWORD) != null) {
+            throw new TocasException(403, "PASSWORD_CHANGE_REQUIRED",
+                "Su contraseña es temporal. Cámbiela (POST /api/v1/auth/password) para continuar.");
         }
         if (!Arrays.asList(roles).contains(u.role())) {
             throw new TocasException(403, "FORBIDDEN", "Su rol no tiene permiso para esta operación.");
@@ -241,6 +247,7 @@ public abstract class BaseApiServlet extends HttpServlet {
         if (generated) pw = generatePassword(); else checkPassword(pw);
         String salt = PasswordHasher.newSalt();
         int id = TocasDaos.users().insert(email, name, role, PasswordHasher.hash(pw, salt), salt);
+        if (generated) TocasDaos.users().requirePasswordChange(id);
         TocasDaos.audit().log(actor.id(), "CREAR_USUARIO", "users", "id " + id + " · " + email + " · " + role);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("user", TocasDaos.users().findById(id).orElseThrow());

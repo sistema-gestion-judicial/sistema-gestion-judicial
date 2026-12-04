@@ -7,15 +7,16 @@
 <%@ include file="/WEB-INF/views/layout/head.jspf" %>
 <%@ include file="/WEB-INF/views/layout/app-start.jspf" %>
 
-<header class="app-topbar mb-0">
-  <div>
-    <a class="back-link" href="${ctx}/demand-requests"><i class="bi bi-arrow-left"></i> Volver a Solicitudes</a>
-    <h1 class="page-title">Registrar solicitud de demanda</h1>
+<header class="page-head mb-0">
+  <div class="page-head-main">
+    <h1 class="page-title is-record">Registrar solicitud de demanda</h1>
     <p class="page-subtitle">
       Primero capture los datos mínimos para verificar que la demanda no esté activa en otro juzgado.
     </p>
   </div>
-  <%@ include file="/WEB-INF/views/layout/user-chip.jspf" %>
+  <div class="page-head-side">
+    <a class="back-link" href="${ctx}/demand-requests">Volver a Solicitudes</a>
+  </div>
 </header>
 
 <ol class="stepper">
@@ -50,11 +51,14 @@
       </div>
     </c:if>
 
-    <form id="duplicityForm" class="card-mor p-4" method="post" action="${ctx}/demand-requests/new" novalidate data-unsaved-guard>
-      <fieldset ${verified ? 'disabled' : ''}>
-        <h2 class="card-title fs-5 mb-3"><i class="bi bi-search me-2"></i>Datos para verificar duplicidad</h2>
+    <c:if test="${not verified}">
+    <form id="duplicityForm" class="section-card" method="post" action="${ctx}/demand-requests/new" novalidate data-unsaved-guard>
+      <div class="section-card-header">
+        <h2 class="section-card-title">Datos para verificar duplicidad</h2>
+      </div>
+      <fieldset class="section-card-body" ${verified ? 'disabled' : ''}>
 
-        <div class="row g-3 pb-4 border-bottom">
+        <div class="row g-3">
           <div class="col-md-4">
             <label for="matter" class="form-label">Materia *</label>
             <select id="matter" name="matter" class="form-select ${not empty errors.matter ? 'is-invalid' : ''}">
@@ -75,7 +79,8 @@
           </div>
         </div>
 
-        <h3 class="fs-5 fw-bold mt-4 mb-3">Demandante (actor)</h3>
+        <hr class="section-divider my-4">
+        <h3 class="section-subtitle">Demandante (actor)</h3>
         <div class="row g-3" data-party="plaintiff">
           <div class="col-md-4">
             <label for="plaintiffType" class="form-label">Tipo de persona</label>
@@ -107,7 +112,7 @@
           </div>
         </div>
 
-        <h3 class="fs-5 fw-bold mt-4 pt-4 border-top mb-3">Demandado</h3>
+        <h3 class="section-subtitle mt-4 pt-4 border-top">Demandado</h3>
         <div class="row g-3" data-party="defendant">
           <div class="col-md-4">
             <label for="defendantType" class="form-label">Tipo de persona</label>
@@ -140,60 +145,176 @@
         </div>
 
         <c:if test="${not empty errors.parties}">
-          <div class="alert alert-mor-warning d-flex gap-2 align-items-start mt-4 mb-0" role="alert">
-            <i class="bi bi-exclamation-triangle mt-1"></i> <span><c:out value="${errors.parties}" /></span>
-          </div>
+          <div class="alert alert-mor-danger mt-4 mb-0" role="alert"><c:out value="${errors.parties}" /></div>
         </c:if>
-        <div class="alert alert-mor-info d-flex gap-2 align-items-start mt-4 mb-0">
-          <i class="bi bi-info-circle mt-1"></i>
-          <span>Capture al menos una parte con su nombre y su RFC o CURP. La duplicidad se verifica con el RFC
-            o la CURP, porque dos personas pueden llamarse igual.</span>
+        <div class="alert alert-mor-info mt-4 mb-0">
+          Capture al menos una parte con su nombre y su RFC o CURP. La duplicidad se verifica con el RFC
+          o la CURP, porque dos personas pueden llamarse igual.
         </div>
       </fieldset>
     </form>
+    </c:if>
 
-    <section class="card-mor p-4 mt-4 ${verified ? '' : 'is-locked'}">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <h2 class="card-title fs-5 mb-0"><i class="bi bi-file-earmark-text me-2"></i>Datos complementarios</h2>
-        <c:choose>
-          <c:when test="${verified}">
-            <span class="badge-mor status-admissible"><i class="bi bi-unlock"></i> Habilitado</span>
-          </c:when>
-          <c:otherwise>
-            <span class="badge-mor is-neutral"><i class="bi bi-lock"></i> Bloqueado</span>
-          </c:otherwise>
-        </c:choose>
-      </div>
-      <p class="mb-0 text-secondary">
-        Domicilio, teléfono y correo de las partes, representante legal, tipo de presentación y anexos.
-        <c:choose>
-          <c:when test="${verified}">Esta parte del registro se presenta en el siguiente avance.</c:when>
-          <c:otherwise>Se habilitan cuando termine la verificación de duplicidad.</c:otherwise>
-        </c:choose>
-      </p>
-    </section>
+    <c:choose>
+      <c:when test="${verified}">
+        <form id="registerForm" class="section-card" method="post" action="${ctx}/demand-requests/new"
+              enctype="multipart/form-data" novalidate data-unsaved-guard>
+          <%-- Step 1 is locked once verified, so its values travel again here; the server checks duplicity again --%>
+          <input type="hidden" name="matter" value="${fn:escapeXml(form.matter)}">
+          <input type="hidden" name="plaintiffType" value="${fn:escapeXml(form.plaintiffType)}">
+          <input type="hidden" name="plaintiffName" value="${fn:escapeXml(form.plaintiffName)}">
+          <input type="hidden" name="plaintiffId" value="${fn:escapeXml(form.plaintiffId)}">
+          <c:if test="${form.plaintiffAnonymous}"><input type="hidden" name="plaintiffAnonymous" value="on"></c:if>
+          <input type="hidden" name="defendantType" value="${fn:escapeXml(form.defendantType)}">
+          <input type="hidden" name="defendantName" value="${fn:escapeXml(form.defendantName)}">
+          <input type="hidden" name="defendantId" value="${fn:escapeXml(form.defendantId)}">
+          <c:if test="${form.defendantUnknown}"><input type="hidden" name="defendantUnknown" value="on"></c:if>
+          <c:if test="${not empty continuedWithWarning}"><input type="hidden" name="warningAccepted" value="true"></c:if>
+
+          <div class="section-card-header">
+            <div>
+              <%-- Goes back to step 1 with what was typed there; the details of step 2 are not kept --%>
+              <button type="submit" name="action" value="back" formnovalidate
+                      class="back-link border-0 bg-transparent p-0 mb-2">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a la verificación
+              </button>
+              <h2 class="section-card-title">Datos complementarios</h2>
+            </div>
+          </div>
+          <div class="section-card-body">
+            <dl class="field-list mb-4">
+              <div><dt>Materia</dt><dd><c:out value="${form.matter}" /></dd></div>
+              <div><dt>Demandante</dt>
+                <dd><c:out value="${form.plaintiffAnonymous ? 'Anónimo' : form.plaintiffName.concat(' · ').concat(form.plaintiffId)}" /></dd></div>
+              <div><dt>Demandado</dt>
+                <dd><c:out value="${form.defendantUnknown ? 'Desconocido' : form.defendantName.concat(' · ').concat(form.defendantId)}" /></dd></div>
+            </dl>
+            <c:if test="${not empty detailErrors}">
+              <div class="alert alert-mor-warning py-2" role="alert">
+                <i class="bi bi-exclamation-triangle me-1"></i> Revise los campos marcados. La solicitud no se registró.
+                <c:if test="${not empty details.annexes or not empty detailErrors.annexes}"> Vuelva a elegir los anexos.</c:if>
+              </div>
+            </c:if>
+
+            <c:if test="${not form.plaintiffAnonymous}">
+              <h3 class="section-subtitle">Demandante · <c:out value="${form.plaintiffName}" /></h3>
+              <div class="row g-3 mb-4">
+                <div class="col-12">
+                  <label for="plaintiffAddress" class="form-label">Domicilio *</label>
+                  <input id="plaintiffAddress" name="plaintiffAddress" maxlength="255"
+                         class="form-control ${not empty detailErrors.plaintiffAddress ? 'is-invalid' : ''}"
+                         placeholder="Calle, número, colonia, municipio y código postal"
+                         value="${fn:escapeXml(details.plaintiffAddress)}">
+                  <div class="invalid-feedback"><c:out value="${detailErrors.plaintiffAddress}" /></div>
+                </div>
+                <div class="col-md-5">
+                  <label for="plaintiffPhone" class="form-label">Teléfono *</label>
+                  <input id="plaintiffPhone" name="plaintiffPhone" type="tel" maxlength="20" placeholder="10 dígitos"
+                         class="form-control ${not empty detailErrors.plaintiffPhone ? 'is-invalid' : ''}"
+                         value="${fn:escapeXml(details.plaintiffPhone)}">
+                  <div class="invalid-feedback"><c:out value="${detailErrors.plaintiffPhone}" /></div>
+                </div>
+                <div class="col-md-7">
+                  <label for="plaintiffEmail" class="form-label">Correo electrónico</label>
+                  <input id="plaintiffEmail" name="plaintiffEmail" type="email" maxlength="150"
+                         class="form-control ${not empty detailErrors.plaintiffEmail ? 'is-invalid' : ''}"
+                         value="${fn:escapeXml(details.plaintiffEmail)}">
+                  <div class="invalid-feedback"><c:out value="${detailErrors.plaintiffEmail}" /></div>
+                </div>
+              </div>
+            </c:if>
+
+            <c:if test="${not form.defendantUnknown}">
+              <h3 class="section-subtitle">Demandado · <c:out value="${form.defendantName}" /></h3>
+              <div class="row g-3 mb-4">
+                <div class="col-12">
+                  <label for="defendantAddress" class="form-label">Domicilio para emplazar *</label>
+                  <input id="defendantAddress" name="defendantAddress" maxlength="255"
+                         class="form-control ${not empty detailErrors.defendantAddress ? 'is-invalid' : ''}"
+                         placeholder="Calle, número, colonia, municipio y código postal"
+                         value="${fn:escapeXml(details.defendantAddress)}">
+                  <div class="invalid-feedback"><c:out value="${detailErrors.defendantAddress}" /></div>
+                </div>
+                <div class="col-md-5">
+                  <label for="defendantPhone" class="form-label">Teléfono</label>
+                  <input id="defendantPhone" name="defendantPhone" type="tel" maxlength="20" placeholder="10 dígitos"
+                         class="form-control ${not empty detailErrors.defendantPhone ? 'is-invalid' : ''}"
+                         value="${fn:escapeXml(details.defendantPhone)}">
+                  <div class="invalid-feedback"><c:out value="${detailErrors.defendantPhone}" /></div>
+                </div>
+                <div class="col-md-7">
+                  <label for="defendantEmail" class="form-label">Correo electrónico</label>
+                  <input id="defendantEmail" name="defendantEmail" type="email" maxlength="150"
+                         class="form-control ${not empty detailErrors.defendantEmail ? 'is-invalid' : ''}"
+                         value="${fn:escapeXml(details.defendantEmail)}">
+                  <div class="invalid-feedback"><c:out value="${detailErrors.defendantEmail}" /></div>
+                </div>
+              </div>
+            </c:if>
+
+            <h3 class="section-subtitle">Presentación</h3>
+            <div class="row g-3">
+              <div class="col-md-7">
+                <label for="legalRepresentative" class="form-label">Representante legal</label>
+                <input id="legalRepresentative" name="legalRepresentative" maxlength="150"
+                       class="form-control ${not empty detailErrors.legalRepresentative ? 'is-invalid' : ''}"
+                       value="${fn:escapeXml(details.legalRepresentative)}">
+                <div class="invalid-feedback"><c:out value="${detailErrors.legalRepresentative}" /></div>
+              </div>
+              <div class="col-md-5">
+                <label for="filingType" class="form-label">Tipo de presentación *</label>
+                <select id="filingType" name="filingType"
+                        class="form-select ${not empty detailErrors.filingType ? 'is-invalid' : ''}">
+                  <option value="">Seleccione</option>
+                  <c:forEach var="type" items="${filingTypes}">
+                    <option value="${type}" ${details.filingType == type.name() ? 'selected' : ''}><c:out value="${type.label}" /></option>
+                  </c:forEach>
+                </select>
+                <div class="invalid-feedback"><c:out value="${detailErrors.filingType}" /></div>
+              </div>
+              <div class="col-12">
+                <label for="annexes" class="form-label">Anexos (PDF) *</label>
+                <input id="annexes" name="annexes" type="file" accept="application/pdf,.pdf" multiple
+                       class="form-control ${not empty detailErrors.annexes ? 'is-invalid' : ''}"
+                       aria-describedby="annexesHelp">
+                <div class="invalid-feedback"><c:out value="${detailErrors.annexes}" /></div>
+                <div id="annexesHelp" class="form-text">
+                  Al menos uno (el escrito inicial de demanda). Hasta ${maxAnnexes} archivos de 10 MB cada uno.
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </c:when>
+    </c:choose>
   </div>
 
-  <div class="col-xl-4">
-    <aside class="card-mor p-4 mb-4">
-      <h2 class="card-title fs-5">Cómo funciona</h2>
-      <p class="text-secondary mb-0">
-        El sistema busca en todos los juzgados del estado una demanda activa en la que coincida el RFC o la CURP
-        del demandante o del demandado, junto con la materia. Si hay coincidencia verá el juzgado y la materia,
-        y podrá decidir si continúa.
-      </p>
+  <div class="col-xl-4 d-flex flex-column gap-4">
+    <aside class="section-card">
+      <div class="section-card-header">
+        <h2 class="section-card-title">Cómo funciona</h2>
+      </div>
+      <div class="section-card-body">
+        <p class="section-card-text">
+          El sistema busca en todos los juzgados del estado una demanda activa en la que coincida el RFC o la CURP
+          del demandante o del demandado, junto con la materia. Si hay coincidencia verá el juzgado y la materia,
+          y podrá decidir si continúa.
+        </p>
+      </div>
     </aside>
-    <div class="card-mor p-4 d-grid gap-3">
+    <div class="d-grid gap-3">
       <c:choose>
         <c:when test="${verified}">
-          <button type="button" class="btn btn-primary" disabled>Registrar solicitud</button>
-          <a class="btn btn-outline-primary" href="${ctx}/demand-requests">Volver a Solicitudes</a>
+          <button type="submit" class="btn btn-primary" form="registerForm" name="action" value="register">
+            Registrar solicitud
+          </button>
+          <a class="btn btn-secondary" href="${ctx}/demand-requests">Cancelar</a>
         </c:when>
         <c:otherwise>
           <button type="submit" class="btn btn-primary" form="duplicityForm" name="action" value="verify">
             Verificar duplicidad
           </button>
-          <a class="btn btn-outline-primary" href="${ctx}/demand-requests">Cancelar</a>
+          <a class="btn btn-secondary" href="${ctx}/demand-requests">Cancelar</a>
         </c:otherwise>
       </c:choose>
     </div>
@@ -201,42 +322,34 @@
 </div>
 
 <c:if test="${not empty duplicityMatch}">
-  <div class="modal fade" id="duplicityModal" tabindex="-1" aria-labelledby="duplicityModalTitle"
+  <div class="modal modal-mor fade" id="duplicityModal" tabindex="-1" aria-labelledby="duplicityModalTitle"
        data-bs-backdrop="static" data-show-on-load>
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content p-3" style="border-radius: var(--mor-radius);">
-        <div class="modal-header border-0">
-          <div class="d-flex align-items-center gap-3">
-            <span class="d-grid rounded-circle"
-                  style="width:48px;height:48px;place-items:center;background:var(--mor-secondary-surface);color:var(--mor-warning-text);">
-              <i class="bi bi-exclamation-triangle fs-4"></i>
-            </span>
-            <h2 class="modal-title fs-4 fw-bold font-title" id="duplicityModalTitle">Posible demanda duplicada</h2>
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title" id="duplicityModalTitle">Posible demanda duplicada</h2>
+        </div>
+        <div class="modal-body">
+          <p class="modal-lead">Se encontró una demanda activa en otro juzgado.</p>
+          <p class="modal-lead-sub">Coincide el <c:out value="${duplicityMatch.matchText}" />, junto con la materia.</p>
+          <div class="alert-mor-note mt-4">
+            <dl class="field-list">
+              <div><dt>Juzgado</dt><dd><c:out value="${duplicityMatch.courtName}" /></dd></div>
+              <div><dt>Materia</dt><dd><c:out value="${duplicityMatch.matter}" /></dd></div>
+              <div><dt>Instancia</dt><dd><c:out value="${duplicityMatch.instance}" /></dd></div>
+              <div><dt>Coincidencia</dt><dd><c:out value="${duplicityMatch.matchText}" /></dd></div>
+            </dl>
+          </div>
+          <div class="alert alert-mor-info mt-4 mb-0">
+            Si continúa, podrá capturar los datos complementarios y anexos. Después podrá calificar la
+            solicitud como no procedente por duplicidad.
           </div>
         </div>
-        <div class="modal-body pt-0">
-          <p>Se encontró una demanda activa en otro juzgado en la que coincide el
-            <c:out value="${duplicityMatch.matchText}" />, junto con la materia.</p>
-          <div class="alert-mor-warning p-3 mb-3">
-            <div class="fw-bold mb-2">Demanda activa encontrada</div>
-            <div class="row g-3">
-              <div class="col-6"><div class="small">Juzgado</div><div class="fw-bold"><c:out value="${duplicityMatch.courtName}" /></div></div>
-              <div class="col-6"><div class="small">Materia</div><div class="fw-bold"><c:out value="${duplicityMatch.matter}" /></div></div>
-              <div class="col-6"><div class="small">Instancia</div><div class="fw-bold"><c:out value="${duplicityMatch.instance}" /></div></div>
-              <div class="col-6"><div class="small">Coincidencia</div><div class="fw-bold"><c:out value="${duplicityMatch.matchText}" /></div></div>
-            </div>
-          </div>
-          <div class="alert alert-mor-info d-flex gap-2 align-items-start mb-0">
-            <i class="bi bi-info-circle mt-1"></i>
-            <span>Si continúa, podrá capturar los datos complementarios y anexos. Después podrá calificar la
-              solicitud como no procedente por duplicidad.</span>
-          </div>
-        </div>
-        <div class="modal-footer border-0 d-grid gap-3" style="grid-template-columns: 1fr 1fr;">
-          <button type="submit" class="btn btn-outline-primary m-0" form="duplicityForm" name="action" value="cancel">
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-secondary" form="duplicityForm" name="action" value="cancel">
             Cancelar registro
           </button>
-          <button type="submit" class="btn btn-primary m-0" form="duplicityForm" name="action" value="continue">
+          <button type="submit" class="btn btn-primary" form="duplicityForm" name="action" value="continue">
             Continuar con el registro
           </button>
         </div>

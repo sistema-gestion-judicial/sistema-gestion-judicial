@@ -50,6 +50,14 @@ public final class TocasSeed {
 
     private TocasSeed() {}
 
+    /**
+     * The demo users (with the passwords above), salas and tocas go into MySQL only with TOCAS_SAMPLE_DATA=true, for
+     * development and demos. Production leaves it unset: its administrator is registered from Oficialía.
+     */
+    public static boolean sampleDataWanted(java.util.function.Function<String, String> env) {
+        return "true".equalsIgnoreCase(env.apply("TOCAS_SAMPLE_DATA"));
+    }
+
     /** Kept for compatibility: now syncs the MemoryStore seed. */
     public static void seedIfEmpty(Database db) {
         syncFromMemoryStore(db);

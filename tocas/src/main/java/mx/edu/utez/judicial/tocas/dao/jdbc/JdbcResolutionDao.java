@@ -2,6 +2,10 @@ package mx.edu.utez.judicial.tocas.dao.jdbc;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Optional;
 import mx.edu.utez.judicial.common.db.Database;
 import mx.edu.utez.judicial.tocas.db.Rs;
@@ -10,6 +14,9 @@ import mx.edu.utez.judicial.tocas.domain.Domain.TocaResolution;
 import mx.edu.utez.judicial.tocas.domain.TocasException;
 
 public class JdbcResolutionDao {
+    /** Dates come from the application in Mexico City: MySQL usually runs in UTC, so after 6 pm CURRENT_DATE is tomorrow. */
+    static final ZoneId MEXICO_CITY = ZoneId.of("America/Mexico_City");
+
     private static final String SEL = "SELECT id, toca_id, resultando, considerando, puntos_resolutivos, estado, fecha_guardado "
         + "FROM resolutions WHERE toca_id = ?";
     private final Database db;
@@ -38,13 +45,21 @@ public class JdbcResolutionDao {
                 ps.setString(2, considerando);
                 ps.setString(3, puntos);
                 ps.setInt(4, tocaId);
+                ps.setTimestamp(5, now());
+            };
+            Tx.Binder update = ps -> {
+                ps.setString(1, resultando);
+                ps.setString(2, considerando);
+                ps.setString(3, puntos);
+                ps.setTimestamp(4, now());
+                ps.setInt(5, tocaId);
             };
             if (estado.isPresent()) {
                 Tx.exec(c, "UPDATE resolutions SET resultando = ?, considerando = ?, puntos_resolutivos = ?, "
-                    + "fecha_guardado = NOW() WHERE toca_id = ?", b);
+                    + "fecha_guardado = ? WHERE toca_id = ?", update);
             } else {
                 Tx.exec(c, "INSERT INTO resolutions (resultando, considerando, puntos_resolutivos, toca_id, estado, fecha_guardado) "
-                    + "VALUES (?, ?, ?, ?, 'BORRADOR', NOW())", b);
+                    + "VALUES (?, ?, ?, ?, 'BORRADOR', ?)", b);
             }
             JdbcAuditDao.log(c, userId, "GUARDAR_BORRADOR", "resolutions", "toca " + tocaId);
             return null;
@@ -66,12 +81,22 @@ public class JdbcResolutionDao {
             if (blank(r.resultando()) || blank(r.considerando()) || blank(r.puntosResolutivos())) {
                 throw new TocasException(422, "RESOLUTION_INCOMPLETE", "Complete resultando, considerando y puntos resolutivos.");
             }
-            Tx.exec(c, "UPDATE resolutions SET estado = 'FINALIZADA', fecha_guardado = NOW() WHERE toca_id = ?", ps -> ps.setInt(1, tocaId));
-            Tx.exec(c, "UPDATE tocas SET estado = 'CONCLUIDA', fecha_conclusion = CURRENT_DATE WHERE id = ?", ps -> ps.setInt(1, tocaId));
+            Tx.exec(c, "UPDATE resolutions SET estado = 'FINALIZADA', fecha_guardado = ? WHERE toca_id = ?", ps -> {
+                ps.setTimestamp(1, now());
+                ps.setInt(2, tocaId);
+            });
+            Tx.exec(c, "UPDATE tocas SET estado = 'CONCLUIDA', fecha_conclusion = ? WHERE id = ?", ps -> {
+                ps.setDate(1, java.sql.Date.valueOf(LocalDate.now(MEXICO_CITY)));
+                ps.setInt(2, tocaId);
+            });
             JdbcAuditDao.log(c, userId, "FINALIZAR_RESOLUCION", "resolutions", "toca " + tocaId);
             return null;
         });
         return find(tocaId).orElseThrow();
+    }
+
+    private static Timestamp now() {
+        return Timestamp.valueOf(LocalDateTime.now(MEXICO_CITY).withNano(0));
     }
 
     private static boolean blank(String s) { return s == null || s.isBlank(); }

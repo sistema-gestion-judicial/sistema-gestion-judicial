@@ -27,6 +27,7 @@ public class DemandRequest {
     private final DuplicityWarning duplicityWarning;
 
     private RequestStatus status = RequestStatus.PENDING;
+    private FilingType filingType;
     private String caseFileNumber;
     private String deskName;
     private String rejectionReason;
@@ -60,6 +61,17 @@ public class DemandRequest {
         this.deskName = deskName;
         this.ruledBy = ruledBy;
         this.ruledAt = ruledAt;
+    }
+
+    /**
+     * Records the desk the hearings service assigned after the case file was opened. Only an admissible
+     * request whose desk is still pending gets one.
+     */
+    public void assignDesk(String deskName) {
+        if (!isDeskPending()) {
+            throw new IllegalStateException("Request " + folio + " has no pending desk");
+        }
+        this.deskName = deskName;
     }
 
     /** Rules the request as inadmissible, keeping the reason for the receipt given to the plaintiff. */
@@ -136,6 +148,16 @@ public class DemandRequest {
 
     public DuplicityWarning getDuplicityWarning() {
         return duplicityWarning;
+    }
+
+    /** Null for requests registered before step 2 existed (sample and imported data). */
+    public FilingType getFilingType() {
+        return filingType;
+    }
+
+    /** Set when the request is registered or read back; it never changes afterwards. */
+    public void setFilingType(FilingType filingType) {
+        this.filingType = filingType;
     }
 
     public RequestStatus getStatus() {
