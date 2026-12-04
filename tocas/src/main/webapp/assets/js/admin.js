@@ -6,7 +6,7 @@
   "use strict";
   const ctx = document.body.dataset.ctx || "";
   const $ = (id) => document.getElementById(id);
-  const MATERIAS = { CIV: "Civil", FAM: "Familiar" };
+  const MATERIAS = { CIV: "Civil", FAM: "Familiar", MER: "Mercantil", PEN: "Penal" };
   const ESTADOS = { NUEVA: "Nueva", PROXIMA: "Próxima", CONCLUIDA: "Concluida" };
   let typedPassword = null;
   let magistrates = [];

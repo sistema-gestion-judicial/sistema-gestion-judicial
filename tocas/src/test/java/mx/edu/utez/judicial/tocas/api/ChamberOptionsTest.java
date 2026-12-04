@@ -83,7 +83,9 @@ class ChamberOptionsTest {
         assertEquals("CIV", ServiceAccess.materiaOrNull("Civil"));
         assertEquals("FAM", ServiceAccess.materiaOrNull("familiar"));
         assertEquals("FAM", ServiceAccess.materiaOrNull("FAM"));
-        assertEquals(null, ServiceAccess.materiaOrNull("Penal"));
+        assertEquals("MER", ServiceAccess.materiaOrNull("Mercantil"));
+        assertEquals("PEN", ServiceAccess.materiaOrNull("Penal"));
+        assertEquals(null, ServiceAccess.materiaOrNull("Laboral"));
     }
 
     private static Sala sala(int id, String name, String materia, String estado) {
