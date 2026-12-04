@@ -89,10 +89,12 @@ public class JdbcCaseDao implements CaseDao {
 
     @Override
     public int saveImported(ImportedCase imported) {
-        String sql = "INSERT INTO cases (case_number, court_id, matter, plaintiff, defendant, desk_name, "
-            + "received_date, status, imported_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, NOW()) "
-            + "ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), plaintiff = VALUES(plaintiff), "
-            + "defendant = VALUES(defendant), desk_name = VALUES(desk_name), "
+        // COALESCE: the name of an anonymous plaintiff is registered here, so a new import must not erase it
+        String sql = "INSERT INTO cases (case_number, court_id, matter, plaintiff, plaintiff_contact_phone, defendant, "
+            + "desk_name, received_date, status, imported_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, NOW()) "
+            + "ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), plaintiff = COALESCE(VALUES(plaintiff), plaintiff), "
+            + "plaintiff_contact_phone = COALESCE(VALUES(plaintiff_contact_phone), plaintiff_contact_phone), "
+            + "defendant = COALESCE(VALUES(defendant), defendant), desk_name = VALUES(desk_name), "
             + "received_date = VALUES(received_date), imported_at = NOW()";
         try (Connection connection = database.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -100,9 +102,10 @@ public class JdbcCaseDao implements CaseDao {
             statement.setString(2, imported.courtCode());
             statement.setString(3, imported.matter());
             setNullableString(statement, 4, imported.plaintiff());
-            setNullableString(statement, 5, imported.defendant());
-            setNullableString(statement, 6, imported.deskName());
-            statement.setObject(7, imported.receivedDate());
+            setNullableString(statement, 5, imported.plaintiffContactPhone());
+            setNullableString(statement, 6, imported.defendant());
+            setNullableString(statement, 7, imported.deskName());
+            statement.setObject(8, imported.receivedDate());
             statement.executeUpdate();
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 keys.next();
@@ -145,7 +148,8 @@ public class JdbcCaseDao implements CaseDao {
 
     @Override
     public List<ImportedCase> findImported() {
-        String sql = "SELECT case_number, court_id, matter, plaintiff, defendant, desk_name, received_date "
+        String sql = "SELECT case_number, court_id, matter, plaintiff, defendant, desk_name, received_date, "
+            + "plaintiff_contact_phone "
             + "FROM cases WHERE imported_at IS NOT NULL ORDER BY received_date DESC, case_number DESC";
         try (Connection connection = database.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql);
@@ -155,7 +159,8 @@ public class JdbcCaseDao implements CaseDao {
                 java.sql.Date received = rows.getDate("received_date");
                 cases.add(new ImportedCase(rows.getString("case_number"), rows.getString("court_id"),
                     rows.getString("matter"), rows.getString("plaintiff"), rows.getString("defendant"),
-                    rows.getString("desk_name"), received == null ? null : received.toLocalDate()));
+                    rows.getString("desk_name"), received == null ? null : received.toLocalDate(),
+                    rows.getString("plaintiff_contact_phone")));
             }
             return cases;
         } catch (SQLException e) {

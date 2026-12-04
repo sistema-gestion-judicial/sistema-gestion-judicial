@@ -58,7 +58,8 @@ public class OficialiaClient {
         String received = text(node, "receivedDate");
         return new ImportedCase(node.path("caseFileNumber").asString(""), node.path("court").path("code").asString(""),
             node.path("subjectMatter").asString(""), name(node.path("plaintiff")), name(node.path("defendant")),
-            text(node, "hearingDesk"), received == null ? null : LocalDate.parse(received));
+            text(node, "hearingDesk"), received == null ? null : LocalDate.parse(received),
+            text(node.path("plaintiff"), "contactPhone"));
     }
 
     /** Null for an anonymous plaintiff or an unknown defendant. */

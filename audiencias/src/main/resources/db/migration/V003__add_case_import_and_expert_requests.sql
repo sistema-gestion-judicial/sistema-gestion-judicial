@@ -1,10 +1,12 @@
 -- Integration with the other systems (#65, #66):
 -- the case files Oficialía declared admissible are imported into cases, with the desk Oficialía gave them,
 -- and the expert requests sent to Peritos are kept here with the report Peritos sends back.
+-- plaintiff_contact_phone is the phone an anonymous plaintiff left in Oficialía to be summoned.
 -- resolution_reported_at says when Oficialía learned that the first instance was resolved (DFR 3.6).
 
 ALTER TABLE cases
-    ADD COLUMN desk_name     VARCHAR(50) NULL AFTER plaintiff,
+    ADD COLUMN plaintiff_contact_phone VARCHAR(20) NULL AFTER plaintiff,
+    ADD COLUMN desk_name     VARCHAR(50) NULL AFTER plaintiff_contact_phone,
     ADD COLUMN received_date DATE        NULL AFTER desk_name,
     ADD COLUMN imported_at   DATETIME    NULL AFTER compiled_at,
     ADD COLUMN resolution_reported_at DATETIME NULL AFTER imported_at;

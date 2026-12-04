@@ -29,9 +29,22 @@ class ClientsTest {
                 .caseFiles();
 
             assertEquals(List.of(new ImportedCase("DE-2026-12-00431", "12", "Familiar", "Juan Ruiz", null, "Mesa 2",
-                LocalDate.of(2026, 10, 23))), cases);
+                LocalDate.of(2026, 10, 23), null)), cases);
             assertEquals("/api/v1/case-files", oficialia.last().pathAndQuery());
             assertEquals("k-ofi", oficialia.last().header("X-Api-Key"));
+        }
+    }
+
+    @Test
+    void anAnonymousPlaintiffComesWithThePhoneToSummonThem() throws Exception {
+        try (FakeService oficialia = new FakeService().answering(200, "{\"data\":{\"caseFileNumber\":\"DE-2026-12-00433\","
+                + "\"court\":{\"code\":\"12\"},\"subjectMatter\":\"Familiar\",\"plaintiff\":{\"identified\":false,"
+                + "\"name\":null,\"contactPhone\":\"7771234567\"},\"defendant\":{\"name\":\"Mario Torres\"}}}")) {
+            ImportedCase found = new OficialiaClient(new ServiceCall("Oficialía", oficialia.url(), "k"))
+                .caseFile("DE-2026-12-00433").orElseThrow();
+
+            assertNull(found.plaintiff());
+            assertEquals("7771234567", found.plaintiffContactPhone());
         }
     }
 

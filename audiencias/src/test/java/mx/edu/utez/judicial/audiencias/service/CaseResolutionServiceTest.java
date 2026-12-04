@@ -25,7 +25,7 @@ class CaseResolutionServiceTest {
 
     @Test
     void closesTheCaseFileAndTellsOficialiaItsFirstInstanceIsResolved() throws Exception {
-        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, "Mesa 2", null));
+        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, "Mesa 2", null, null));
         try (FakeService oficialia = new FakeService().answering(200, "{\"data\":{}}")) {
             CaseResolutionService.Outcome outcome = service(oficialia).close("DE-2026-12-00431");
 
@@ -41,7 +41,7 @@ class CaseResolutionServiceTest {
 
     @Test
     void closesEvenWhenOficialiaIsDownAndReportsInTheNextRound() throws Exception {
-        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, "Mesa 2", null));
+        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, "Mesa 2", null, null));
         try (FakeService oficialia = new FakeService().answering(503, "{}")) {
             CaseResolutionService.Outcome outcome = service(oficialia).close("DE-2026-12-00431");
             assertTrue(outcome.found());
@@ -61,7 +61,7 @@ class CaseResolutionServiceTest {
                 "{\"error\":{\"code\":\"CASE_FILE_NOT_FOUND\",\"message\":\"x\",\"details\":[]}}")) {
             assertFalse(service(oficialia).close("DE-2026-12-99999").found());
         }
-        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, null, null));
+        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, null, null, null));
         LocalDateTime first = LocalDateTime.of(2026, 12, 1, 9, 0);
         cases.close(1, first);
 

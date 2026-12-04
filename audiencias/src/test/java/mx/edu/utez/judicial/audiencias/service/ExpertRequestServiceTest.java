@@ -59,7 +59,7 @@ class ExpertRequestServiceTest {
 
     @Test
     void keepsTheRequestWhenPeritosIsDownAndSendsItInTheNextRoundWithTheSameKey() throws Exception {
-        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, "Mesa 2", null));
+        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, "Mesa 2", null, null));
         ExpertRequest kept;
         try (FakeService peritos = new FakeService().answering(503, "{}")) {
             kept = service(null, peritos).request("DE-2026-12-00431", "Psicología", "Valorar", "Ana Pérez").request();
@@ -77,7 +77,7 @@ class ExpertRequestServiceTest {
 
     @Test
     void storesTheIssuedReportAndConfirmsItToPeritosOnce() throws Exception {
-        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, "Mesa 2", null));
+        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, "Mesa 2", null, null));
         try (FakeService peritos = new FakeService().answering(201, SENT)) {
             service(null, peritos).request("DE-2026-12-00431", "Psicología", "Valorar", "Ana Pérez");
         }
@@ -108,7 +108,7 @@ class ExpertRequestServiceTest {
 
     @Test
     void withoutPeritosConfiguredTheRequestWaitsWithAClearReason() {
-        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, null, null));
+        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, null, null, null));
 
         ExpertRequest kept = service(null, null).request("DE-2026-12-00431", "Psicología", "Valorar", "Ana").request();
 
