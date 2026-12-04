@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 
 class ExpertRequestServiceTest {
 
-    private static final String CASE_FILE = "{\"caseFileNumber\":\"2026/00431/12\",\"court\":{\"code\":\"12\"},"
+    private static final String CASE_FILE = "{\"caseFileNumber\":\"DE-2026-12-00431\",\"court\":{\"code\":\"12\"},"
         + "\"subjectMatter\":\"Familiar\",\"receivedDate\":\"2026-10-23\",\"hearingDesk\":\"Mesa 2\","
         + "\"plaintiff\":{\"name\":\"Juan Ruiz\"},\"defendant\":{\"name\":null}}";
     private static final String SENT = "{\"data\":{\"folio\":\"PER-2026-0001\",\"status\":\"ASSIGNED\","
@@ -48,21 +48,21 @@ class ExpertRequestServiceTest {
         try (FakeService oficialia = new FakeService().answering(200, "{\"data\":" + CASE_FILE + "}");
              FakeService peritos = new FakeService().answering(201, SENT)) {
             ExpertRequestService.Outcome outcome = service(oficialia, peritos)
-                .request("2026/00431/12", "Psicología", "Valorar al menor", "Ana Pérez");
+                .request("DE-2026-12-00431", "Psicología", "Valorar al menor", "Ana Pérez");
 
             assertTrue(outcome.isAccepted());
             assertEquals("PER-2026-0001", outcome.request().folio());
             assertEquals("Asignada", outcome.request().statusLabel());
-            assertEquals("Mesa 2", cases.imported.get("2026/00431/12").deskName());
+            assertEquals("Mesa 2", cases.imported.get("DE-2026-12-00431").deskName());
         }
     }
 
     @Test
     void keepsTheRequestWhenPeritosIsDownAndSendsItInTheNextRoundWithTheSameKey() throws Exception {
-        cases.saveImported(new ImportedCase("2026/00431/12", "12", "Familiar", null, null, "Mesa 2", null));
+        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, "Mesa 2", null));
         ExpertRequest kept;
         try (FakeService peritos = new FakeService().answering(503, "{}")) {
-            kept = service(null, peritos).request("2026/00431/12", "Psicología", "Valorar", "Ana Pérez").request();
+            kept = service(null, peritos).request("DE-2026-12-00431", "Psicología", "Valorar", "Ana Pérez").request();
         }
         assertFalse(kept.isSent());
         assertEquals(ExpertRequest.SEND_ERROR, kept.status());
@@ -72,20 +72,20 @@ class ExpertRequestServiceTest {
             assertTrue(peritos.all().stream().filter(received -> received.method().equals("POST"))
                 .allMatch(received -> received.body().contains(kept.idempotencyKey())));
         }
-        assertEquals("PER-2026-0001", requests.findByCaseNumber("2026/00431/12").get(0).folio());
+        assertEquals("PER-2026-0001", requests.findByCaseNumber("DE-2026-12-00431").get(0).folio());
     }
 
     @Test
     void storesTheIssuedReportAndConfirmsItToPeritosOnce() throws Exception {
-        cases.saveImported(new ImportedCase("2026/00431/12", "12", "Familiar", null, null, "Mesa 2", null));
+        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, "Mesa 2", null));
         try (FakeService peritos = new FakeService().answering(201, SENT)) {
-            service(null, peritos).request("2026/00431/12", "Psicología", "Valorar", "Ana Pérez");
+            service(null, peritos).request("DE-2026-12-00431", "Psicología", "Valorar", "Ana Pérez");
         }
         try (FakeService peritos = new FakeService()
                 .route("GET /api/v1/expert-requests/", 200, ISSUED)
                 .route("POST /api/v1/expert-requests/PER-2026-0001/report-receipt", 200, ISSUED)) {
             ExpertRequestService service = service(null, peritos);
-            ExpertRequest done = service.forCase("2026/00431/12").get(0);
+            ExpertRequest done = service.forCase("DE-2026-12-00431").get(0);
             service.synchronize();
 
             assertEquals("Apto", done.report().conclusion());
@@ -98,7 +98,7 @@ class ExpertRequestServiceTest {
     void refusesARequestWithoutSpecialtyJustificationOrAKnownCaseFile() throws Exception {
         try (FakeService oficialia = new FakeService().answering(404,
                 "{\"error\":{\"code\":\"CASE_FILE_NOT_FOUND\",\"message\":\"x\",\"details\":[]}}")) {
-            ExpertRequestService.Outcome outcome = service(oficialia, null).request("2026/99999/12", " ", "", "Ana");
+            ExpertRequestService.Outcome outcome = service(oficialia, null).request("DE-2026-12-99999", " ", "", "Ana");
 
             assertFalse(outcome.isAccepted());
             assertEquals(List.of("specialty", "justification", "caseNumber"), List.copyOf(outcome.errors().keySet()));
@@ -108,9 +108,9 @@ class ExpertRequestServiceTest {
 
     @Test
     void withoutPeritosConfiguredTheRequestWaitsWithAClearReason() {
-        cases.saveImported(new ImportedCase("2026/00431/12", "12", "Familiar", null, null, null, null));
+        cases.saveImported(new ImportedCase("DE-2026-12-00431", "12", "Familiar", null, null, null, null));
 
-        ExpertRequest kept = service(null, null).request("2026/00431/12", "Psicología", "Valorar", "Ana").request();
+        ExpertRequest kept = service(null, null).request("DE-2026-12-00431", "Psicología", "Valorar", "Ana").request();
 
         assertEquals(ExpertRequest.SEND_ERROR, kept.status());
         assertTrue(kept.lastError().contains("PERITOS_API_URL"));
@@ -123,7 +123,7 @@ class ExpertRequestServiceTest {
             assertEquals(1, new CaseImportService(cases,
                 new OficialiaClient(new ServiceCall("Oficialía", oficialia.url(), "k"))).importAll());
         }
-        assertEquals("Juan Ruiz", cases.imported.get("2026/00431/12").plaintiff());
+        assertEquals("Juan Ruiz", cases.imported.get("DE-2026-12-00431").plaintiff());
         assertEquals(0, new CaseImportService(cases, null).importAll());
     }
 

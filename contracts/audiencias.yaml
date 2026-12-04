@@ -110,10 +110,10 @@ paths:
         - name: caseFileNumber
           in: query
           required: true
-          description: Número de expediente de Oficialía, AAAA/NNNNN/JJ
+          description: Número de expediente de Oficialía, DE-AAAA-JJ-NNNNN
           schema:
             type: string
-          example: 2026/00431/12
+          example: DE-2026-12-00431
       responses:
         "200":
           description: Las audiencias del expediente (lista vacía si no tiene)
@@ -129,7 +129,7 @@ paths:
                   count:
                     type: integer
         "400":
-          description: El número no tiene la forma AAAA/NNNNN/JJ (`INVALID_CASE_FILE_NUMBER`)
+          description: El número no tiene la forma DE-AAAA-JJ-NNNNN (`INVALID_CASE_FILE_NUMBER`)
           content:
             application/json:
               schema:
@@ -195,7 +195,7 @@ components:
           type: integer
         caseFileNumber:
           type: string
-          example: 2026/00431/12
+          example: DE-2026-12-00431
         scheduledAt:
           type: string
           format: date-time

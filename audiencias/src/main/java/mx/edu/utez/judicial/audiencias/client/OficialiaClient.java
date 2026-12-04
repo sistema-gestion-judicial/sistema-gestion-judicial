@@ -37,7 +37,7 @@ public class OficialiaClient {
         return cases;
     }
 
-    /** One case file by its number AAAA/NNNNN/JJ; empty when Oficialía does not have it. */
+    /** One case file by its number DE-AAAA-JJ-NNNNN; empty when Oficialía does not have it. */
     public Optional<ImportedCase> caseFile(String number) {
         try {
             return Optional.of(toCase(oficialia.get("/api/v1/case-files/" + number).path("data")));

@@ -20,14 +20,14 @@ import mx.edu.utez.judicial.common.api.ApiError;
 import mx.edu.utez.judicial.common.api.ApiJson;
 
 /**
- * GET /api/v1/hearings?caseFileNumber=2026/00431/12 (X-Api-Key, see ApiKeyFilter): the hearings of a case file,
+ * GET /api/v1/hearings?caseFileNumber=DE-2026-12-00431 (X-Api-Key, see ApiKeyFilter): the hearings of a case file,
  * so Peritos can show them to the expert assigned to it (#191, #195).
  */
 @WebServlet("/api/v1/hearings")
 public class HearingApiController extends HttpServlet {
 
     private static final Logger LOG = Logger.getLogger(HearingApiController.class.getName());
-    private static final Pattern CASE_FILE_NUMBER = Pattern.compile("^\\d{4}/\\d{5}/\\d{2}$");
+    private static final Pattern CASE_FILE_NUMBER = Pattern.compile("^DE-\\d{4}-\\d{2}-\\d{5}$");
 
     private HearingDao hearings;
 
@@ -46,7 +46,7 @@ public class HearingApiController extends HttpServlet {
         String caseFileNumber = request.getParameter("caseFileNumber");
         if (caseFileNumber == null || !CASE_FILE_NUMBER.matcher(caseFileNumber.trim()).matches()) {
             error(response, HttpServletResponse.SC_BAD_REQUEST, "INVALID_CASE_FILE_NUMBER",
-                "caseFileNumber must look like 2026/00431/12.");
+                "caseFileNumber must look like DE-2026-12-00431.");
             return;
         }
         try {

@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const detail = document.getElementById("peritajeDetail");
   if (!rows || !form) return;
 
-  const CASE_NUMBER = /^\d{4}\/\d{5}\/\d{2}$/;
+  const CASE_NUMBER = /^DE-\d{4}-\d{2}-\d{5}$/;
   let requests = [];
 
   function caseNumber() {
@@ -136,7 +136,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!CASE_NUMBER.test(number)) {
       requests = [];
       render();
-      count.textContent = "Abre una audiencia de un expediente de Oficialía (AAAA/NNNNN/JJ) para ver sus peritajes.";
+      count.textContent = "Abre una audiencia de un expediente de Oficialía (DE-AAAA-JJ-NNNNN) para ver sus peritajes.";
       return;
     }
     try {

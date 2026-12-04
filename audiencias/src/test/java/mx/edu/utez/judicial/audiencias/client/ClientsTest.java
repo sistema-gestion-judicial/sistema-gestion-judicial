@@ -17,7 +17,7 @@ import tools.jackson.databind.JsonNode;
 
 class ClientsTest {
 
-    private static final String CASE_FILE = "{\"caseFileNumber\":\"2026/00431/12\",\"court\":{\"code\":\"12\","
+    private static final String CASE_FILE = "{\"caseFileNumber\":\"DE-2026-12-00431\",\"court\":{\"code\":\"12\","
         + "\"name\":\"Juzgado de Cuautla\"},\"subjectMatter\":\"Familiar\",\"receivedDate\":\"2026-10-23\","
         + "\"hearingDesk\":\"Mesa 2\",\"plaintiff\":{\"identified\":true,\"name\":\"Juan Ruiz\"},"
         + "\"defendant\":{\"identified\":false,\"name\":null}}";
@@ -28,7 +28,7 @@ class ClientsTest {
             List<ImportedCase> cases = new OficialiaClient(new ServiceCall("Oficialía", oficialia.url(), "k-ofi"))
                 .caseFiles();
 
-            assertEquals(List.of(new ImportedCase("2026/00431/12", "12", "Familiar", "Juan Ruiz", null, "Mesa 2",
+            assertEquals(List.of(new ImportedCase("DE-2026-12-00431", "12", "Familiar", "Juan Ruiz", null, "Mesa 2",
                 LocalDate.of(2026, 10, 23))), cases);
             assertEquals("/api/v1/case-files", oficialia.last().pathAndQuery());
             assertEquals("k-ofi", oficialia.last().header("X-Api-Key"));
@@ -40,12 +40,12 @@ class ClientsTest {
         try (FakeService oficialia = new FakeService().answering(404,
                 "{\"error\":{\"code\":\"CASE_FILE_NOT_FOUND\",\"message\":\"x\",\"details\":[]}}")) {
             OficialiaClient client = new OficialiaClient(new ServiceCall("Oficialía", oficialia.url(), "k"));
-            assertTrue(client.caseFile("2026/99999/12").isEmpty());
-            assertEquals("/api/v1/case-files/2026/99999/12", oficialia.last().pathAndQuery());
+            assertTrue(client.caseFile("DE-2026-12-99999").isEmpty());
+            assertEquals("/api/v1/case-files/DE-2026-12-99999", oficialia.last().pathAndQuery());
         }
         try (FakeService oficialia = new FakeService().answering(500, "{}")) {
             OficialiaClient client = new OficialiaClient(new ServiceCall("Oficialía", oficialia.url(), "k"));
-            assertThrows(ServiceException.class, () -> client.caseFile("2026/00431/12"));
+            assertThrows(ServiceException.class, () -> client.caseFile("DE-2026-12-00431"));
         }
     }
 
@@ -53,7 +53,7 @@ class ClientsTest {
     void sendsTheExpertRequestWithItsKeyAndTheCodeOfTheSubjectMatter() throws Exception {
         try (FakeService peritos = new FakeService().answering(201, "{\"data\":{\"folio\":\"PER-2026-0001\","
                 + "\"status\":\"ASSIGNED\",\"statusLabel\":\"Asignada\",\"report\":null}}")) {
-            ExpertRequest request = new ExpertRequest(7, 3, "2026/00431/12", "Familiar", "key-1", "Psicología",
+            ExpertRequest request = new ExpertRequest(7, 3, "DE-2026-12-00431", "Familiar", "key-1", "Psicología",
                 "Valorar al menor", "Ana Pérez", LocalDateTime.now(), null, ExpertRequest.NOT_SENT, null, null, null,
                 false);
 

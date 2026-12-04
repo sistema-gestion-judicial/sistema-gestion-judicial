@@ -19,7 +19,7 @@ import mx.edu.utez.judicial.common.api.ApiJson;
 
 /**
  * JSON for the "Peritaje" tab of a hearing (fetch from the browser, with the session):
- * GET /peritajes?expediente=2026/00431/12 lists the requests of the case file with the specialty catalog, and
+ * GET /peritajes?expediente=DE-2026-12-00431 lists the requests of the case file with the specialty catalog, and
  * POST /peritajes (expediente, specialty, justification) asks Peritos for a new one.
  */
 @WebServlet("/peritajes")
