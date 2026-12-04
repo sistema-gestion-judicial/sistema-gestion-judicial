@@ -148,6 +148,16 @@ class JdbcCatalogDaoTest {
         assertTrue(dao.findSubjectMatter("PEN").orElseThrow().isActive());
     }
 
+    @Test
+    void changesTheStatusOfADistrictAndACourt() {
+        dao.updateJudicialDistrictStatus("JOJ", false);
+        dao.updateCourtStatus("07", false);
+
+        assertFalse(dao.findJudicialDistrict("JOJ").orElseThrow().isActive());
+        assertFalse(dao.findCourt("07").orElseThrow().isActive());
+        assertTrue(dao.findCourt("12").orElseThrow().isActive());
+    }
+
     private static Court newCourt(String code, int number, String name, List<String> matters) {
         return new Court(code, number, name, "CVA", "Distrito judicial de Cuernavaca",
             new CourtAddress("Calle Hidalgo 12", "Centro", "62000", "Tetecala", "7771234567"), matters, true);

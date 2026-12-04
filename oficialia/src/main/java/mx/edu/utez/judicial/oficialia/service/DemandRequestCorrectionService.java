@@ -152,7 +152,7 @@ public class DemandRequestCorrectionService {
         }
     }
 
-    /** Builds the corrected party, keeping the phone and e-mail captured before for the same person. */
+    /** Builds the corrected party, keeping the phone, e-mail and address captured before for the same person. */
     private static Party party(PartyRole role, boolean unidentified, String type, String name, String personId,
                                Party before) {
         if (unidentified) {
@@ -161,7 +161,7 @@ public class DemandRequestCorrectionService {
         String personType = "COMPANY".equals(type) ? "Persona moral" : "Persona física";
         boolean samePerson = before.isIdentified() && personId.equals(before.getPersonId());
         return new Party(role, name, personType, personId, samePerson ? before.getPhone() : null,
-            samePerson ? before.getEmail() : null);
+            samePerson ? before.getEmail() : null, samePerson ? before.getAddress() : null);
     }
 
     private static boolean partiesOrMatterChanged(DemandRequest before, DemandRequest after) {
