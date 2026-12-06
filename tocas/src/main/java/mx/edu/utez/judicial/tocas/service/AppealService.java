@@ -91,7 +91,19 @@ public class AppealService {
     }
 
     public List<AuditEntry> audit(Appeal appeal) {
-        return auditDao.findByAppeal(appeal.getId());
+        List<AuditEntry> list = new ArrayList<>(auditDao.findByAppeal(appeal.getId()));
+        if (list.stream().noneMatch(e -> "Recibir toca".equals(e.getAction())) && appeal.getReceivedDate() != null) {
+            // Every toca starts with its reception; when no record of it exists, show it from the reception date
+            AuditEntry e = new AuditEntry();
+            e.setAppealId(appeal.getId());
+            e.setTimestamp(appeal.getReceivedDate().atStartOfDay());
+            e.setDateOnly(true);
+            e.setUsername("Oficialía de Partes");
+            e.setAction("Recibir toca");
+            e.setDetail("Recibida en " + appeal.getRoomName());
+            list.add(e);
+        }
+        return list;
     }
 
     /** Concludes the appeal. Requires a finalized resolution and the signed PDF. */

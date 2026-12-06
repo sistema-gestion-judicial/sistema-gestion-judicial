@@ -138,7 +138,7 @@ public final class JdbcLegacyStore {
     // ---------------------------------------------------------------- documents
 
     public static List<CaseDocument> documents(int tocaId) {
-        return Tx.list(db(), "SELECT d.id, d.instancia, d.titulo, d.paginas, COALESCE(d.fecha, t.fecha_recepcion) AS doc_fecha, "
+        return Tx.list(db(), "SELECT d.id, d.instancia, d.titulo, d.paginas, d.url_pdf, COALESCE(d.fecha, t.fecha_recepcion) AS doc_fecha, "
             + "t.juzgado_origen, s.nombre AS sala_nombre FROM toca_documents d JOIN tocas t ON t.id = d.toca_id "
             + "JOIN salas s ON s.id = t.sala_id WHERE d.toca_id = ? ORDER BY doc_fecha, d.id",
             ps -> ps.setInt(1, tocaId), rs -> {
@@ -151,6 +151,9 @@ public final class JdbcLegacyStore {
                 boolean first = "PRIMERA_INSTANCIA".equals(rs.getString("instancia"));
                 d.setInstance(first ? "FIRST" : "APPEAL");
                 d.setCourt(first ? rs.getString("juzgado_origen") : rs.getString("sala_nombre"));
+                String url = rs.getString("url_pdf");
+                // only web links: never javascript:, data: or file paths coming from another system
+                if (url != null && url.trim().matches("(?i)https?://[^\\s]+")) d.setUrl(url.trim());
                 return d;
             });
     }
@@ -300,6 +303,29 @@ public final class JdbcLegacyStore {
     // ---------------------------------------------------------------- audit trail of a toca (bitácora)
 
     public static List<AuditEntry> auditByAppeal(int appealId) {
+        List<AuditEntry> list = new ArrayList<>(auditRows(appealId));
+        boolean received = list.stream().anyMatch(e -> "Recibir toca".equals(e.getAction()));
+        if (!received) {
+            // A toca received through POST /api/v1/appeals is logged in the general audit_log (folio · expediente);
+            // show that reception, with its real time, as the first entry of the toca's own trail
+            Tx.list(db(), "SELECT a.id, a.fecha_hora, t.expediente_origen, s.nombre AS sala FROM audit_log a "
+                + "JOIN tocas t ON t.id = ? JOIN salas s ON s.id = t.sala_id "
+                + "WHERE a.accion = 'RECIBIR_TOCA' AND a.detalle LIKE CONCAT(t.folio, ' ·%') ORDER BY a.fecha_hora LIMIT 1",
+                ps -> ps.setInt(1, appealId), rs -> {
+                    AuditEntry e = new AuditEntry();
+                    e.setId(-rs.getInt("id"));
+                    e.setAppealId(appealId);
+                    e.setTimestamp(Rs.dateTime(rs, "fecha_hora"));
+                    e.setUsername("Oficialía de Partes");
+                    e.setAction("Recibir toca");
+                    e.setDetail("Recibida en " + rs.getString("sala") + " · expediente " + rs.getString("expediente_origen"));
+                    return e;
+                }).forEach(list::add);
+        }
+        return list;
+    }
+
+    private static List<AuditEntry> auditRows(int appealId) {
         return Tx.list(db(), "SELECT id, toca_id, occurred_at, username, accion, detalle FROM appeal_audit WHERE toca_id = ? "
             + "ORDER BY occurred_at DESC, id DESC", ps -> ps.setInt(1, appealId), rs -> {
                 AuditEntry e = new AuditEntry();

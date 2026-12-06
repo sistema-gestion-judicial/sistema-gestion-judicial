@@ -51,9 +51,14 @@
     </table>
     </div>
     <c:if test="${result.total == 0}">
+      <c:choose><c:when test="${empty q and empty status and empty from and empty to}">
+      <div class="empty-state"><t:icon name="doc" size="48"/><h3>Aún no tiene tocas asignadas</h3>
+        <p>Las tocas aparecen aquí cuando Oficialía de Partes las turna a su sala.</p></div>
+      </c:when><c:otherwise>
       <div class="empty-state"><t:icon name="search" size="48"/><h3>No hay tocas con esos filtros</h3>
         <p>Pruebe con otro número de toca, juzgado o parte, o limpie los filtros.</p>
         <a class="btn btn-outline-g" href="${ctx}/tocas">Limpiar filtros</a></div>
+      </c:otherwise></c:choose>
     </c:if>
     <div class="table-foot">
       <span>Mostrando <c:choose><c:when test="${result.total == 0}">0 de 0</c:when><c:otherwise>${result.firstIndex}–${result.lastIndex} de ${result.total}</c:otherwise></c:choose></span>

@@ -50,7 +50,7 @@
           <a class="btn btn-dark-g w-100 mt-3" href="${ctx}/tocas/hearing?id=${selectedHearing.id}">${selectedHearing.done or terminada ? 'Ver registro de la ponencia' : 'Abrir registro de la ponencia'}</a>
           <a class="btn btn-outline-g w-100 mt-2" href="${ctx}/agenda?month=${f:isoMonth(selectedHearing.date)}&date=${selectedHearing.date}">Ver en la agenda</a>
         </div></c:if>
-        <c:if test="${empty selectedHearing}"><p class="text-muted p-3 m-0">Seleccione una ponencia.</p></c:if>
+        <c:if test="${empty selectedHearing}"><p class="text-muted p-3 m-0">${empty hearings ? 'Cuando agende la ponencia, aquí verá su detalle y su registro.' : 'Seleccione una ponencia.'}</p></c:if>
       </section>
     </div>
   </div>

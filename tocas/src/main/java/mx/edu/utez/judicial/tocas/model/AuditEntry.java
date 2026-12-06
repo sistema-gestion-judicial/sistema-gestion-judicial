@@ -9,6 +9,11 @@ public class AuditEntry {
     private String username;
     private String action;
     private String detail;
+    /** Only the date is known (reception without a recorded time). */
+    private boolean dateOnly;
+
+    public boolean isDateOnly() { return dateOnly; }
+    public void setDateOnly(boolean dateOnly) { this.dateOnly = dateOnly; }
 
     public AuditEntry() {}
 

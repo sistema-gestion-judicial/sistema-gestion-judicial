@@ -10,6 +10,11 @@ public class CaseDocument {
     private LocalDate date;
     private String instance;
     private String court;
+    /** Link to the real PDF sent by Oficialía (http/https only); null for the sample documents. */
+    private String url;
+
+    public String getUrl() { return url; }
+    public void setUrl(String url) { this.url = url; }
 
     public CaseDocument() {}
 

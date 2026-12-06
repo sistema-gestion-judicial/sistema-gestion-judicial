@@ -15,6 +15,7 @@ import mx.edu.utez.judicial.tocas.domain.Domain.Toca;
 import mx.edu.utez.judicial.tocas.domain.Domain.TocaDocument;
 
 public class JdbcTocaDao {
+    private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(JdbcTocaDao.class.getName());
     private static final String SEL = "SELECT t.id, t.folio, t.expediente_origen, t.materia, t.juzgado_origen, t.actor, "
         + "t.demandado, t.sala_id, s.nombre AS sala_nombre, t.magistrado_id, u.full_name AS magistrado_nombre, t.estado, "
         + "t.fecha_recepcion, t.fecha_conclusion FROM tocas t JOIN salas s ON s.id = t.sala_id "
@@ -101,15 +102,39 @@ public class JdbcTocaDao {
             JdbcAuditDao.log(c, null, "RECIBIR_TOCA", "tocas", folio + " · expediente " + n.expedienteOrigen());
             return tocaId;
         });
-        return findById(id).orElseThrow();
+        Toca toca = findById(id).orElseThrow();
+        notifyNewToca(toca, toca.magistradoId());
+        return toca;
+    }
+
+    /**
+     * "Nueva toca asignada a su sala" for the magistrate, as the screens show it (Notificaciones, top bar counter).
+     * Written after the toca is saved and never throws: a failed notice must not undo or reject the reception.
+     */
+    private void notifyNewToca(Toca t, Integer magistradoId) {
+        if (magistradoId == null) return; // nobody to tell yet: the notice goes out when the admin assigns one
+        try {
+            Tx.update(db, "INSERT INTO notifications (user_id, toca_id, notif_type, title, message, created_at, is_read) "
+                + "VALUES (?, ?, 'NEW_APPEAL', 'Nueva toca asignada a su sala', ?, ?, FALSE)", ps -> {
+                    ps.setInt(1, magistradoId);
+                    ps.setInt(2, t.id());
+                    ps.setString(3, "Toca " + t.folio() + " · " + t.actor() + " vs " + t.demandado() + " · " + t.juzgadoOrigen());
+                    ps.setObject(4, mx.edu.utez.judicial.tocas.service.AppClock.now());
+                });
+        } catch (RuntimeException e) {
+            LOG.log(java.util.logging.Level.WARNING, "No se pudo crear el aviso de la toca " + t.folio() + ": " + e.getMessage());
+        }
     }
 
     public void assign(int id, int salaId, Integer magistradoId) {
+        Integer before = findById(id).map(Toca::magistradoId).orElse(null);
         Tx.update(db, "UPDATE tocas SET sala_id = ?, magistrado_id = ? WHERE id = ?", ps -> {
             ps.setInt(1, salaId);
             Rs.setInt(ps, 2, magistradoId);
             ps.setInt(3, id);
         });
+        // the newly assigned magistrate gets the same notice as on reception
+        if (magistradoId != null && !magistradoId.equals(before)) findById(id).ifPresent(t -> notifyNewToca(t, magistradoId));
     }
 
     public List<TocaDocument> documents(int tocaId, String instancia) {

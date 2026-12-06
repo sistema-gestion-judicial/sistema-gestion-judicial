@@ -27,13 +27,14 @@
       </section>
       <section class="panel panel-strong panel-grow"><div class="panel-head"><h2>Documentos del expediente</h2>
           <a class="head-link" href="${ctx}/tocas/detail?id=${appeal.id}&tab=expediente${param.modo == 'consulta' ? '&modo=consulta' : ''}">Ver expediente completo <img src="${img}/icon-flecha-link.svg" width="22" height="22" alt=""></a></div>
-        <div class="doc-list">
+        <c:if test="${empty recentDocs}"><p class="side-text p-4">El expediente aún no tiene documentos. Aparecen aquí cuando Oficialía de Partes los envía con la toca.</p></c:if>
+        <c:if test="${not empty recentDocs}"><div class="doc-list">
         <c:forEach var="d" items="${recentDocs}">
           <div class="doc-row"><img class="doc-ico" src="${img}/icon-documento.svg" width="28" height="28" alt=""><div><strong>${d.name}</strong><small>PDF · ${d.pages} páginas · ${f:dateNum(d.date)}</small></div>
             <a class="btn btn-outline-g doc-open" href="${ctx}/tocas/detail?id=${appeal.id}&tab=expediente&doc=${d.id}${param.modo == 'consulta' ? '&modo=consulta' : ''}" aria-label="Abrir ${d.name}">Abrir</a></div>
         </c:forEach>
         </div>
-        <p class="panel-note">Mostrando ${recentDocs.size()} de ${totalDocs} actuaciones. El expediente completo incluye todas, desde la primera instancia.</p>
+        <p class="panel-note">Mostrando ${recentDocs.size()} de ${totalDocs} actuaciones. El expediente completo incluye todas, desde la primera instancia.</p></c:if>
       </section>
     </div>
     <div class="detail-col">
