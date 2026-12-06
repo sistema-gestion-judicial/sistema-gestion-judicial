@@ -9,22 +9,29 @@
   <section class="panel table-panel">
     <form class="filter-bar" method="get" action="${ctx}/tocas">
       <label class="search-box glass-field"><img class="search-ico" src="${img}/icon-buscar.svg" width="20" height="20" alt=""><input type="search" name="q" value="<c:out value='${q}'/>" placeholder="Buscar por folio, juzgado o partes" aria-label="Buscar"></label>
-      <span class="select-wrap glass-field">
-        <select class="filter-select-native" name="status" aria-label="Estado">
-          <option value="" ${status == '' ? 'selected' : ''}>Todas las tocas</option>
-          <option value="NEW" ${status == 'NEW' ? 'selected' : ''}>Nuevas</option>
-          <option value="UPCOMING" ${status == 'UPCOMING' ? 'selected' : ''}>Próximas</option>
-          <option value="CONCLUDED" ${status == 'CONCLUDED' ? 'selected' : ''}>Concluidas</option>
-        </select>
-        <img class="field-chevron" src="${img}/icon-flecha-abajo.svg" width="15" height="8" alt="">
-      </span>
+      <%-- Estado: menú propio con el mismo vidrio que el campo cerrado (el select nativo se abría con el estilo del sistema) --%>
+      <c:set var="statusLabel" value="${status == 'NEW' ? 'Nuevas' : status == 'UPCOMING' ? 'Próximas' : status == 'CONCLUDED' ? 'Concluidas' : 'Todas las tocas'}"/>
+      <div class="dropdown glass-select">
+        <input type="hidden" name="status" value="<c:out value='${status}'/>" id="statusInput">
+        <button type="button" class="range-btn select-btn glass-field" data-bs-toggle="dropdown" data-bs-offset="0,8" aria-expanded="false" aria-label="Estado: ${statusLabel}">
+          <span id="statusLabel">${statusLabel}</span>
+          <img class="field-chevron" src="${img}/icon-flecha-abajo.svg" width="15" height="8" alt=""></button>
+        <ul class="dropdown-menu glass-menu option-menu">
+          <li><button type="button" class="dropdown-item js-status-option${status == '' ? ' active' : ''}" data-value=""${status == '' ? ' aria-current="true"' : ''}>Todas las tocas</button></li>
+          <li><button type="button" class="dropdown-item js-status-option${status == 'NEW' ? ' active' : ''}" data-value="NEW"${status == 'NEW' ? ' aria-current="true"' : ''}>Nuevas</button></li>
+          <li><button type="button" class="dropdown-item js-status-option${status == 'UPCOMING' ? ' active' : ''}" data-value="UPCOMING"${status == 'UPCOMING' ? ' aria-current="true"' : ''}>Próximas</button></li>
+          <li><button type="button" class="dropdown-item js-status-option${status == 'CONCLUDED' ? ' active' : ''}" data-value="CONCLUDED"${status == 'CONCLUDED' ? ' aria-current="true"' : ''}>Concluidas</button></li>
+        </ul>
+      </div>
       <div class="dropdown">
-        <button type="button" class="range-btn glass-field" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+        <button type="button" class="range-btn glass-field" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-offset="0,8" aria-expanded="false">
           <span><c:choose><c:when test="${not empty from or not empty to}">${f:dateNum(from)} – ${f:dateNum(to)}</c:when><c:otherwise>Rango de fechas</c:otherwise></c:choose></span>
           <img class="field-chevron" src="${img}/icon-flecha-abajo.svg" width="15" height="8" alt=""></button>
-        <div class="dropdown-menu p-3 range-menu">
-          <label class="mini-label" for="from">Recepción desde</label><input class="field mb-2" type="date" id="from" name="from" value="${from}">
-          <label class="mini-label" for="to">Recepción hasta</label><input class="field" type="date" id="to" name="to" value="${to}">
+        <div class="dropdown-menu glass-menu range-menu">
+          <p class="menu-title">Fecha de recepción</p>
+          <label class="menu-label" for="from">Desde</label><input class="glass-input" type="date" id="from" name="from" value="${from}">
+          <label class="menu-label" for="to">Hasta</label><input class="glass-input" type="date" id="to" name="to" value="${to}">
+          <div class="menu-actions"><button type="button" class="link-g js-clear-dates">Quitar fechas</button><button type="submit" class="btn btn-dark-g btn-sm-48">Aplicar</button></div>
         </div>
       </div>
       <a class="link-g ms-lg-auto" href="${ctx}/tocas">Limpiar filtros</a>

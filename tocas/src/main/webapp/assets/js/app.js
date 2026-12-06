@@ -87,3 +87,27 @@ document.addEventListener('click', function (e) {
   });
   apply('all');
 })();
+
+/* Mis tocas: menú de estado propio y "Quitar fechas" del rango */
+(function () {
+  var input = document.getElementById('statusInput');
+  if (input) {
+    document.querySelectorAll('.js-status-option').forEach(function (b) {
+      b.addEventListener('click', function () {
+        input.value = b.dataset.value;
+        document.getElementById('statusLabel').textContent = b.textContent;
+        document.querySelectorAll('.js-status-option').forEach(function (o) { o.classList.toggle('active', o === b); o.removeAttribute('aria-current'); });
+        b.setAttribute('aria-current', 'true');
+        var btn = b.closest('.dropdown').querySelector('.select-btn');
+        btn.setAttribute('aria-label', 'Estado: ' + b.textContent);
+        btn.focus();
+      });
+    });
+  }
+  document.querySelectorAll('.js-clear-dates').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var menu = b.closest('.range-menu');
+      menu.querySelectorAll('input[type=date]').forEach(function (i) { i.value = ''; });
+    });
+  });
+})();
