@@ -4,7 +4,7 @@
 <%@ taglib prefix="f" uri="http://utez.edu.mx/tocas/format" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <t:appealPage appeal="${appeal}" tab="ponencias">
-  <jsp:attribute name="actions"><c:if test="${!appeal.concluded and param.modo != 'consulta'}"><button class="btn btn-dark-g" type="button" data-bs-toggle="modal" data-bs-target="#scheduleModal">Agendar ponencia</button></c:if></jsp:attribute>
+  <jsp:attribute name="actions"><c:if test="${!appeal.concluded and !schedulingLocked and param.modo != 'consulta'}"><button class="btn btn-dark-g" type="button" data-bs-toggle="modal" data-bs-target="#scheduleModal">Agendar ponencia</button></c:if></jsp:attribute>
   <jsp:body>
   <div class="row g-3">
     <div class="col-lg-8">
@@ -43,6 +43,6 @@
       </section>
     </div>
   </div>
-  <c:if test="${!appeal.concluded}"><t:scheduleModal appeal="${appeal}" proposal="${proposal}" returnTab="ponencias" minDate="${minDate}"/></c:if>
+  <c:if test="${!appeal.concluded and !schedulingLocked}"><t:scheduleModal appeal="${appeal}" proposal="${proposal}" returnTab="ponencias" minDate="${minDate}"/></c:if>
   </jsp:body>
 </t:appealPage>

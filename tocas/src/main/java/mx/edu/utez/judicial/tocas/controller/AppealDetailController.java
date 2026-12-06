@@ -34,6 +34,7 @@ public class AppealDetailController extends BaseController {
             request.setAttribute("hearings", hearings);
             request.setAttribute("resolution", resolution);
             request.setAttribute("resolutionLocked", resolutionService.isWritingLocked(appeal));
+            request.setAttribute("schedulingLocked", hearingService.isSchedulingLocked(appeal));
 
             switch (tab) {
                 case "resumen" -> {

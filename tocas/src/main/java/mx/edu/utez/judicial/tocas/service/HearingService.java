@@ -135,10 +135,22 @@ public class HearingService {
         return ordinary == 0 ? "FIRST" : ordinary == 1 ? "SECOND" : ordinary == 2 ? "THIRD" : "ADDITIONAL";
     }
 
+    public static final String SCHEDULING_LOCKED = "La toca ya está finalizada o concluida: no se pueden agendar más ponencias.";
+
+    /** No more hearings once the appeal is concluded or one of its hearings has finished (the toca is considered finished). */
+    public boolean isSchedulingLocked(Appeal appeal) {
+        if (appeal.isConcluded()) return true;
+        LocalDate today = AppClock.today();
+        for (Hearing h : hearingDao.findByAppeal(appeal.getId())) {
+            if (h.isDone() || (h.isUpcoming() && h.getDate().isBefore(today))) return true;
+        }
+        return false;
+    }
+
     public Hearing schedule(User user, int appealId, LocalDate date, LocalTime time, String type) {
         Appeal appeal = appealService.getOwned(user, appealId);
-        if (appeal.isConcluded()) {
-            throw new BusinessException("No se pueden agendar ponencias en una toca concluida.");
+        if (isSchedulingLocked(appeal)) {
+            throw new BusinessException(SCHEDULING_LOCKED);
         }
         if (date == null) throw new BusinessException("Seleccione una fecha válida.");
         if (time == null) throw new BusinessException("Seleccione una hora válida.");

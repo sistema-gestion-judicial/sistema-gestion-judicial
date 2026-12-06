@@ -45,11 +45,11 @@
             <div class="d-flex gap-3 mb-3"><span class="date-tile"><strong>${f:dayNum(nextHearing.date)}</strong><small>${f:monthAbbr(nextHearing.date)}</small></span>
               <div class="small"><strong>${f:hearingType(nextHearing.type)}</strong><br>${f:dateNum(nextHearing.date)} · ${param.modo == 'consulta' ? 'Finalizada' : 'Próxima'}<br><span class="text-muted"><c:if test="${nextHearing.autoAssigned}">Fecha asignada automáticamente.</c:if></span></div></div>
           </c:when><c:otherwise><p class="small text-muted">No hay ponencias próximas.</p></c:otherwise></c:choose>
-          <c:if test="${!appeal.concluded and param.modo != 'consulta'}"><button class="btn btn-outline-g w-100" type="button" data-bs-toggle="modal" data-bs-target="#scheduleModal">Agendar otra ponencia</button></c:if>
+          <c:if test="${!appeal.concluded and !schedulingLocked and param.modo != 'consulta'}"><button class="btn btn-outline-g w-100" type="button" data-bs-toggle="modal" data-bs-target="#scheduleModal">Agendar otra ponencia</button></c:if>
         </div>
       </section>
     </div>
   </div>
-  <c:if test="${!appeal.concluded}"><t:scheduleModal appeal="${appeal}" proposal="${proposal}" returnTab="resumen" minDate="${minDate}"/></c:if>
+  <c:if test="${!appeal.concluded and !schedulingLocked}"><t:scheduleModal appeal="${appeal}" proposal="${proposal}" returnTab="resumen" minDate="${minDate}"/></c:if>
   </jsp:body>
 </t:appealPage>
