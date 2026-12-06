@@ -13,7 +13,9 @@
 <c:set var="tabLabel" value="${tab == 'expediente' ? 'Expediente completo' : tab == 'ponencias' ? 'Ponencias' : tab == 'resolucion' ? 'Resolución' : tab == 'bitacora' ? 'Bitácora' : 'Resumen'}"/>
 <t:page title="Toca ${appeal.number}" subtitle="${appeal.parties} · ${appeal.originCourt}" active="tocas" crumb="Mis tocas › ${appeal.number} › ${tabLabel}">
   <jsp:attribute name="titleExtra">
-    <span class="tag ${appeal.concluded or consulta ? 'tag-green' : 'tag-blue'} tag-dot align-middle">${consulta ? 'Concluida' : f:appealStatus(appeal.status)}</span>
+    <%-- Toca con ponencia finalizada (sin concluir): se muestra como Finalizada --%>
+    <c:set var="finalizada" value="${!appeal.concluded and !consulta and requestScope.schedulingLocked}"/>
+    <span class="tag ${appeal.concluded or consulta or finalizada ? 'tag-green' : 'tag-blue'} tag-dot align-middle">${consulta ? 'Concluida' : finalizada ? 'Finalizada' : f:appealStatus(appeal.status)}</span>
   </jsp:attribute>
   <jsp:attribute name="actions"><c:if test="${not empty actions and !consulta}"><jsp:invoke fragment="actions"/></c:if></jsp:attribute>
   <jsp:attribute name="tabs">
