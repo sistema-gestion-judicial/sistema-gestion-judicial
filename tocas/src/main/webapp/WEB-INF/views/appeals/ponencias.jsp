@@ -16,7 +16,7 @@
             <tr class="${h.id == selectedHearing.id ? 'row-selected' : ''}" ${h.id == selectedHearing.id ? 'aria-current="true"' : ''}>
               <td><strong>${f:dateNum(h.date)}</strong><small>${f:time12(h.time)}</small></td>
               <td><c:out value="${h.judgeName}"/></td><td>${f:hearingType(h.type)}</td>
-              <td><span class="tag ${h.done or param.modo == 'consulta' ? 'tag-green tag-dot' : h.inProgress ? 'tag-sage' : 'tag-tan'}">${param.modo == 'consulta' ? 'Finalizada' : h.statusLabel}</span></td>
+              <td><span class="tag ${h.done or terminada ? 'tag-green tag-dot' : h.inProgress ? 'tag-sage' : 'tag-tan'}">${terminada ? 'Finalizada' : h.statusLabel}</span></td>
               <td class="text-end"><a class="row-action" href="${ctx}/tocas/hearing?id=${h.id}"><t:icon name="eye" size="16"/> Ver</a></td>
             </tr>
           </c:forEach>
@@ -30,7 +30,7 @@
         <c:if test="${not empty selectedHearing}">
         <div class="p-3">
           <div class="d-flex gap-3 mb-3"><span class="date-tile"><strong>${f:dayNum(selectedHearing.date)}</strong><small>${f:monthAbbr(selectedHearing.date)}</small></span>
-            <div class="small"><strong>${f:hearingType(selectedHearing.type)}</strong><br>${f:dateNum(selectedHearing.date)} · ${param.modo == 'consulta' ? 'Finalizada' : selectedHearing.statusLabel}</div></div>
+            <div class="small"><strong>${f:hearingType(selectedHearing.type)}</strong><br>${f:dateNum(selectedHearing.date)} · ${terminada ? 'Finalizada' : selectedHearing.statusLabel}</div></div>
           <div class="kv"><span>Hora</span><strong>${f:time12(selectedHearing.time)}</strong></div>
           <div class="kv"><span>Ponente</span><strong><c:out value="${selectedHearing.judgeName}"/></strong></div>
           <div class="kv"><span>Tipo</span><strong>${f:hearingType(selectedHearing.type)}</strong></div>

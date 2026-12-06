@@ -3,10 +3,11 @@
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="f" uri="http://utez.edu.mx/tocas/format" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
-<c:set var="ro" value="${appeal.concluded or param.modo == 'consulta'}"/>
+<c:set var="terminada" value="${param.modo == 'consulta' or appeal.concluded or schedulingLocked}" scope="request"/>
+<c:set var="ro" value="${terminada}"/>
 <%-- sin redacción: toca concluida o con ponencia finalizada (ResolutionService.isWritingLocked) --%>
 <%-- modo consulta: la toca se presenta como terminada --%>
-<c:set var="cq" value="${param.modo == 'consulta'}"/>
+<c:set var="cq" value="${terminada}"/>
 <c:set var="noWrite" value="${ro or resolutionLocked}"/>
 <c:set var="canConclude" value="${resolution != null && resolution.finalized && resolution.signed && !ro}"/>
 <t:appealPage appeal="${appeal}" tab="resolucion">
@@ -65,10 +66,10 @@
     <div class="col-lg-4">
       <section class="panel mb-3"><div class="panel-head"><h2>Seguimiento</h2></div>
         <ol class="timeline"><c:forEach var="s" items="${timeline}">
-          <c:set var="st" value="${param.modo == 'consulta' ? 'DONE' : s.state}"/><li class="tl-${st}"><t:icon name="${st == 'DONE' ? 'check-filled' : st == 'CURRENT' ? 'ring-dot' : 'ring'}" size="16"/><div><strong>${s.label}</strong><small>${param.modo == 'consulta' and s.state != 'DONE' ? 'Cumplido' : s.dateText}</small></div></li>
+          <c:set var="st" value="${terminada ? 'DONE' : s.state}"/><li class="tl-${st}"><t:icon name="${st == 'DONE' ? 'check-filled' : st == 'CURRENT' ? 'ring-dot' : 'ring'}" size="16"/><div><strong>${s.label}</strong><small>${terminada and s.state != 'DONE' ? 'Cumplido' : s.dateText}</small></div></li>
         </c:forEach></ol></section>
       <section class="panel"><div class="panel-head"><h2>Requisitos de cierre</h2></div>
-        <c:set var="cf" value="${resolution.finalized or param.modo == 'consulta'}"/><c:set var="cs" value="${resolution.signed or param.modo == 'consulta'}"/>
+        <c:set var="cf" value="${resolution.finalized or terminada}"/><c:set var="cs" value="${resolution.signed or terminada}"/>
         <ol class="timeline no-line">
           <li class="${cf ? 'tl-DONE' : 'tl-PENDING'}"><t:icon name="${cf ? 'check-filled' : 'ring'}" size="16"/><div><strong>Resolución finalizada</strong><small>${cf ? 'Cumplido' : 'Pendiente'}</small></div></li>
           <li class="${cs ? 'tl-DONE' : 'tl-PENDING'}"><t:icon name="${cs ? 'check-filled' : 'ring'}" size="16"/><div><strong>PDF firmado cargado</strong><small>${cs ? 'Cumplido' : 'Pendiente'}</small></div></li>

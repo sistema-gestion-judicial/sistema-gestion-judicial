@@ -42,7 +42,8 @@
           <td><strong>${a.number}</strong><small><c:out value="${a.originCourt}"/></small></td>
           <td><c:out value="${a.plaintiff}"/><small>vs. <c:out value="${a.defendant}"/></small></td>
           <td><c:choose><c:when test="${not empty a.nextHearing}">${f:dateShort(a.nextHearing.date)}</c:when><c:otherwise><span class="muted-text">Sin ponencia</span></c:otherwise></c:choose></td>
-          <td><span class="tag ${a.concluded ? 'tag-green' : 'tag-blue'} tag-dot">${f:appealStatus(a.status)}</span></td>
+          <c:set var="fin" value="${!a.concluded and finishedIds.contains(a.id)}"/>
+          <td><span class="tag ${a.concluded or fin ? 'tag-green' : 'tag-blue'} tag-dot">${fin ? 'Finalizada' : f:appealStatus(a.status)}</span></td>
           <td class="text-end"><a class="row-action" href="${ctx}/tocas/detail?id=${a.id}" aria-label="Ver expediente ${a.number}"><img src="${img}/icon-ojo.svg" width="20" height="20" alt=""> Ver</a></td>
         </tr>
       </c:forEach>

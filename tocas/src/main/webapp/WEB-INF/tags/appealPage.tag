@@ -9,6 +9,8 @@
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <%-- Modo consulta (?modo=consulta): se entra desde una ponencia finalizada; solo lectura, sin redactar ni concluir --%>
 <c:set var="consulta" value="${param.modo == 'consulta'}" scope="request"/>
+<%-- Toca terminada (concluida o con ponencia finalizada): todo se muestra cumplido, nada pendiente --%>
+<c:set var="terminada" value="${consulta or appeal.concluded or requestScope.schedulingLocked}" scope="request"/>
 <c:set var="mq" value="${consulta ? '&modo=consulta' : ''}"/>
 <c:set var="tabLabel" value="${tab == 'expediente' ? 'Expediente completo' : tab == 'ponencias' ? 'Ponencias' : tab == 'resolucion' ? 'Resolución' : tab == 'bitacora' ? 'Bitácora' : 'Resumen'}"/>
 <t:page title="Toca ${appeal.number}" subtitle="${appeal.parties} · ${appeal.originCourt}" active="tocas" crumb="Mis tocas › ${appeal.number} › ${tabLabel}">

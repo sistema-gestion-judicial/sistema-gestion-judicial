@@ -139,9 +139,26 @@ public class HearingService {
 
     /** No more hearings once the appeal is concluded or one of its hearings has finished (the toca is considered finished). */
     public boolean isSchedulingLocked(Appeal appeal) {
-        if (appeal.isConcluded()) return true;
+        return appeal.isConcluded() || hasFinishedHearing(hearingDao.findByAppeal(appeal.getId()));
+    }
+
+    /** Ids of the appeals shown as finished (concluded, or with a finished hearing), for list pages. */
+    public java.util.Set<Integer> finishedAppealIds(List<Appeal> appeals) {
+        java.util.Set<Integer> out = new java.util.HashSet<>();
+        List<Integer> ids = new ArrayList<>();
+        for (Appeal a : appeals) {
+            if (a.isConcluded()) out.add(a.getId()); else ids.add(a.getId());
+        }
+        if (ids.isEmpty()) return out;
+        for (Map.Entry<Integer, List<Hearing>> e : hearingDao.findByAppeals(ids).entrySet()) {
+            if (hasFinishedHearing(e.getValue())) out.add(e.getKey());
+        }
+        return out;
+    }
+
+    private static boolean hasFinishedHearing(List<Hearing> hearings) {
         LocalDate today = AppClock.today();
-        for (Hearing h : hearingDao.findByAppeal(appeal.getId())) {
+        for (Hearing h : hearings) {
             if (h.isDone() || (h.isUpcoming() && h.getDate().isBefore(today))) return true;
         }
         return false;
