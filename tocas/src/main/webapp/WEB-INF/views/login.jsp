@@ -11,8 +11,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="${ctx}/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
   <link rel="stylesheet" href="${ctx}/assets/css/styles.css?v=${requestScope.assetV}">
+  <c:if test="${not empty themeCss}"><style>${themeCss}</style></c:if>
 </head>
-<body class="login-body">
+<body class="login-body">${themeSvg}
 <%-- Figma: Login | Inicio de sesión (763:1468) --%>
 <div class="login-split">
   <aside class="login-left">

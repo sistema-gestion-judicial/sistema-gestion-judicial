@@ -13,6 +13,17 @@ public class CaseDocument {
     /** Link to the real PDF sent by Oficialía (http/https only); null for the sample documents. */
     private String url;
 
+    /** Signed hearing record uploaded by the magistrate: the hearing id (0 for any other document). */
+    private int hearingId;
+    /** That upload's file, relative to the upload dir (never shown, the PDF is served by /tocas/hearing/act). */
+    private String localFile;
+
+    public int getHearingId() { return hearingId; }
+    public void setHearingId(int hearingId) { this.hearingId = hearingId; }
+    public String getLocalFile() { return localFile; }
+    public void setLocalFile(String localFile) { this.localFile = localFile; }
+    public boolean isSignedAct() { return hearingId > 0; }
+
     public String getUrl() { return url; }
     public void setUrl(String url) { this.url = url; }
 

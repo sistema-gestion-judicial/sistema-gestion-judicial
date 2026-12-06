@@ -63,6 +63,16 @@ public class JdbcTocaDao {
     }
 
     /** The sala of the latest toca of that case file: it is forewarned and must hear the case file again. */
+    /** Active tocas (not concluded) per sala id; salas with none are absent. */
+    public java.util.Map<Integer, Integer> activeCountBySala() {
+        java.util.Map<Integer, Integer> counts = new java.util.HashMap<>();
+        for (int[] row : Tx.list(db, "SELECT sala_id, COUNT(*) AS n FROM tocas WHERE estado <> 'CONCLUIDA' GROUP BY sala_id",
+                Tx.NONE, rs -> new int[]{rs.getInt("sala_id"), rs.getInt("n")})) {
+            counts.put(row[0], row[1]);
+        }
+        return counts;
+    }
+
     public Optional<Integer> salaOfExpediente(String expediente) {
         return Tx.one(db, "SELECT sala_id FROM tocas WHERE expediente_origen = ? ORDER BY id DESC LIMIT 1",
             ps -> ps.setString(1, expediente), rs -> rs.getInt("sala_id"));

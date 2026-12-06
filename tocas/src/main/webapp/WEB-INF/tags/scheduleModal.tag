@@ -21,10 +21,8 @@
             <input class="field" type="date" id="hDate" name="date" value="${proposal.date}" min="${minDate}" required></div>
           <div class="col-5"><label class="mini-label" for="hTime">Hora</label>
             <input class="field" type="time" id="hTime" name="time" value="${proposal.time}" required></div>
-          <div class="col-12"><span class="mini-label" id="hTypeLabel">Tipo de ponencia</span>
-            <%-- Lo asigna el sistema según las ponencias previas; no se elige --%>
-            <div class="field field-static" aria-labelledby="hTypeLabel">${proposal.type == 'FIRST' ? '1.ª ponencia' : proposal.type == 'SECOND' ? '2.ª ponencia' : proposal.type == 'THIRD' ? '3.ª ponencia' : 'Sesión adicional'}</div>
-            <input type="hidden" name="type" value="${proposal.type}"></div>
+          <%-- El número de ponencia (1.ª, 2.ª…) lo asigna el sistema; no se elige ni se muestra como campo --%>
+          <input type="hidden" name="type" value="${proposal.type}">
         </div>
         <div class="info-box mt-3">Fecha propuesta por el sistema según la carga de trabajo. Puede cambiarla antes de agendar.</div>
       </div>

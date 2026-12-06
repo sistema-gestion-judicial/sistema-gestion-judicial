@@ -29,10 +29,13 @@ public class ChangePasswordController extends BaseController {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         User user = currentUser(request);
-        if (user == null) {
+        mx.edu.utez.judicial.tocas.domain.Domain.SessionUser admin = user == null ? AdminScreenController.admin(request) : null;
+        if (user == null && admin == null) {
             redirect(request, response, "/login");
             return;
         }
+        int userId = user != null ? user.getId() : admin.id();
+        String userEmail = user != null ? user.getEmail() : admin.email();
         String password = request.getParameter("password");
         String problem = problem(password, request.getParameter("confirmation"));
         if (problem != null) {
@@ -42,11 +45,11 @@ public class ChangePasswordController extends BaseController {
             return;
         }
         String salt = PasswordHasher.newSalt();
-        TocasDaos.users().updatePassword(user.getId(), PasswordHasher.hash(password, salt), salt, false);
-        TocasDaos.audit().log(user.getId(), "CAMBIAR_CONTRASENA", "users", user.getEmail());
+        TocasDaos.users().updatePassword(userId, PasswordHasher.hash(password, salt), salt, false);
+        TocasDaos.audit().log(userId, "CAMBIAR_CONTRASENA", "users", userEmail);
         request.getSession().removeAttribute(SCREEN_FLAG);
         request.getSession().removeAttribute(BaseApiServlet.MUST_CHANGE_PASSWORD);
-        redirect(request, response, "/home");
+        redirect(request, response, user != null ? "/home" : "/admin");
     }
 
     /** What is wrong with the new password, in Spanish; null when it can be used (the same rule as the API). */

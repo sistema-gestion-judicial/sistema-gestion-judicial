@@ -28,10 +28,6 @@ import java.util.regex.Pattern;
 public class ResolutionService {
     public static final long MAX_UPLOAD_BYTES = 20L * 1024 * 1024;
 
-    private static final Set<String> ALLOWED_TAGS = Set.of("b", "i", "u", "strong", "em", "ul", "ol", "li", "br", "p", "div", "span");
-    private static final Pattern TAG = Pattern.compile("<(/?)([a-zA-Z0-9]+)([^>]*)>");
-    private static final Pattern ALIGN = Pattern.compile("text-align\\s*:\\s*(left|right|center|justify)");
-    private static final Pattern ALIGN_ATTR = Pattern.compile("align\\s*=\\s*[\"']?(left|right|center|justify)");
     private static final Pattern PDF_PAGE = Pattern.compile("/Type\\s*/Page(?![s])");
 
     private final ResolutionDao resolutionDao = new ResolutionDao();
@@ -109,6 +105,10 @@ public class ResolutionService {
     /** Saves the draft. An autosave keeps the same version and writes no audit entry. */
     public Resolution saveDraft(User user, int appealId, String resultando, String considerando, String resuelve, boolean autosave) {
         Resolution r = requireDraft(user, appealId);
+        if (textLength(sanitize(resultando)) + textLength(sanitize(considerando)) + textLength(sanitize(resuelve)) == 0) {
+            if (autosave) return r; // nothing written yet: the empty draft is not saved
+            throw new BusinessException("La resolución está vacía. Escriba al menos una sección antes de guardarla.");
+        }
         applyContent(r, resultando, considerando, resuelve);
         if (!autosave) {
             r.setVersion(r.getVersion() + 1);
@@ -125,9 +125,16 @@ public class ResolutionService {
             resolutionDao.save(r);
             throw new BusinessException("Complete Resultando, Considerando y Resuelve antes de finalizar. El borrador se guardó.");
         }
-        if (!HearingService.hasFinishedHearing(hearingDao.findByAppeal(appealId))) {
+        List<Hearing> hearings = hearingDao.findByAppeal(appealId);
+        if (!HearingService.hasFinishedHearing(hearings)) {
             resolutionDao.save(r);
             throw new BusinessException(NEEDS_HELD_HEARING_MESSAGE);
+        }
+        Hearing pending = HearingService.pendingHearing(hearings);
+        if (pending != null) {
+            resolutionDao.save(r);
+            throw new BusinessException("La " + FormatUtils.hearingType(pending.getType()) + " del " + FormatUtils.dateNum(pending.getDate())
+                    + " sigue pendiente. Conclúyala antes de finalizar la resolución (si no se celebró, anótelo y conclúyala). El borrador se guardó.");
         }
         r.setStatus("FINALIZED");
         r.setFinalizedAt(AppClock.now());
@@ -211,34 +218,12 @@ public class ResolutionService {
 
     static int textLength(String html) {
         if (html == null) return 0;
-        return html.replaceAll("<[^>]*>", "").replace("&nbsp;", " ").trim().length();
+        return RichText.plain(html).length();
     }
 
-    /** Keeps only simple formatting tags (no scripts, no attributes except text alignment). */
+    /** Keeps only the editor's formatting (see RichText). */
     static String sanitize(String html) {
-        if (html == null) return "";
-        String s = html.replaceAll("(?is)<(script|style)[^>]*>.*?</\\1>", "");
-        Matcher m = TAG.matcher(s);
-        StringBuilder sb = new StringBuilder();
-        while (m.find()) {
-            String tag = m.group(2).toLowerCase();
-            String replacement = "";
-            if (ALLOWED_TAGS.contains(tag)) {
-                if (!m.group(1).isEmpty()) {
-                    replacement = "</" + tag + ">";
-                } else {
-                    replacement = "<" + tag;
-                    Matcher a = ALIGN.matcher(m.group(3));
-                    Matcher al = ALIGN_ATTR.matcher(m.group(3));
-                    if (a.find()) replacement += " style=\"text-align:" + a.group(1) + "\"";
-                    else if (al.find()) replacement += " style=\"text-align:" + al.group(1) + "\"";
-                    replacement += ">";
-                }
-            }
-            m.appendReplacement(sb, Matcher.quoteReplacement(replacement));
-        }
-        m.appendTail(sb);
-        return sb.toString().trim();
+        return RichText.sanitize(html);
     }
 
     private static byte[] placeholderPdf(String text) {

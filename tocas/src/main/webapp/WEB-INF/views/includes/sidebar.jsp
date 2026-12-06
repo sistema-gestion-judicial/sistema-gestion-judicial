@@ -14,10 +14,22 @@
 </svg>
 <aside class="sidebar" aria-label="Navegación principal">
   <span class="sb-glare" aria-hidden="true"></span>
-  <a class="sb-brand" href="${ctx}/home" aria-label="Tocas, inicio">
+  <c:set var="isAdmin" value="${param.variant == 'admin'}"/>
+  <a class="sb-brand" href="${ctx}${isAdmin ? '/admin#inicio' : '/home'}" aria-label="Tocas, inicio">
     <img src="${img}/logo-balanza.svg" width="88" height="88" alt="">
     <span>Tocas</span>
   </a>
+  <c:if test="${isAdmin}">
+  <%-- Administrador de Tocas: secciones de /admin (admin.js marca la activa) --%>
+  <nav class="sb-nav" aria-label="Administración">
+    <a class="sb-link" href="#inicio" data-nav="inicio"><img src="${img}/icon-inicio.svg" width="22" height="22" alt=""> Inicio</a>
+    <a class="sb-link" href="#asignar" data-nav="asignar"><img src="${img}/icon-gavel.svg" width="26" height="26" alt="" class="sb-ico-lg"> Sin magistrado</a>
+    <a class="sb-link sb-link-sm" href="#salas" data-nav="salas"><img src="${img}/icon-documento.svg" width="22" height="22" alt=""> Salas y magistrados</a>
+    <a class="sb-link" href="#bitacora" data-nav="bitacora"><img src="${img}/icon-calendario.svg" width="22" height="22" alt=""> Bitácora</a>
+    <a class="sb-link" href="#apariencia" data-nav="apariencia"><img src="${img}/icon-configuracion.svg" width="22" height="22" alt=""> Configuración</a>
+  </nav>
+  </c:if>
+  <c:if test="${!isAdmin}">
   <nav class="sb-nav">
     <a class="sb-link ${active == 'home' ? 'active' : ''}" href="${ctx}/home" ${active == 'home' ? 'aria-current="page"' : ''}><img src="${img}/icon-inicio.svg" width="22" height="22" alt=""> Inicio</a>
     <a class="sb-link ${active == 'tocas' ? 'active' : ''}" href="${ctx}/tocas" ${active == 'tocas' ? 'aria-current="page"' : ''}><img src="${img}/icon-gavel.svg" width="26" height="26" alt="" class="sb-ico-lg"> Mis tocas</a>
@@ -25,6 +37,7 @@
     <a class="sb-link sb-link-sm ${active == 'notifications' ? 'active' : ''}" href="${ctx}/notifications" ${active == 'notifications' ? 'aria-current="page"' : ''}><img src="${img}/icon-notificaciones.svg" width="22" height="22" alt=""> Notificaciones</a>
     <a class="sb-link ${active == 'settings' ? 'active' : ''}" href="${ctx}/settings" ${active == 'settings' ? 'aria-current="page"' : ''}><img src="${img}/icon-configuracion.svg" width="22" height="22" alt=""> Configuración</a>
   </nav>
+  </c:if>
   <div class="sb-foot">
     <c:set var="pm" value="${empty requestScope.persistMode ? '' : requestScope.persistMode}"/>
     <div class="sb-persist ${pm == 'MYSQL' ? 'is-mysql' : pm == 'RAM' ? 'is-ram' : ''}" id="persistBadge" data-url="${ctx}/api/v1/health?probe=1" data-mode="${pm}" role="status" aria-live="polite" title="Estado de la persistencia">

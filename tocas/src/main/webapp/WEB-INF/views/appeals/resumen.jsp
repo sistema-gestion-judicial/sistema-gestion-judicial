@@ -34,7 +34,7 @@
             <a class="btn btn-outline-g doc-open" href="${ctx}/tocas/detail?id=${appeal.id}&tab=expediente&doc=${d.id}${param.modo == 'consulta' ? '&modo=consulta' : ''}" aria-label="Abrir ${d.name}">Abrir</a></div>
         </c:forEach>
         </div>
-        <p class="panel-note">Mostrando ${recentDocs.size()} de ${totalDocs} actuaciones. El expediente completo incluye todas, desde la primera instancia.</p></c:if>
+        <p class="panel-note">Mostrando ${recentDocs.size()} de ${totalDocs} documentos. El expediente completo incluye todos, desde la primera instancia.</p></c:if>
       </section>
     </div>
     <div class="detail-col">

@@ -26,7 +26,7 @@
         <a class="${tab == 'expediente' ? 'active' : ''}" href="${ctx}/tocas/detail?id=${appeal.id}&tab=expediente${mq}">Expediente completo</a>
         <a class="${tab == 'ponencias' ? 'active' : ''}" href="${ctx}/tocas/detail?id=${appeal.id}&tab=ponencias${mq}">Ponencias</a>
         <a class="${tab == 'resolucion' ? 'active' : ''}" href="${ctx}/tocas/detail?id=${appeal.id}&tab=resolucion${mq}">Resolución</a>
-        <a class="${tab == 'bitacora' ? 'active' : ''}" href="${ctx}/tocas/detail?id=${appeal.id}&tab=bitacora${mq}">Bitácora</a>
+        <a class="${tab == 'bitacora' ? 'active' : ''}" href="${ctx}/tocas/detail?id=${appeal.id}&tab=bitacora${mq}">Historial</a>
       </nav>
       <a class="back-link" href="${ctx}/tocas"><img src="${ctx}/assets/img/figma/icon-volver.svg" width="24" height="24" alt=""> Volver a Mis tocas</a>
     </div>

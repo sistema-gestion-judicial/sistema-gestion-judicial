@@ -16,8 +16,8 @@
             <tr class="${h.id == selectedHearing.id ? 'row-selected' : ''}" ${h.id == selectedHearing.id ? 'aria-current="true"' : ''}>
               <td><strong>${f:dateNum(h.date)}</strong><small>${f:time12(h.time)}</small></td>
               <td><c:out value="${h.judgeName}"/></td><td>${f:hearingType(h.type)}</td>
-              <td><span class="tag ${h.done or terminada ? 'tag-green tag-dot' : h.inProgress ? 'tag-sage' : 'tag-tan'}">${terminada ? 'Concluida' : h.statusLabel}</span></td>
-              <td class="text-end"><a class="row-action" href="${ctx}/tocas/hearing?id=${h.id}"><t:icon name="eye" size="16"/> Ver</a></td>
+              <td><span class="tag ${h.done or terminada ? 'tag-green tag-dot' : h.inProgress ? 'tag-sage' : h.overdue ? 'tag-late' : 'tag-tan'}">${terminada ? 'Concluida' : h.statusLabel}</span></td>
+              <td class="text-end"><a class="row-action" href="${ctx}/tocas/detail?id=${appeal.id}&tab=ponencias&hearing=${h.id}${param.modo == 'consulta' ? '&modo=consulta' : ''}" aria-label="Mostrar el detalle de la ponencia del ${f:dateNum(h.date)}"><t:icon name="eye" size="16"/> Detalle</a></td>
             </tr>
           </c:forEach>
           </tbody></table></div>
@@ -43,7 +43,7 @@
           <c:otherwise><div class="log-list log-mini">
             <c:forEach var="e" items="${selectedHearing.entries}" varStatus="vs"><c:if test="${vs.index >= selectedHearing.entries.size() - 4}">
               <div class="log-item"><div class="log-head"><strong class="log-time">${f:timeSec(e.timestamp)}</strong><span class="tag tag-sage">${e.typeLabel}</span></div>
-                <p class="log-text"><c:out value="${e.text}"/></p></div>
+                <div class="log-text">${e.html}</div></div>
             </c:if></c:forEach>
             <c:if test="${selectedHearing.entries.size() > 4}"><p class="small text-muted m-0 pt-2">Se muestran las 4 más recientes.</p></c:if>
           </div></c:otherwise></c:choose>

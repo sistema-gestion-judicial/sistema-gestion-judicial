@@ -88,6 +88,35 @@ class ChamberOptionsTest {
         assertEquals(null, ServiceAccess.materiaOrNull("Laboral"));
     }
 
+    @Test
+    void assignsTheSalaWithTheFewestActiveTocasWhateverItsSubjectMatter() {
+        List<Sala> salas = List.of(withMagistrate(1, "CIV", "DISPONIBLE", 11), withMagistrate(2, "FAM", "OCUPADA", 12),
+            withMagistrate(3, "PEN", "DISPONIBLE", 13), sala(4, "Sala sin titular", "MER", "DISPONIBLE"));
+
+        List<Map<String, Object>> options = ChamberOptions.leastLoaded(salas, null, Map.of(1, 5, 2, 1, 3, 2));
+
+        assertEquals(List.of("2"), codes(options));
+        assertEquals(1, options.get(0).get("activeAppeals"));
+    }
+
+    @Test
+    void breaksTiesWithTheAvailableSalaAndKeepsTheForewarnedOne() {
+        List<Sala> salas = List.of(withMagistrate(1, "CIV", "OCUPADA", 11), withMagistrate(2, "FAM", "DISPONIBLE", 12));
+
+        assertEquals(List.of("2"), codes(ChamberOptions.leastLoaded(salas, null, Map.of())));
+        assertEquals(List.of("1"), codes(ChamberOptions.leastLoaded(salas, 1, Map.of(1, 9))));
+    }
+
+    @Test
+    void usesASalaWithoutMagistrateOnlyWhenNoneHasOneAndNeverAnswersEmptyWhileThereAreSalas() {
+        assertEquals(List.of("3"), codes(ChamberOptions.leastLoaded(SALAS, null, Map.of(1, 1, 2, 1, 4, 1))));
+        assertEquals(List.of(), ChamberOptions.leastLoaded(List.of(), null, Map.of()));
+    }
+
+    private static Sala withMagistrate(int id, String materia, String estado, int magistrateId) {
+        return new Sala(id, "Sala " + id, "Edificio " + id, materia, magistrateId, "Magistrado " + id, estado, null, "CVA");
+    }
+
     private static Sala sala(int id, String name, String materia, String estado) {
         return sala(id, name, materia, estado, "CVA");
     }

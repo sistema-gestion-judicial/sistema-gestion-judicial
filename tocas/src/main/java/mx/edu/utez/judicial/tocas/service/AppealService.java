@@ -93,7 +93,7 @@ public class AppealService {
     private Hearing nextHearing(List<Hearing> hearings, LocalDate today) {
         Hearing best = null;
         for (Hearing h : hearings) {
-            if (!"UPCOMING".equals(h.getStatus()) || h.getDate().isBefore(today)) continue;
+            if (!"UPCOMING".equals(h.getStatus())) continue;
             if (best == null || h.getDate().isBefore(best.getDate())) best = h;
         }
         return best;
@@ -134,6 +134,19 @@ public class AppealService {
         if (!r.isSigned()) {
             throw new BusinessException("Debe cargar el PDF firmado antes de concluir la toca.");
         }
+        List<Hearing> hearings = hearingDao.findByAppeal(appealId);
+        Hearing pending = HearingService.pendingHearing(hearings);
+        if (pending != null) {
+            throw new BusinessException("La " + FormatUtils.hearingType(pending.getType()) + " del " + FormatUtils.dateNum(pending.getDate())
+                    + " sigue pendiente. Conclúyala antes de concluir la toca.");
+        }
+        List<Hearing> missing = HearingService.missingSignedActs(hearings, documentDao.findByAppeal(appeal));
+        if (!missing.isEmpty()) {
+            Hearing m = missing.get(0);
+            throw new BusinessException("Falta subir el acta firmada de la " + FormatUtils.hearingType(m.getType()) + " del "
+                    + FormatUtils.dateNum(m.getDate()) + (missing.size() > 1 ? " y de otras " + (missing.size() - 1) + " ponencias" : "")
+                    + ". Súbala desde la ponencia, en «Acta firmada».");
+        }
         appeal.setStatus("CONCLUDED");
         appeal.setConcludedDate(AppClock.today());
         appealDao.update(appeal);
@@ -171,7 +184,7 @@ public class AppealService {
         Hearing upcoming = null;
         Hearing lastDone = null;
         for (Hearing h : hearings) {
-            if ("UPCOMING".equals(h.getStatus()) && !h.getDate().isBefore(today)) {
+            if ("UPCOMING".equals(h.getStatus())) {
                 if (upcoming == null || h.getDate().isBefore(upcoming.getDate())) upcoming = h;
             } else if (lastDone == null || h.getDate().isAfter(lastDone.getDate())) {
                 lastDone = h;

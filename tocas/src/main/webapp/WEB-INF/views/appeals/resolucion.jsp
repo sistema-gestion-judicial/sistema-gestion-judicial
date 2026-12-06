@@ -9,7 +9,7 @@
 <%-- modo consulta: la toca se presenta como terminada --%>
 <c:set var="cq" value="${terminada}"/>
 <c:set var="noWrite" value="${ro or resolutionLocked}"/>
-<c:set var="canConclude" value="${resolution != null && resolution.finalized && resolution.signed && !ro}"/>
+<c:set var="canConclude" value="${resolution != null && resolution.finalized && resolution.signed && empty pendingHearing && missingActs == 0 && !ro}"/>
 <t:appealPage appeal="${appeal}" tab="resolucion">
   <jsp:attribute name="actions">
     <c:if test="${!ro && resolution != null}">
@@ -74,6 +74,9 @@
         <ol class="timeline no-line">
           <li class="${cf ? 'tl-DONE' : 'tl-PENDING'}"><t:icon name="${cf ? 'check-filled' : 'ring'}" size="16"/><div><strong>Resolución finalizada</strong><small>${cf ? 'Cumplido' : 'Pendiente'}</small></div></li>
           <li class="${cs ? 'tl-DONE' : 'tl-PENDING'}"><t:icon name="${cs ? 'check-filled' : 'ring'}" size="16"/><div><strong>PDF firmado cargado</strong><small>${cs ? 'Cumplido' : 'Pendiente'}</small></div></li>
+          <c:set var="cp" value="${empty pendingHearing or terminada}"/><c:set var="ca" value="${missingActs == 0 or terminada}"/>
+          <li class="${cp ? 'tl-DONE' : 'tl-PENDING'}"><t:icon name="${cp ? 'check-filled' : 'ring'}" size="16"/><div><strong>Sin ponencias pendientes</strong><small>${cp ? 'Cumplido' : f:hearingType(pendingHearing.type).concat(' pendiente del ').concat(f:dateNum(pendingHearing.date))}</small></div></li>
+          <li class="${ca ? 'tl-DONE' : 'tl-PENDING'}"><t:icon name="${ca ? 'check-filled' : 'ring'}" size="16"/><div><strong>Actas firmadas de las ponencias</strong><small>${ca ? 'Cumplido' : 'Faltan '.concat(missingActs).concat(missingActs == 1 ? ' acta' : ' actas')}</small></div></li>
         </ol></section>
     </div>
   </div>

@@ -37,6 +37,8 @@ public class AuthFilter implements Filter {
         }
 
         request.setAttribute("assetV", ASSET_VERSION);
+        request.setAttribute("themeCss", mx.edu.utez.judicial.tocas.service.ThemeService.css(request.getContextPath()));
+        request.setAttribute("themeSvg", mx.edu.utez.judicial.tocas.service.ThemeService.svg());
         response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         response.setHeader("Pragma", "no-cache");
 
@@ -47,6 +49,18 @@ public class AuthFilter implements Filter {
 
         HttpSession session = request.getSession(false);
         boolean loggedIn = session != null && session.getAttribute("user") != null;
+        if (!loggedIn && mx.edu.utez.judicial.tocas.controller.AdminScreenController.admin(request) != null) {
+            // The Tocas administrator only has the administration screens (and a temporary password goes first)
+            boolean mustChange = session.getAttribute(ChangePasswordController.SCREEN_FLAG) != null;
+            boolean allowed = path.equals("/logout") || path.equals("/cambiar-contrasena")
+                || (!mustChange && (path.equals("/admin") || path.equals("/login")));
+            if (allowed) {
+                chain.doFilter(req, res);
+            } else {
+                response.sendRedirect(request.getContextPath() + (mustChange ? "/cambiar-contrasena" : "/admin"));
+            }
+            return;
+        }
         if (loggedIn && session.getAttribute(ChangePasswordController.SCREEN_FLAG) != null
                 && !path.equals("/cambiar-contrasena") && !path.equals("/logout")) {
             response.sendRedirect(request.getContextPath() + "/cambiar-contrasena");

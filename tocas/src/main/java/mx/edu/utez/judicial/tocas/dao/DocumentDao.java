@@ -16,7 +16,32 @@ import java.util.List;
 public class DocumentDao {
 
     public List<CaseDocument> findByAppeal(Appeal appeal) {
-        return Persistence.call(() -> JdbcLegacyStore.documents(appeal.getId()), () -> template(appeal));
+        return Persistence.call(() -> JdbcLegacyStore.documents(appeal.getId()), () -> {
+            List<CaseDocument> docs = template(appeal);
+            docs.addAll(RAM_UPLOADS.getOrDefault(appeal.getId(), List.of()));
+            return docs;
+        });
+    }
+
+    /** Documents uploaded in RAM mode (lost on restart, like the rest of the RAM data). */
+    private static final java.util.Map<Integer, List<CaseDocument>> RAM_UPLOADS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.atomic.AtomicInteger RAM_IDS = new java.util.concurrent.atomic.AtomicInteger(900_000);
+
+    /** Adds the signed record of a hearing to the toca's case file (second instance). */
+    public void addSignedAct(Appeal appeal, int hearingId, String title, int pages, String localFile, LocalDate date) {
+        Persistence.run(() -> JdbcLegacyStore.addDocument(appeal.getId(), title, pages, "local:" + localFile, date), () -> {
+            CaseDocument d = new CaseDocument();
+            d.setId(RAM_IDS.incrementAndGet());
+            d.setAppealId(appeal.getId());
+            d.setName(title);
+            d.setPages(pages);
+            d.setDate(date);
+            d.setInstance("APPEAL");
+            d.setCourt(appeal.getRoomName());
+            d.setHearingId(hearingId);
+            d.setLocalFile(localFile);
+            RAM_UPLOADS.computeIfAbsent(appeal.getId(), k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(d);
+        });
     }
 
     /** The sample documents of an appeal (used in RAM mode and to seed MySQL). */
