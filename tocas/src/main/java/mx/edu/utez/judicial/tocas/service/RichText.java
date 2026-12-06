@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 public final class RichText {
     private static final Set<String> ALLOWED_TAGS = Set.of("b", "i", "u", "strong", "em", "ul", "ol", "li", "br", "p", "div", "span", "font");
     private static final Pattern TAG = Pattern.compile("<(/?)([a-zA-Z0-9]+)([^>]*)>");
+    private static final Pattern EDITOR_TAG = Pattern.compile("(?i)</?(b|i|u|strong|em|ul|ol|li|br|p|div|span|font)\\b[^>]*>");
     private static final Pattern ALIGN = Pattern.compile("text-align\\s*:\\s*(left|right|center|justify)");
     private static final Pattern ALIGN_ATTR = Pattern.compile("align\\s*=\\s*[\"']?(left|right|center|justify)");
     private static final Pattern SIZE_ATTR = Pattern.compile("size\\s*=\\s*[\"']?([1-7])");
@@ -75,7 +76,7 @@ public final class RichText {
      */
     public static String toHtml(String text) {
         if (text == null) return "";
-        if (TAG.matcher(text).find()) return sanitize(text);
+        if (EDITOR_TAG.matcher(text).find()) return sanitize(text);
         return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
             .replace("\r\n", "\n").replace("\n", "<br>");
     }

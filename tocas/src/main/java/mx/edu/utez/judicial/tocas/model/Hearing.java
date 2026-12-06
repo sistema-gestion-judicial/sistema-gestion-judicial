@@ -60,5 +60,7 @@ public class Hearing {
     public String getStatusLabel() { return isDone() ? "Concluida" : isInProgress() ? "En curso" : isOverdue() ? "Atrasada" : "Próxima"; }
 
     public boolean isUpcoming() { return "UPCOMING".equals(status); }
+    /** Scheduled for a later day: nothing can be recorded yet (the record opens on its day). */
+    public boolean isBeforeItsDay() { return date != null && date.isAfter(mx.edu.utez.judicial.tocas.service.AppClock.today()); }
     public boolean isDone() { return "DONE".equals(status); }
 }

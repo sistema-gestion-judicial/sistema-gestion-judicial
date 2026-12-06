@@ -188,7 +188,10 @@ public final class ThemeService {
         double[] target = rgbOf(hsl[0], hsl[1], ref[2]);
         int bestAngle = 0;
         double bestSat = 1, bestErr = Double.MAX_VALUE;
-        for (int angle = 0; angle < 360; angle++) {
+        // black, white or gray main color: the stripe becomes plain gray (saturate 0), no search needed
+        int searchUpTo = hsl[1] < 0.08 ? 0 : 360;
+        if (searchUpTo == 0) bestSat = 0;
+        for (int angle = 0; angle < searchUpTo; angle++) {
             double[] rotated = apply(hueRotate(angle), HERO_GREEN);
             for (int k = 0; k <= 60; k++) {
                 double sat = k / 20.0;

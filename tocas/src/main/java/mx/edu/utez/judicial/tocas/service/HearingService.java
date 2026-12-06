@@ -288,6 +288,10 @@ public class HearingService {
     public synchronized HearingEntry addEntry(User user, int hearingId, String type, String text) {
         Hearing h = getOwned(user, hearingId);
         if (h.isDone()) throw new BusinessException("La ponencia ya fue concluida. El registro no puede modificarse.");
+        if (h.isBeforeItsDay()) {
+            throw new BusinessException("La ponencia está programada para el " + FormatUtils.dateNum(h.getDate())
+                + ". El registro se habilita ese día; si necesita celebrarla antes, reprográmela.");
+        }
         // written with the rich text editor: only its formatting is kept; the limit counts the visible text
         String clean = RichText.sanitize(text == null ? "" : text);
         String plain = RichText.plain(clean);
@@ -317,6 +321,7 @@ public class HearingService {
     public synchronized Hearing finish(User user, int hearingId) {
         Hearing h = getOwned(user, hearingId);
         if (h.isDone()) throw new BusinessException("La ponencia ya fue concluida.");
+        if (h.isBeforeItsDay()) throw new BusinessException("La ponencia se concluye a partir del " + FormatUtils.dateNum(h.getDate()) + ", el día programado.");
         if (h.getEntries().isEmpty()) throw new BusinessException("Agregue al menos una anotación antes de concluir la ponencia.");
         h.setStatus("DONE");
         h.setFinishedAt(AppClock.now());

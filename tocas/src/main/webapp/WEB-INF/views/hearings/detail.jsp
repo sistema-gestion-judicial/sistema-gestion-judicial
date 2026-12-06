@@ -12,7 +12,7 @@
   <jsp:attribute name="actions">
     <c:if test="${not empty entries}"><a class="btn btn-outline-g" href="${ctx}/tocas/hearing/print?id=${hearing.id}">Imprimir registro</a></c:if>
     <c:if test="${hearing.upcoming and empty entries and not appeal.concluded}"><button class="btn btn-outline-g" type="button" data-bs-toggle="modal" data-bs-target="#rescheduleModal">Reprogramar</button></c:if>
-    <c:if test="${!hearing.done}">
+    <c:if test="${!hearing.done and !hearing.beforeItsDay}">
       <button class="btn btn-dark-g" type="submit" form="finishForm"
               data-confirm="¿Desea concluir la ${typeName} de la toca ${appeal.number}?"
               data-confirm-title="CONCLUIR PONENCIA"
@@ -39,9 +39,13 @@
             <div class="log-text">${e.html}</div>
           </div>
         </c:forEach>
-        <c:if test="${empty entries}"><p class="text-muted p-4 m-0">Aún no hay anotaciones. Agregue la primera para iniciar el registro.</p></c:if>
+        <c:if test="${empty entries}"><p class="text-muted p-4 m-0">${hearing.beforeItsDay ? 'Aún no hay anotaciones.' : 'Aún no hay anotaciones. Agregue la primera para iniciar el registro.'}</p></c:if>
       </div>
       <c:choose>
+      <c:when test="${!hearing.done and hearing.beforeItsDay}">
+        <div class="info-box m-3">La ponencia está programada para el ${f:dateNum(hearing.date)} a las ${f:time12(hearing.time)}
+          El registro de lo ocurrido se habilita ese día. Si necesita celebrarla antes, use «Reprogramar».</div>
+      </c:when>
       <c:when test="${!hearing.done}">
         <form class="log-form" id="entryForm" method="post" action="${ctx}/tocas/hearing/entry" data-rich="text">
           <input type="hidden" name="id" value="${hearing.id}">
@@ -121,7 +125,7 @@
       <input type="hidden" name="id" value="${hearing.id}">
       <div class="modal-head"><h2>Reprogramar ponencia</h2><button type="button" class="modal-x" data-bs-dismiss="modal" aria-label="Cerrar"><t:icon name="close" size="16"/></button></div>
       <div class="modal-body-g">
-        <p class="small">${typeName} de la toca ${appeal.number}, agendada para el ${f:dateNum(hearing.date)} a las ${f:time12(hearing.time)}.</p>
+        <p class="small">${typeName} de la toca ${appeal.number}, agendada para el ${f:dateNum(hearing.date)} a las ${f:time12(hearing.time)}</p>
         <div class="row g-3">
           <div class="col-6"><label class="mini-label" for="rDate">Nueva fecha</label>
             <input class="field" type="date" id="rDate" name="date" value="${hearing.date}" min="${minDate}" required></div>
