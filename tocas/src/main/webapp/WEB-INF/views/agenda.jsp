@@ -17,8 +17,11 @@
           <div class="cal-grid">
             <c:forEach var="d" items="${days}">
               <c:choose>
+                <c:when test="${d.inMonth and d.state == 'CONCLUDED'}">
+                  <span class="cal-day done locked${d.today ? ' today' : ''}" aria-label="${d.date.dayOfMonth}: ${d.count == 1 ? 'ponencia concluida' : 'ponencias concluidas'}" title="Ponencia concluida"><span>${d.date.dayOfMonth}</span></span>
+                </c:when>
                 <c:when test="${d.inMonth}">
-                  <a class="cal-day ${d.state == 'UPCOMING' ? 'up' : d.state == 'DONE' ? 'done' : ''}${d.selected ? ' sel' : ''}${d.today ? ' today' : ''}" href="?month=${f:isoMonth(monthStart)}&date=${d.date}"><span>${d.date.dayOfMonth}</span></a>
+                  <a class="cal-day ${d.state == 'UPCOMING' ? 'up' : ''}${d.selected ? ' sel' : ''}${d.today ? ' today' : ''}" href="?month=${f:isoMonth(monthStart)}&date=${d.date}"><span>${d.date.dayOfMonth}</span></a>
                 </c:when>
                 <c:otherwise><span class="cal-day muted"><span>${d.date.dayOfMonth}</span></span></c:otherwise>
               </c:choose>
@@ -38,8 +41,20 @@
           <div class="up-body">
             <p class="up-count">${dayHearings.size()}${dayHearings.size() == 1 ? ' ponencia' : ' ponencias'}</p>
             <c:forEach var="h" items="${dayHearings}">
-              <t:hearingCard hearing="${h}" href="${ctx}/tocas/detail?id=${h.appealId}&tab=ponencias&hearing=${h.id}"/>
-              <a class="btn btn-outline-g" href="${ctx}/tocas/detail?id=${h.appealId}${h.done ? '&modo=consulta' : ''}">${h.done ? 'Consultar toca' : 'Abrir toca'}</a>
+              <c:choose>
+                <c:when test="${h.done or h.appeal.concluded}">
+                  <%-- ponencia concluida o toca concluida: se muestra, pero ya no se abre --%>
+                  <div class="hearing-card is-locked">
+                    <span class="hc-date"><strong>${f:dayNum(h.date)}</strong><small>${f:monthAbbr(h.date)}</small></span>
+                    <span class="hc-body"><strong>${h.appeal.number}</strong><span>${h.appeal.originCourt}</span><span class="hc-parties">${h.appeal.parties}</span></span>
+                    <span class="tag hc-tag tag-green">Concluida</span>
+                  </div>
+                </c:when>
+                <c:otherwise>
+                  <t:hearingCard hearing="${h}" href="${ctx}/tocas/detail?id=${h.appealId}&tab=ponencias&hearing=${h.id}"/>
+                  <a class="btn btn-outline-g" href="${ctx}/tocas/detail?id=${h.appealId}">Abrir toca</a>
+                </c:otherwise>
+              </c:choose>
             </c:forEach>
             <c:if test="${empty dayHearings}"><p class="up-empty">No hay ponencias este día.</p></c:if>
             <a class="up-all" href="?month=${f:isoMonth(monthStart)}"><img class="flip-x" src="${img}/icon-flecha-derecha.svg" width="14" height="14" alt=""> Volver a próximas ponencias</a>

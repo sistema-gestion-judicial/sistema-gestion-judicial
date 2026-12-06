@@ -10,7 +10,7 @@
     <form class="filter-bar" method="get" action="${ctx}/tocas">
       <label class="search-box glass-field"><img class="search-ico" src="${img}/icon-buscar.svg" width="20" height="20" alt=""><input type="search" name="q" value="<c:out value='${q}'/>" placeholder="Buscar por folio, juzgado o partes" aria-label="Buscar"></label>
       <%-- Estado: menú propio con el mismo vidrio que el campo cerrado (el select nativo se abría con el estilo del sistema) --%>
-      <c:set var="statusLabel" value="${status == 'NEW' ? 'Nuevas' : status == 'UPCOMING' ? 'Próximas' : status == 'CONCLUDED' ? 'Concluidas' : 'Todas las tocas'}"/>
+      <c:set var="statusLabel" value="${status == 'NEW' ? 'Nuevas' : status == 'UPCOMING' ? 'Próximas' : status == 'CONCLUDED' ? 'Concluidas' : status == 'PENDING' ? 'Por resolver' : 'Todas las tocas'}"/>
       <div class="dropdown glass-select">
         <input type="hidden" name="status" value="<c:out value='${status}'/>" id="statusInput">
         <button type="button" class="range-btn select-btn glass-field" data-bs-toggle="dropdown" data-bs-offset="0,8" aria-expanded="false" aria-label="Estado: ${statusLabel}">
@@ -21,6 +21,7 @@
           <li><button type="button" class="dropdown-item js-status-option${status == 'NEW' ? ' active' : ''}" data-value="NEW"${status == 'NEW' ? ' aria-current="true"' : ''}>Nuevas</button></li>
           <li><button type="button" class="dropdown-item js-status-option${status == 'UPCOMING' ? ' active' : ''}" data-value="UPCOMING"${status == 'UPCOMING' ? ' aria-current="true"' : ''}>Próximas</button></li>
           <li><button type="button" class="dropdown-item js-status-option${status == 'CONCLUDED' ? ' active' : ''}" data-value="CONCLUDED"${status == 'CONCLUDED' ? ' aria-current="true"' : ''}>Concluidas</button></li>
+          <li><button type="button" class="dropdown-item js-status-option${status == 'PENDING' ? ' active' : ''}" data-value="PENDING"${status == 'PENDING' ? ' aria-current="true"' : ''}>Por resolver</button></li>
         </ul>
       </div>
       <div class="dropdown">
@@ -49,8 +50,8 @@
         <tr>
           <td><strong>${a.number}</strong><small><c:out value="${a.originCourt}"/></small></td>
           <td><c:out value="${a.plaintiff}"/><small>vs. <c:out value="${a.defendant}"/></small></td>
-          <td><c:choose><c:when test="${not empty a.nextHearing}">${f:dateShort(a.nextHearing.date)}</c:when><c:otherwise><span class="muted-text">Sin ponencia</span></c:otherwise></c:choose></td>
-          <td><span class="tag ${a.stage == 'CONCLUDED' ? 'tag-green' : a.stage == 'UPCOMING' ? 'tag-tan' : 'tag-blue'} tag-dot">${f:appealStage(a.stage)}</span></td>
+          <td><c:choose><c:when test="${not empty a.nextHearing}">${f:dateShort(a.nextHearing.date)}</c:when><c:otherwise><span class="muted-text">${a.resolutionPending ? 'Ponencia concluida' : 'Sin ponencia'}</span></c:otherwise></c:choose></td>
+          <td><span class="tag ${a.stage == 'CONCLUDED' ? 'tag-green' : a.stage == 'UPCOMING' ? 'tag-tan' : 'tag-blue'} tag-dot">${f:appealStage(a.stage)}</span><c:if test="${a.resolutionPending}"><small class="pending-mark">Resolución pendiente</small></c:if></td>
           <td class="text-end"><a class="row-action" href="${ctx}/tocas/detail?id=${a.id}" aria-label="Ver expediente ${a.number}"><img src="${img}/icon-ojo.svg" width="20" height="20" alt=""> Ver</a></td>
         </tr>
       </c:forEach>

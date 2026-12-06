@@ -23,7 +23,7 @@
     <div class="col-lg-8">
       <section class="panel mb-3"><div class="panel-head"><h2>Versión digital</h2></div>
         <c:choose>
-        <c:when test="${empty resolution}"><div class="p-3"><p class="small text-muted">${empty hearings ? 'La resolución se redacta una vez agendada la ponencia.' : 'Aún no se ha iniciado la redacción de la resolución.'}</p></div></c:when>
+        <c:when test="${empty resolution}"><div class="p-3"><p class="small text-muted">${resolutionLocked and not empty resolutionLockReason ? resolutionLockReason : 'Aún no se ha iniciado la redacción de la resolución.'}</p></div></c:when>
         <c:otherwise>
           <div class="data-grid cols-3">
             <div><span>Estado</span><strong>${cq ? 'Finalizada' : f:resolutionStatus(resolution.status)}</strong></div>
@@ -34,7 +34,7 @@
             <a class="btn btn-outline-g btn-sm" href="${ctx}${resolution.draft && !noWrite ? '/tocas/resolution/edit' : '/tocas/resolution/preview'}?id=${appeal.id}">Abrir</a></div>
           <div class="p-3">
             <c:if test="${resolution.draft && !noWrite}"><p class="small">Al finalizar, la resolución ya no podrá editarse.</p></c:if>
-            <c:if test="${resolution.draft && !noWrite && !hearingHeld}"><div class="info-box mb-3">Puede redactar el proyecto desde ahora. Se finaliza después de celebrar y finalizar la ponencia${empty pendingHearing ? '' : ' del '.concat(f:dateNum(pendingHearing.date))}.</div></c:if>
+            <c:if test="${resolution.draft && !noWrite && !hearingHeld}"><div class="info-box mb-3">Puede redactar el proyecto desde ahora. Se finaliza después de concluir la ponencia${empty pendingHearing ? '' : ' del '.concat(f:dateNum(pendingHearing.date))}.</div></c:if>
             <c:if test="${resolutionLocked && !appeal.concluded && !cq}"><div class="info-box mb-3"><c:out value="${resolutionLockReason}"/></div></c:if>
             <c:if test="${resolution.finalized or cq}"><div class="info-box mb-3">Resolución finalizada. Ya no puede editarse.</div></c:if>
             <div class="d-flex flex-wrap gap-2">

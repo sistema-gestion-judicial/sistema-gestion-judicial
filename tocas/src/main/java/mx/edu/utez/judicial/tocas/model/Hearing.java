@@ -55,7 +55,7 @@ public class Hearing {
 
     /** Upcoming hearing that already has annotations. */
     public boolean isInProgress() { return "UPCOMING".equals(status) && !entries.isEmpty(); }
-    public String getStatusLabel() { return isDone() ? "Finalizada" : isInProgress() ? "En curso" : "Próxima"; }
+    public String getStatusLabel() { return isDone() ? "Concluida" : isInProgress() ? "En curso" : "Próxima"; }
 
     public boolean isUpcoming() { return "UPCOMING".equals(status); }
     public boolean isDone() { return "DONE".equals(status); }

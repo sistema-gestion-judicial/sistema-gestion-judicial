@@ -10,6 +10,7 @@
     <div class="stat"><div class="stat-num">${assignedCount}</div><div class="stat-label">Tocas asignadas</div></div>
     <div class="stat"><div class="stat-num">${hearingsIn15Days}</div><div class="stat-label">Ponencias en 15 días</div></div>
     <div class="stat"><div class="stat-num">${draftCount}</div><div class="stat-label">Resolución en borrador</div></div>
+    <a class="stat stat-link" href="${ctx}/tocas?status=PENDING"><div class="stat-num">${pendingResolutionCount}</div><div class="stat-label">Por resolver</div></a>
     <div class="stat"><div class="stat-num">${unreadCount}</div><div class="stat-label">Avisos sin leer</div></div>
   </div>
   <div class="home-grid">
@@ -26,7 +27,7 @@
       <div class="notice-list">
         <c:forEach var="n" items="${notices}">
           <a class="notice ${n.read ? '' : 'unread'}" href="${ctx}/notifications/open?id=${n.id}">
-            <img class="notice-ico" width="32" height="32" alt="" src="${img}/${n.type == 'NEW_APPEAL' ? 'aviso-documento' : n.type == 'FILE_RECEIVED' ? 'aviso-bandeja' : 'aviso-calendario'}.svg">
+            <img class="notice-ico" width="32" height="32" alt="" src="${img}/${n.type == 'NEW_APPEAL' or n.type == 'RESOLUTION_PENDING' ? 'aviso-documento' : n.type == 'FILE_RECEIVED' ? 'aviso-bandeja' : 'aviso-calendario'}.svg">
             <span class="notice-body"><strong><c:out value="${n.title}"/></strong><span><c:out value="${n.message}"/></span><small>${f:dateTime24(n.createdAt)}</small></span>
           </a>
         </c:forEach>

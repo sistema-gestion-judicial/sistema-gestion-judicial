@@ -33,6 +33,19 @@ public class AppealService {
         return appeal;
     }
 
+    /**
+     * "Resolución pendiente": the toca is still open, a hearing was already held and the resolution is not finalized.
+     * It is only a mark to find these tocas; the toca state stays Próxima until it is concluded.
+     */
+    public static boolean isResolutionPending(Appeal a, List<Hearing> hearings, Resolution resolution) {
+        return !a.isConcluded() && HearingService.hasFinishedHearing(hearings) && (resolution == null || !resolution.isFinalized());
+    }
+
+    /** How many tocas of the judge are waiting for their resolution (Inicio, "Por resolver"). */
+    public int countPendingResolution(User user) {
+        return search(user, "", "PENDING", null, null, 1).getTotal();
+    }
+
     public PageResult<Appeal> search(User user, String query, String status, LocalDate from, LocalDate to, int page) {
         LocalDate today = AppClock.today();
         String needle = query == null ? "" : query.trim().toLowerCase();
@@ -53,9 +66,11 @@ public class AppealService {
             a.setNextHearing(nextHearing(mine, today));
             a.setResolution(resolutionsByAppeal.get(a.getId()));
             a.setStage(HearingService.stageOf(a, mine, a.getResolution()));
+            a.setResolutionPending(isResolutionPending(a, mine, a.getResolution()));
         }
-        // status filter = stage: NEW, UPCOMING or CONCLUDED
-        if (!status.isEmpty()) filtered.removeIf(a -> !status.equals(a.getStage()));
+        // status filter = stage: NEW, UPCOMING or CONCLUDED; PENDING = "Por resolver" (a mark, not a state)
+        if ("PENDING".equals(status)) filtered.removeIf(a -> !a.isResolutionPending());
+        else if (!status.isEmpty()) filtered.removeIf(a -> !status.equals(a.getStage()));
         filtered.sort((x, y) -> {
             Hearing hx = x.getNextHearing();
             Hearing hy = y.getNextHearing();

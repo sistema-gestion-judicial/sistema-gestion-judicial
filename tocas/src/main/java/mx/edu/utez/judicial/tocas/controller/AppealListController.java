@@ -20,7 +20,7 @@ public class AppealListController extends BaseController {
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         String query = stringParam(request, "q");
         String status = stringParam(request, "status");
-        if (!java.util.Set.of("NEW", "UPCOMING", "CONCLUDED").contains(status)) status = "";
+        if (!java.util.Set.of("NEW", "UPCOMING", "CONCLUDED", "PENDING").contains(status)) status = "";
         LocalDate from = dateParam(request, "from");
         LocalDate to = dateParam(request, "to");
         int page = intParam(request, "page", 1);

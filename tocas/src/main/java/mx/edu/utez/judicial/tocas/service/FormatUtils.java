@@ -88,7 +88,7 @@ public final class FormatUtils {
         };
     }
 
-    /** Label of the stage of a toca: Nueva → Próxima → Finalizada → Concluida. */
+    /** Label of the stage of a toca: Nueva → Próxima → Concluida. */
     public static String appealStage(String stage) {
         return switch (stage == null ? "" : stage) {
             case "UPCOMING" -> "Próxima";
@@ -102,7 +102,7 @@ public final class FormatUtils {
     }
 
     public static String hearingStatus(String status) {
-        return "DONE".equals(status) ? "Finalizada" : "Próxima";
+        return "DONE".equals(status) ? "Concluida" : "Próxima";
     }
 
     public static String resolutionStatus(String status) {

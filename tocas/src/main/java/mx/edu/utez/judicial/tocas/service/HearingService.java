@@ -82,7 +82,7 @@ public class HearingService {
         LocalDate today = AppClock.today();
         List<Hearing> result = new ArrayList<>();
         for (Hearing h : byJudge(user)) {
-            if (h.isUpcoming() && !h.getDate().isBefore(today)) result.add(h);
+            if (h.isUpcoming() && !isConcluded(h) && !h.getDate().isBefore(today)) result.add(h);
             if (result.size() == limit) break;
         }
         return result;
@@ -259,7 +259,7 @@ public class HearingService {
 
     public synchronized HearingEntry addEntry(User user, int hearingId, String type, String text) {
         Hearing h = getOwned(user, hearingId);
-        if (h.isDone()) throw new BusinessException("La ponencia ya fue finalizada. El registro no puede modificarse.");
+        if (h.isDone()) throw new BusinessException("La ponencia ya fue concluida. El registro no puede modificarse.");
         String clean = text == null ? "" : text.trim();
         if (clean.isEmpty()) throw new BusinessException("Escriba lo que sucede en la ponencia antes de agregar la anotación.");
         if (clean.length() > 2000) throw new BusinessException("La anotación no puede exceder 2000 caracteres.");
@@ -286,12 +286,19 @@ public class HearingService {
 
     public synchronized Hearing finish(User user, int hearingId) {
         Hearing h = getOwned(user, hearingId);
-        if (h.isDone()) throw new BusinessException("La ponencia ya fue finalizada.");
-        if (h.getEntries().isEmpty()) throw new BusinessException("Agregue al menos una anotación antes de finalizar la ponencia.");
+        if (h.isDone()) throw new BusinessException("La ponencia ya fue concluida.");
+        if (h.getEntries().isEmpty()) throw new BusinessException("Agregue al menos una anotación antes de concluir la ponencia.");
         h.setStatus("DONE");
         h.setFinishedAt(AppClock.now());
         hearingDao.save(h);
-        log(user, h, "Finalizar ponencia", FormatUtils.hearingType(h.getType()) + " finalizada con " + h.getEntries().size() + " anotaciones");
+        log(user, h, "Concluir ponencia", FormatUtils.hearingType(h.getType()) + " concluida con " + h.getEntries().size() + " anotaciones");
+        // reminder to find the toca again: the resolution is now the next step
+        mx.edu.utez.judicial.tocas.model.Resolution r = resolutionDao.findByAppeal(h.getAppealId());
+        if (r == null || !r.isFinalized()) {
+            String number = h.getAppeal() != null ? h.getAppeal().getNumber() : "";
+            notificationService.add(user.getId(), h.getAppealId(), "RESOLUTION_PENDING", "Ponencia concluida · falta la resolución",
+                    "La toca " + number + " ya puede " + (r == null ? "redactar" : "finalizar") + " su resolución.");
+        }
         return h;
     }
 
@@ -343,6 +350,20 @@ public class HearingService {
 
     // ---------------------------------------------------------------- agenda
 
+    /**
+     * True when the hearing is over for the agenda: the hearing was finished (or its day passed) or its toca is concluded.
+     * It stays on the calendar in green but can no longer be selected or opened from it.
+     */
+    public static boolean isConcluded(Hearing h) {
+        return h.isDone() || (h.getAppeal() != null && h.getAppeal().isConcluded());
+    }
+
+    /** True when the day has at least one hearing of a toca that is still open (only those days can be selected). */
+    public boolean hasOpenHearing(User user, LocalDate date) {
+        for (Hearing h : onDate(user, date)) if (!isConcluded(h)) return true;
+        return false;
+    }
+
     public List<Hearing> onDate(User user, LocalDate date) {
         List<Hearing> result = new ArrayList<>();
         for (Hearing h : byJudge(user)) {
@@ -365,16 +386,18 @@ public class HearingService {
             cell.setInMonth(d.getMonth() == firstOfMonth.getMonth());
             cell.setToday(d.equals(today));
             cell.setSelected(d.equals(selected));
-            boolean upcoming = false;
-            boolean done = false;
+            // Próxima while a hearing of the day is still pending; Concluida once all of them were finished
+            // (or their tocas concluded). A concluded day is shown but cannot be selected or opened.
+            boolean open = false;
             int count = 0;
             for (Hearing h : all) {
                 if (!h.getDate().equals(d)) continue;
                 count++;
-                if (h.isUpcoming()) upcoming = true; else done = true;
+                if (!isConcluded(h)) open = true;
             }
             cell.setCount(count);
-            cell.setState(!cell.isInMonth() ? "" : upcoming ? "UPCOMING" : done ? "DONE" : "");
+            cell.setState(!cell.isInMonth() || count == 0 ? "" : open ? "UPCOMING" : "CONCLUDED");
+            if (!open) cell.setSelected(false);
             days.add(cell);
         }
         return days;

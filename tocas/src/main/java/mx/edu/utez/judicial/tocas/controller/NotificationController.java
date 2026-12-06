@@ -21,7 +21,7 @@ public class NotificationController extends BaseController {
         if ("/open".equals(request.getPathInfo())) {
             Notification n = notificationService.open(user, intParam(request, "id", 0));
             if (n != null && n.getAppealId() > 0) {
-                String tab = n.getType().startsWith("HEARING") ? "ponencias" : "resumen";
+                String tab = n.getType().startsWith("HEARING") ? "ponencias" : "RESOLUTION_PENDING".equals(n.getType()) ? "resolucion" : "resumen";
                 redirect(request, response, "/tocas/detail?id=" + n.getAppealId() + "&tab=" + tab);
             } else {
                 redirect(request, response, "/notifications");

@@ -16,7 +16,7 @@
             <tr class="${h.id == selectedHearing.id ? 'row-selected' : ''}" ${h.id == selectedHearing.id ? 'aria-current="true"' : ''}>
               <td><strong>${f:dateNum(h.date)}</strong><small>${f:time12(h.time)}</small></td>
               <td><c:out value="${h.judgeName}"/></td><td>${f:hearingType(h.type)}</td>
-              <td><span class="tag ${h.done or terminada ? 'tag-green tag-dot' : h.inProgress ? 'tag-sage' : 'tag-tan'}">${terminada ? 'Finalizada' : h.statusLabel}</span></td>
+              <td><span class="tag ${h.done or terminada ? 'tag-green tag-dot' : h.inProgress ? 'tag-sage' : 'tag-tan'}">${terminada ? 'Concluida' : h.statusLabel}</span></td>
               <td class="text-end"><a class="row-action" href="${ctx}/tocas/hearing?id=${h.id}"><t:icon name="eye" size="16"/> Ver</a></td>
             </tr>
           </c:forEach>
@@ -30,14 +30,14 @@
         <c:if test="${not empty selectedHearing}">
         <div class="p-3">
           <div class="d-flex gap-3 mb-3"><span class="date-tile"><strong>${f:dayNum(selectedHearing.date)}</strong><small>${f:monthAbbr(selectedHearing.date)}</small></span>
-            <div class="small"><strong>${f:hearingType(selectedHearing.type)}</strong><br>${f:dateNum(selectedHearing.date)} · ${terminada ? 'Finalizada' : selectedHearing.statusLabel}</div></div>
+            <div class="small"><strong>${f:hearingType(selectedHearing.type)}</strong><br>${f:dateNum(selectedHearing.date)} · ${terminada ? 'Concluida' : selectedHearing.statusLabel}</div></div>
           <div class="kv"><span>Hora</span><strong>${f:time12(selectedHearing.time)}</strong></div>
           <div class="kv"><span>Ponente</span><strong><c:out value="${selectedHearing.judgeName}"/></strong></div>
           <div class="kv"><span>Tipo</span><strong>${f:hearingType(selectedHearing.type)}</strong></div>
           <div class="kv"><span>Sala</span><strong>${selectedHearing.roomName}</strong></div>
           <c:if test="${selectedHearing.autoAssigned}"><p class="small">Fecha asignada automáticamente.</p></c:if>
           <div class="kv"><span>Inicio real</span><strong>${empty selectedHearing.startedAt ? 'Sin iniciar' : f:time12(selectedHearing.startedAt.toLocalTime())}</strong></div>
-          <c:if test="${selectedHearing.done}"><div class="kv"><span>Finalización</span><strong>${f:time12(selectedHearing.finishedAt.toLocalTime())}</strong></div></c:if>
+          <c:if test="${selectedHearing.done}"><div class="kv"><span>Conclusión</span><strong>${f:time12(selectedHearing.finishedAt.toLocalTime())}</strong></div></c:if>
           <p class="mini-label mt-3 mb-1"><strong>Registro de lo ocurrido</strong> ${'· '.concat(selectedHearing.entries.size()).concat(selectedHearing.entries.size() == 1 ? ' anotación' : ' anotaciones')}</p>
           <c:choose><c:when test="${empty selectedHearing.entries}"><p class="small text-muted m-0">Aún no hay anotaciones.</p></c:when>
           <c:otherwise><div class="log-list log-mini">

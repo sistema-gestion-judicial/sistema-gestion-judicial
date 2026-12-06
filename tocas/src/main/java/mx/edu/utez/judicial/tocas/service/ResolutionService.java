@@ -41,22 +41,24 @@ public class ResolutionService {
     private final HearingDao hearingDao = new HearingDao();
 
     public static final String LOCKED_MESSAGE = "La toca ya está concluida: no se puede redactar ni modificar su resolución.";
-    public static final String NEEDS_HELD_HEARING_MESSAGE = "Finalice primero la ponencia: la resolución se finaliza después de celebrarla. El borrador se guardó.";
+    public static final String NEEDS_HELD_HEARING_MESSAGE = "Concluya primero la ponencia: la resolución se finaliza después de concluirla. El borrador se guardó.";
 
     /**
-     * The resolution can be written once a hearing is scheduled and until it is finalized or the appeal is concluded.
-     * Finishing a hearing does not lock it: after the hearing the resolution is finished.
+     * The resolution can be written only after a hearing was held (finished), and until the appeal is concluded.
      */
     public boolean isWritingLocked(Appeal appeal) {
         return writingLockReason(appeal) != null;
     }
 
-    public static final String NEEDS_HEARING_MESSAGE = "Primero agende la ponencia: el proyecto de resolución se redacta para presentarse en ella.";
+    public static final String NEEDS_HEARING_MESSAGE = "La resolución se redacta después de concluir la ponencia. Primero agende la ponencia.";
+    public static final String NEEDS_FINISHED_HEARING_MESSAGE = "La resolución se redacta después de concluir la ponencia.";
 
-    /** Why the resolution cannot be written now, or null when it can: no hearing scheduled yet, or toca finished/concluded. */
+    /** Why the resolution cannot be written now, or null when it can: no finished hearing yet, or toca concluded. */
     public String writingLockReason(Appeal appeal) {
         if (appeal.isConcluded()) return LOCKED_MESSAGE;
-        if (hearingDao.findByAppeal(appeal.getId()).isEmpty()) return NEEDS_HEARING_MESSAGE;
+        java.util.List<mx.edu.utez.judicial.tocas.model.Hearing> hearings = hearingDao.findByAppeal(appeal.getId());
+        if (hearings.isEmpty()) return NEEDS_HEARING_MESSAGE;
+        if (!HearingService.hasFinishedHearing(hearings)) return NEEDS_FINISHED_HEARING_MESSAGE;
         return null;
     }
 

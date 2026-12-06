@@ -34,7 +34,7 @@
         <div class="nm-list">
           <c:forEach var="n" items="${requestScope.topbarNotices}">
             <a class="nm-row ${n.read ? 'is-read' : 'unread'}" href="${ctx}/notifications/open?id=${n.id}">
-              <img class="nm-ico" width="32" height="32" alt="" src="${img}/${n.type == 'NEW_APPEAL' ? 'aviso-documento' : n.type == 'FILE_RECEIVED' ? 'aviso-bandeja' : 'aviso-calendario'}.svg">
+              <img class="nm-ico" width="32" height="32" alt="" src="${img}/${n.type == 'NEW_APPEAL' or n.type == 'RESOLUTION_PENDING' ? 'aviso-documento' : n.type == 'FILE_RECEIVED' ? 'aviso-bandeja' : 'aviso-calendario'}.svg">
               <span class="nm-body"><strong><c:out value="${n.title}"/></strong><span><c:out value="${n.message}"/></span><small>${f:dateTime24(n.createdAt)}</small></span>
               <c:if test="${!n.read}"><span class="nm-dot"><span class="visually-hidden">Sin leer</span></span></c:if>
             </a>

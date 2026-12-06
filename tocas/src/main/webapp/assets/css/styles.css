@@ -1062,7 +1062,7 @@ button.notif-pill { border: 0; cursor: pointer; text-align: left; }
 /* Registro de la ponencia resumido (pestaña Ponencias y panel del editor) */
 .log-mini .log-item { padding: .55rem 0; } .log-mini .log-time { font-size: .85rem; } .log-mini .log-text { font-size: .88rem; margin-top: .25rem; }
 .log-mini .log-head .tag { font-size: .75rem; padding: .1rem .5rem; }
-.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn[disabled], .btn.is-disabled { opacity: 1; cursor: not-allowed; }
 .log-list.log-mini { padding: 0; max-height: none; }
 
 /* =====================================================================
@@ -1177,3 +1177,56 @@ button.notif-pill { border: 0; cursor: pointer; text-align: left; }
 .btn-sm-48 { height: 44px; padding: 0 20px; }
 .range-btn.glass-field[aria-expanded="true"], .select-btn.glass-field[aria-expanded="true"] { background: linear-gradient(rgba(228,233,224,.3), rgba(228,233,224,.3)), #fff; }
 .range-btn.glass-field[aria-expanded="true"] .field-chevron { transform: translateY(-50%) rotate(180deg); }
+
+/* Resolución: filas de documento (versión digital y firmada) con el mismo margen de 24 px que los datos del panel */
+.detail-resolucion .panel > .doc-row { padding-left: 24px; padding-right: 24px; }
+
+/* =====================================================================
+   Botones deshabilitados: sin bajar la opacidad del botón (Bootstrap y la regla .btn[disabled] lo dejaban al 50 %).
+   Colores de Figma «Componentes y guía de estilos»:
+   - Botón principal · Deshabilitado (763:750): #DAD8CA 70 % + blanco 20 %, trazo blanco 90 % → #2E3B2B 12 % → blanco 81 %, texto #7A7D73
+   - Botón secundario · Deshabilitado (763:764): blanco 30 %, trazo blanco 90 % → #D2D0C0 90 % → blanco 81 %, texto #9A9C91
+   - «Concluir toca (deshabilitado)» en la cabecera de la toca (763:2742): #E4E9E0 20 %, trazo #A9AEAA, texto #6B6F72
+   ===================================================================== */
+.btn.btn-dark-g:disabled, .btn.btn-dark-g.is-disabled { opacity: 1; color: #7a7d73; border-color: transparent;
+  background: linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.2)), rgba(218,216,202,.7);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.6);
+  --rim-w: 1px; --rim: linear-gradient(168deg, rgba(255,255,255,.9) 0%, rgba(46,59,43,.12) 55%, rgba(255,255,255,.81) 100%); }
+.btn.btn-outline-g:disabled, .btn.btn-outline-g.is-disabled { opacity: 1; color: #9a9c91; border-color: transparent;
+  background: rgba(255,255,255,.3); box-shadow: inset 0 1px 1px rgba(255,255,255,.6);
+  --rim-w: 1px; --rim: linear-gradient(168deg, rgba(255,255,255,.9) 0%, rgba(210,208,192,.9) 55%, rgba(255,255,255,.81) 100%); }
+.page-actions .btn.btn-outline-g:disabled, .page-actions .btn.btn-outline-g.is-disabled { color: #6b6f72; background: rgba(228,233,224,.2);
+  --rim-w: 1px; --rim: #a9aeaa; }
+.btn:disabled:hover, .btn.is-disabled:hover { transform: none; }
+/* sin diseño en Figma: botones de icono y de la barra del editor, mismo gris de texto que el secundario, sin transparencia */
+.sq-btn:disabled, .tb-btn:disabled { opacity: 1; color: #9a9c91; cursor: not-allowed; }
+.sq-btn:disabled img, .tb-btn:disabled img, .sq-btn:disabled svg, .tb-btn:disabled svg { opacity: 1; filter: grayscale(1) brightness(1.45); }
+.sq-btn:disabled { background: rgba(255,255,255,.3); border-color: #d2d0c0; box-shadow: none; }
+.pg.disabled { opacity: 1; color: #9a9c91; }
+.pg.disabled img { filter: grayscale(1) brightness(1.45); }
+/* Fondo sólido: el vidrio de Figma (20–30 %) dejaba ver la imagen de la cabecera y el botón se leía casi transparente.
+   Son los mismos tonos de Figma ya mezclados sobre el fondo claro de la página. */
+.btn.btn-dark-g:disabled, .btn.btn-dark-g.is-disabled { background: #e6e4da; }
+.btn.btn-outline-g:disabled, .btn.btn-outline-g.is-disabled { background: #f1f0eb; }
+.page-actions .btn.btn-outline-g:disabled, .page-actions .btn.btn-outline-g.is-disabled { background: #eceee8; }
+
+/* Agenda: ponencias de tocas concluidas, visibles pero no seleccionables ni abribles */
+.cal-panel .cal-day.locked { cursor: default; }
+.cal-panel .cal-day.locked:hover { background: rgba(225,242,231,.7); }
+.hearing-card.is-locked { cursor: default; }
+.hearing-card.is-locked:hover { --rim-w: 1.25px; --rim: linear-gradient(170deg, #fff 0%, rgba(111,127,106,.7) 39.3%, rgba(255,255,255,.9) 71.4%); background: inherit; box-shadow: inherit; }
+
+/* Botón oscuro sólido: el #2E3B2B al 92 % de Figma dejaba ver la imagen de la cabecera («Redactar resolución») */
+.btn-dark-g { background: linear-gradient(180deg, rgba(255,255,255,.044) 0%, rgba(255,255,255,0) 55%), #2e3b2b; }
+.btn-dark-g:hover { background: linear-gradient(180deg, rgba(255,255,255,.056) 0%, rgba(255,255,255,0) 55%), #3a5235; }
+
+/* «Resolución pendiente»: marca (no estado) bajo la etiqueta de Mis tocas; «Por resolver» en Inicio */
+.pending-mark { display: block; margin-top: 4px; font: 700 14px/20px var(--sans); color: #8a5a1f; }
+.stat-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+a.stat-link { display: block; text-decoration: none; color: inherit; transition: background-color .15s, box-shadow .15s; }
+a.stat-link:hover { background: rgba(255,255,255,.85); box-shadow: 0 6px 16px rgba(46,59,43,.14); }
+a.stat-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 1199px) { .stat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pending-mark { white-space: nowrap; }
+@media (min-width: 1200px) { .stat-row .stat { padding-left: 18px; padding-right: 14px; } .stat-row .stat-label { white-space: nowrap; } }

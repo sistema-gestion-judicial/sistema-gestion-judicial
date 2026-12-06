@@ -7,16 +7,16 @@
 <t:page title="${typeName} · Toca ${appeal.number}" active="tocas" crumb="Mis tocas › ${appeal.number} › Ponencia"
         subtitle="${appeal.parties} · ${hearing.roomName} · ${f:dateNum(hearing.date)} · ${f:time12(hearing.time)}">
   <jsp:attribute name="titleExtra">
-    <span class="tag ${hearing.done ? 'tag-green tag-dot' : hearing.inProgress ? 'tag-sage' : 'tag-tan'} align-middle">${hearing.done ? 'Ponencia finalizada' : hearing.inProgress ? 'Ponencia en curso' : 'Ponencia próxima'}</span>
+    <span class="tag ${hearing.done ? 'tag-green tag-dot' : hearing.inProgress ? 'tag-sage' : 'tag-tan'} align-middle">${hearing.done ? 'Ponencia concluida' : hearing.inProgress ? 'Ponencia en curso' : 'Ponencia próxima'}</span>
   </jsp:attribute>
   <jsp:attribute name="actions">
     <c:if test="${!hearing.done}">
       <button class="btn btn-dark-g" type="submit" form="finishForm"
-              data-confirm="¿Desea finalizar la ${typeName} de la toca ${appeal.number}?"
-              data-confirm-title="FINALIZAR PONENCIA"
+              data-confirm="¿Desea concluir la ${typeName} de la toca ${appeal.number}?"
+              data-confirm-title="CONCLUIR PONENCIA"
               data-confirm-rows="Anotaciones|${entries.size()};Duración|${durationText}"
               data-confirm-warning="El registro ya no podrá modificarse."
-              data-confirm-ok="Finalizar ponencia">Finalizar ponencia</button>
+              data-confirm-ok="Concluir ponencia">Concluir ponencia</button>
     </c:if>
   </jsp:attribute>
   <jsp:attribute name="scripts"><script src="${ctx}/assets/js/ponencia.js"></script></jsp:attribute>
@@ -56,7 +56,7 @@
           </div>
         </form>
       </c:when>
-      <c:otherwise><div class="p-3"><div class="info-box">La ponencia está finalizada. El registro ya no puede modificarse.</div></div></c:otherwise>
+      <c:otherwise><div class="p-3"><div class="info-box">La ponencia está concluida. El registro ya no puede modificarse.</div></div></c:otherwise>
       </c:choose>
     </section>
     <div class="d-grid gap-3 align-content-start">
@@ -68,7 +68,7 @@
           <div class="kv-row"><span>Ubicación</span><strong>${location}</strong></div>
           <div class="kv-row"><span>Hora programada</span><strong>${f:time12(hearing.time)}</strong></div>
           <div class="kv-row"><span>Inicio real</span><strong><c:choose><c:when test="${not empty hearing.startedAt}">${f:time12(hearing.startedAt.toLocalTime())}</c:when><c:otherwise>Sin iniciar</c:otherwise></c:choose></strong></div>
-          <c:if test="${hearing.done}"><div class="kv-row"><span>Finalización</span><strong>${f:time12(hearing.finishedAt.toLocalTime())}</strong></div></c:if>
+          <c:if test="${hearing.done}"><div class="kv-row"><span>Conclusión</span><strong>${f:time12(hearing.finishedAt.toLocalTime())}</strong></div></c:if>
         </div></section>
       <section class="panel"><div class="panel-head"><h2>Asistentes</h2></div>
         <div class="p-3">
