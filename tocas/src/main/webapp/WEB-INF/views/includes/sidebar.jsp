@@ -1,22 +1,29 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <c:set var="active" value="${param.active}"/>
+<c:set var="img" value="${ctx}/assets/img/figma"/>
+<%-- Figma: Barra lateral | Vidrio líquido (763:467) --%>
+<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <%-- Vidrio líquido: deforma y difumina lo que queda detrás del vidrio (efecto GLASS de Figma) --%>
+  <filter id="sb-glass" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.006 0.018" numOctaves="2" seed="11" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="70" xChannelSelector="R" yChannelSelector="G" result="warp"/>
+    <feGaussianBlur in="warp" stdDeviation="9"/>
+  </filter>
+</svg>
 <aside class="sidebar" aria-label="Navegación principal">
+  <span class="sb-glare" aria-hidden="true"></span>
   <a class="sb-brand" href="${ctx}/home" aria-label="Tocas, inicio">
-    <svg viewBox="0 0 80 72" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M40 6v52M28 62h24M40 6l-1.5-2.5h3zM12 16h56"/>
-      <path d="M14 16 4 40a10 10 0 0 0 20 0zM66 16 56 40a10 10 0 0 0 20 0z"/><path d="M4 40h20M56 40h20"/>
-    </svg>
+    <img src="${img}/logo-balanza.svg" width="88" height="88" alt="">
     <span>Tocas</span>
   </a>
   <nav class="sb-nav">
-    <a class="sb-link ${active == 'home' ? 'active' : ''}" href="${ctx}/home"><t:icon name="home" size="20"/> Inicio</a>
-    <a class="sb-link ${active == 'tocas' ? 'active' : ''}" href="${ctx}/tocas"><t:icon name="gavel" size="20"/> Mis tocas</a>
-    <a class="sb-link ${active == 'agenda' ? 'active' : ''}" href="${ctx}/agenda"><t:icon name="calendar" size="20"/> Calendario</a>
-    <a class="sb-link ${active == 'notifications' ? 'active' : ''}" href="${ctx}/notifications"><t:icon name="bell" size="20"/> Notificaciones</a>
-    <a class="sb-link ${active == 'settings' ? 'active' : ''}" href="${ctx}/settings"><t:icon name="settings" size="20"/> Configuración</a>
+    <a class="sb-link ${active == 'home' ? 'active' : ''}" href="${ctx}/home" ${active == 'home' ? 'aria-current="page"' : ''}><img src="${img}/icon-inicio.svg" width="22" height="22" alt=""> Inicio</a>
+    <a class="sb-link ${active == 'tocas' ? 'active' : ''}" href="${ctx}/tocas" ${active == 'tocas' ? 'aria-current="page"' : ''}><img src="${img}/icon-gavel.svg" width="26" height="26" alt="" class="sb-ico-lg"> Mis tocas</a>
+    <a class="sb-link ${active == 'agenda' ? 'active' : ''}" href="${ctx}/agenda" ${active == 'agenda' ? 'aria-current="page"' : ''}><img src="${img}/icon-calendario.svg" width="22" height="22" alt=""> Calendario</a>
+    <a class="sb-link sb-link-sm ${active == 'notifications' ? 'active' : ''}" href="${ctx}/notifications" ${active == 'notifications' ? 'aria-current="page"' : ''}><img src="${img}/icon-notificaciones.svg" width="22" height="22" alt=""> Notificaciones</a>
+    <a class="sb-link ${active == 'settings' ? 'active' : ''}" href="${ctx}/settings" ${active == 'settings' ? 'aria-current="page"' : ''}><img src="${img}/icon-configuracion.svg" width="22" height="22" alt=""> Configuración</a>
   </nav>
   <div class="sb-foot">
     <c:set var="pm" value="${empty requestScope.persistMode ? '' : requestScope.persistMode}"/>
@@ -25,6 +32,6 @@
       <span class="sb-persist-text">${pm == 'MYSQL' ? 'BD: MySQL' : pm == 'RAM' ? 'Modo Respaldo: RAM' : 'Comprobando…'}</span>
     </div>
     <script src="${ctx}/assets/js/persistence-badge.js" defer></script>
-    <form method="post" action="${ctx}/logout"><button class="sb-link" type="submit"><t:icon name="logout" size="20"/> Cerrar sesión</button></form>
+    <form method="post" action="${ctx}/logout"><button class="sb-link" type="submit"><img src="${img}/icon-cerrar-sesion.svg" width="22" height="22" alt=""> Cerrar sesión</button></form>
   </div>
 </aside>

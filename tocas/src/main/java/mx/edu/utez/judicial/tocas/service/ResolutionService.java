@@ -2,9 +2,11 @@ package mx.edu.utez.judicial.tocas.service;
 
 import mx.edu.utez.judicial.tocas.dao.AppealDao;
 import mx.edu.utez.judicial.tocas.dao.AuditDao;
+import mx.edu.utez.judicial.tocas.dao.HearingDao;
 import mx.edu.utez.judicial.tocas.dao.ResolutionDao;
 import mx.edu.utez.judicial.tocas.model.Appeal;
 import mx.edu.utez.judicial.tocas.model.AuditEntry;
+import mx.edu.utez.judicial.tocas.model.Hearing;
 import mx.edu.utez.judicial.tocas.model.Resolution;
 import mx.edu.utez.judicial.tocas.model.User;
 
@@ -13,6 +15,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +38,22 @@ public class ResolutionService {
     private final AppealDao appealDao = new AppealDao();
     private final AuditDao auditDao = new AuditDao();
     private final AppealService appealService = new AppealService();
+    private final HearingDao hearingDao = new HearingDao();
+
+    public static final String LOCKED_MESSAGE = "La toca ya está finalizada o concluida: no se puede redactar ni modificar su resolución.";
+
+    /**
+     * A resolution can no longer be written once the appeal is concluded or one of its hearings has finished
+     * (a finished hearing means the resolution was already decided). Signing and concluding stay available.
+     */
+    public boolean isWritingLocked(Appeal appeal) {
+        if (appeal.isConcluded()) return true;
+        LocalDate today = AppClock.today();
+        for (Hearing h : hearingDao.findByAppeal(appeal.getId())) {
+            if (h.isDone() || (h.isUpcoming() && h.getDate().isBefore(today))) return true;
+        }
+        return false;
+    }
 
     public Resolution find(User user, int appealId) {
         appealService.getOwned(user, appealId);
@@ -56,7 +75,7 @@ public class ResolutionService {
 
     public Resolution create(User user, int appealId) {
         Appeal appeal = appealService.getOwned(user, appealId);
-        if (appeal.isConcluded()) throw new BusinessException("La toca ya fue concluida.");
+        if (isWritingLocked(appeal)) throw new BusinessException(LOCKED_MESSAGE);
         Resolution existing = resolutionDao.findByAppeal(appealId);
         if (existing != null) return existing;
         Resolution r = new Resolution();
@@ -146,7 +165,8 @@ public class ResolutionService {
     private Resolution requireDraft(User user, int appealId) {
         Appeal appeal = appealService.getOwned(user, appealId);
         Resolution r = resolutionDao.findByAppeal(appealId);
-        if (appeal.isConcluded() || r == null || !r.isDraft()) {
+        if (isWritingLocked(appeal)) throw new BusinessException(LOCKED_MESSAGE);
+        if (r == null || !r.isDraft()) {
             throw new BusinessException("La resolución no se puede editar.");
         }
         return r;

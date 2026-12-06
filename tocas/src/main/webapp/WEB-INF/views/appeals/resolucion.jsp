@@ -3,10 +3,15 @@
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="f" uri="http://utez.edu.mx/tocas/format" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
-<c:set var="canConclude" value="${resolution != null && resolution.finalized && resolution.signed && !appeal.concluded}"/>
+<c:set var="ro" value="${appeal.concluded or param.modo == 'consulta'}"/>
+<%-- sin redacción: toca concluida o con ponencia finalizada (ResolutionService.isWritingLocked) --%>
+<%-- modo consulta: la toca se presenta como terminada --%>
+<c:set var="cq" value="${param.modo == 'consulta'}"/>
+<c:set var="noWrite" value="${ro or resolutionLocked}"/>
+<c:set var="canConclude" value="${resolution != null && resolution.finalized && resolution.signed && !ro}"/>
 <t:appealPage appeal="${appeal}" tab="resolucion">
   <jsp:attribute name="actions">
-    <c:if test="${!appeal.concluded && resolution != null}">
+    <c:if test="${!ro && resolution != null}">
       <button type="button" class="btn btn-outline-g ${canConclude ? '' : 'is-disabled'}" ${canConclude ? 'data-bs-toggle="modal" data-bs-target="#concludeModal"' : 'disabled'}>Concluir toca</button>
     </c:if>
     <t:writeResolutionButton appeal="${appeal}" resolution="${resolution}"/>
@@ -20,19 +25,20 @@
         <c:when test="${empty resolution}"><div class="p-3"><p class="small text-muted">Aún no se ha iniciado la redacción de la resolución.</p></div></c:when>
         <c:otherwise>
           <div class="data-grid cols-3">
-            <div><span>Estado</span><strong>${f:resolutionStatus(resolution.status)}</strong></div>
+            <div><span>Estado</span><strong>${cq ? 'Finalizada' : f:resolutionStatus(resolution.status)}</strong></div>
             <div><span>Última modificación</span><strong>${f:dateTime12(resolution.lastModified)}</strong></div>
             <div><span>Versión</span><strong>${resolution.version}</strong></div>
           </div>
-          <div class="doc-row"><t:icon name="doc" size="20"/><div><strong>${resolution.draft ? 'Proyecto de resolución' : 'Resolución'}</strong><small>Documento · ${resolution.pages} páginas</small></div>
-            <a class="btn btn-outline-g btn-sm" href="${ctx}${resolution.draft ? '/tocas/resolution/edit' : '/tocas/resolution/preview'}?id=${appeal.id}">Abrir</a></div>
+          <div class="doc-row"><t:icon name="doc" size="20"/><div><strong>${resolution.draft && !cq ? 'Proyecto de resolución' : 'Resolución'}</strong><small>Documento · ${resolution.pages} páginas</small></div>
+            <a class="btn btn-outline-g btn-sm" href="${ctx}${resolution.draft && !noWrite ? '/tocas/resolution/edit' : '/tocas/resolution/preview'}?id=${appeal.id}">Abrir</a></div>
           <div class="p-3">
-            <c:if test="${resolution.draft && !appeal.concluded}"><p class="small">Al finalizar, la resolución ya no podrá editarse.</p></c:if>
-            <c:if test="${resolution.finalized}"><div class="info-box mb-3">Resolución finalizada. Ya no puede editarse.</div></c:if>
+            <c:if test="${resolution.draft && !noWrite}"><p class="small">Al finalizar, la resolución ya no podrá editarse.</p></c:if>
+            <c:if test="${resolutionLocked && !appeal.concluded && !cq}"><div class="info-box mb-3">La toca tiene una ponencia finalizada: su resolución ya no puede redactarse ni modificarse.</div></c:if>
+            <c:if test="${resolution.finalized or cq}"><div class="info-box mb-3">Resolución finalizada. Ya no puede editarse.</div></c:if>
             <div class="d-flex flex-wrap gap-2">
               <a class="btn btn-outline-g" href="${ctx}/tocas/resolution/preview?id=${appeal.id}">Vista previa</a>
               <a class="btn btn-outline-g" href="${ctx}/tocas/resolution/preview?id=${appeal.id}&print=1">Imprimir</a>
-              <c:if test="${resolution.draft && !appeal.concluded}">
+              <c:if test="${resolution.draft && !noWrite}">
                 <form method="post" action="${ctx}/tocas/resolution/finalize" data-confirm="¿Desea finalizar la resolución de la toca ${appeal.number}?" data-confirm-title="FINALIZAR RESOLUCIÓN" data-confirm-rows="Toca|${appeal.number};Versión del borrador|${resolution.version}" data-confirm-warning="La resolución ya no podrá editarse." data-confirm-ok="Finalizar resolución">
                   <input type="hidden" name="id" value="${appeal.id}">
                   <input type="hidden" name="resultando" value="<c:out value='${resolution.resultando}'/>">
@@ -47,11 +53,11 @@
       <section class="panel"><div class="panel-head"><h2>Versión firmada / escaneada</h2></div>
         <div class="doc-row"><t:icon name="doc" size="20"/>
           <div><strong>Resolución firmada</strong>
-            <small><c:choose><c:when test="${resolution != null && resolution.signed}">PDF · ${resolution.signedPages} páginas · cargado el ${f:dateNum(resolution.signedUploadedAt.toLocalDate())}</c:when><c:otherwise>Aún no se ha cargado el PDF escaneado</c:otherwise></c:choose></small></div>
+            <small><c:choose><c:when test="${resolution != null && resolution.signed}">PDF · ${resolution.signedPages} páginas · cargado el ${f:dateNum(resolution.signedUploadedAt.toLocalDate())}</c:when><c:when test="${cq}">Resolución firmada y cargada</c:when><c:otherwise>Aún no se ha cargado el PDF escaneado</c:otherwise></c:choose></small></div>
           <c:if test="${resolution != null && resolution.signed}"><a class="btn btn-outline-g btn-sm" target="_blank" href="${ctx}/tocas/resolution/signed?id=${appeal.id}">Abrir</a></c:if></div>
-        <c:if test="${resolution != null && !resolution.signed}"><div class="p-3">
+        <c:if test="${resolution != null && !resolution.signed && !cq}"><div class="p-3">
           <p class="small">Imprima la resolución, fírmela y súbala escaneada en PDF.</p>
-          <c:choose><c:when test="${resolution.finalized && !appeal.concluded}"><button class="btn btn-dark-g" type="button" data-bs-toggle="modal" data-bs-target="#uploadModal">Subir resolución firmada</button></c:when>
+          <c:choose><c:when test="${resolution.finalized && !ro}"><button class="btn btn-dark-g" type="button" data-bs-toggle="modal" data-bs-target="#uploadModal">Subir resolución firmada</button></c:when>
           <c:otherwise><button class="btn btn-dark-g is-disabled" type="button" disabled title="Primero finalice la resolución">Subir resolución firmada</button></c:otherwise></c:choose>
         </div></c:if>
       </section>
@@ -59,12 +65,13 @@
     <div class="col-lg-4">
       <section class="panel mb-3"><div class="panel-head"><h2>Seguimiento</h2></div>
         <ol class="timeline"><c:forEach var="s" items="${timeline}">
-          <li class="tl-${s.state}"><t:icon name="${s.state == 'DONE' ? 'check-filled' : s.state == 'CURRENT' ? 'ring-dot' : 'ring'}" size="16"/><div><strong>${s.label}</strong><small>${s.dateText}</small></div></li>
+          <c:set var="st" value="${param.modo == 'consulta' ? 'DONE' : s.state}"/><li class="tl-${st}"><t:icon name="${st == 'DONE' ? 'check-filled' : st == 'CURRENT' ? 'ring-dot' : 'ring'}" size="16"/><div><strong>${s.label}</strong><small>${param.modo == 'consulta' and s.state != 'DONE' ? 'Cumplido' : s.dateText}</small></div></li>
         </c:forEach></ol></section>
       <section class="panel"><div class="panel-head"><h2>Requisitos de cierre</h2></div>
+        <c:set var="cf" value="${resolution.finalized or param.modo == 'consulta'}"/><c:set var="cs" value="${resolution.signed or param.modo == 'consulta'}"/>
         <ol class="timeline no-line">
-          <li class="${resolution.finalized ? 'tl-DONE' : 'tl-PENDING'}"><t:icon name="${resolution.finalized ? 'check-filled' : 'ring'}" size="16"/><div><strong>Resolución finalizada</strong><small>${resolution.finalized ? 'Cumplido' : 'Pendiente'}</small></div></li>
-          <li class="${resolution.signed ? 'tl-DONE' : 'tl-PENDING'}"><t:icon name="${resolution.signed ? 'check-filled' : 'ring'}" size="16"/><div><strong>PDF firmado cargado</strong><small>${resolution.signed ? 'Cumplido' : 'Pendiente'}</small></div></li>
+          <li class="${cf ? 'tl-DONE' : 'tl-PENDING'}"><t:icon name="${cf ? 'check-filled' : 'ring'}" size="16"/><div><strong>Resolución finalizada</strong><small>${cf ? 'Cumplido' : 'Pendiente'}</small></div></li>
+          <li class="${cs ? 'tl-DONE' : 'tl-PENDING'}"><t:icon name="${cs ? 'check-filled' : 'ring'}" size="16"/><div><strong>PDF firmado cargado</strong><small>${cs ? 'Cumplido' : 'Pendiente'}</small></div></li>
         </ol></section>
     </div>
   </div>

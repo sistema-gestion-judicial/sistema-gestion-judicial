@@ -3,7 +3,9 @@
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="f" uri="http://utez.edu.mx/tocas/format" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
-<t:page title="Notificaciones" subtitle="Avisos sobre sus tocas, ponencias y expedientes recibidos." active="notifications">
+<c:set var="img" value="${ctx}/assets/img/figma"/>
+<%-- Figma: Notificaciones | Avisos recibidos (763:2213) --%>
+<t:page title="Notificaciones" subtitle="Avisos sobre sus tocas, ponencias y expedientes recibidos." active="notifications" headClass="page-head-notif">
   <jsp:attribute name="actions">
     <form method="post" action="${ctx}/notifications/read-all"><button class="btn btn-outline-g" type="submit" ${countUnread == 0 ? 'disabled' : ''}>Marcar todas como leídas</button></form>
   </jsp:attribute>
@@ -15,13 +17,13 @@
     </nav></div>
   </jsp:attribute>
   <jsp:body>
-    <section class="panel">
+    <section class="panel notice-panel">
       <c:forEach var="n" items="${notifications}">
         <div class="notice-row ${n.read ? '' : 'unread'}">
-          <t:icon name="${n.type == 'NEW_APPEAL' ? 'doc-plus' : n.type == 'FILE_RECEIVED' ? 'inbox' : 'calendar'}" size="20"/>
+          <img class="notice-ico" width="32" height="32" alt="" src="${img}/${n.type == 'NEW_APPEAL' ? 'aviso-documento' : n.type == 'FILE_RECEIVED' ? 'aviso-bandeja' : 'aviso-calendario'}.svg">
           <div class="notice-body"><strong><c:out value="${n.title}"/></strong><span><c:out value="${n.message}"/></span><small>${f:dateTime24(n.createdAt)}</small></div>
           <c:if test="${!n.read}"><span class="tag tag-blue tag-dot">Nueva</span></c:if>
-          <a class="btn btn-outline-g btn-sm" href="${ctx}/notifications/open?id=${n.id}">Ver toca</a>
+          <a class="btn btn-outline-g notice-open" href="${ctx}/notifications/open?id=${n.id}">Ver toca</a>
         </div>
       </c:forEach>
       <c:if test="${empty notifications}"><p class="text-muted text-center p-5 m-0">No hay avisos en esta sección.</p></c:if>

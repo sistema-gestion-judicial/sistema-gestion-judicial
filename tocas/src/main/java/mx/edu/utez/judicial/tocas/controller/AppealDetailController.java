@@ -33,6 +33,7 @@ public class AppealDetailController extends BaseController {
             request.setAttribute("tab", tab);
             request.setAttribute("hearings", hearings);
             request.setAttribute("resolution", resolution);
+            request.setAttribute("resolutionLocked", resolutionService.isWritingLocked(appeal));
 
             switch (tab) {
                 case "resumen" -> {

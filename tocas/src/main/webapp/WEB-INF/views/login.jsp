@@ -10,9 +10,10 @@
   <title>Iniciar sesión · SSCT</title>
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="${ctx}/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
-  <link rel="stylesheet" href="${ctx}/assets/css/styles.css">
+  <link rel="stylesheet" href="${ctx}/assets/css/styles.css?v=${requestScope.assetV}">
 </head>
 <body class="login-body">
+<%-- Figma: Login | Inicio de sesión (763:1468) --%>
 <div class="login-split">
   <aside class="login-left">
     <span class="logo-box logo-lg">Logo</span>
@@ -23,7 +24,7 @@
       <p>Consulte sus tocas, ponencias y documentos en un solo lugar.</p>
     </div>
     <div class="login-foot">
-      <p>Acceso exclusivo para personal autorizado.<br>¿Tiene problemas para entrar? Contacte al administrador del sistema.</p>
+      <p>Acceso exclusivo para personal autorizado.<br><span>¿Tiene problemas para entrar? Contacte al administrador del sistema.</span></p>
     </div>
   </aside>
   <section class="login-right">
@@ -31,31 +32,28 @@
       <h1>Iniciar sesión</h1>
       <p class="login-intro">Bienvenido al Sistema de Seguimiento y Control de Tocas. Para ingresar, escriba su correo electrónico y contraseña.</p>
       <form method="post" action="${ctx}/login" novalidate>
-        <label class="mini-label" for="email">Correo electrónico</label>
-        <input class="field ${not empty error ? 'is-error' : ''}" type="email" id="email" name="email" value="<c:out value='${email}'/>" autocomplete="username" autofocus>
-        <label class="mini-label mt-3" for="password">Contraseña</label>
-        <div class="pw-wrap">
-          <input class="field ${not empty error ? 'is-error' : ''}" type="password" id="password" name="password" autocomplete="current-password">
-          <button type="button" class="pw-toggle" data-toggle-password="#password">Mostrar</button>
-        </div>
+        <label class="login-label" for="email">Correo electrónico</label>
+        <span class="glass-field login-field ${not empty error ? 'is-error' : ''}"><input type="email" id="email" name="email" value="<c:out value='${email}'/>" autocomplete="username" autofocus></span>
+        <label class="login-label" for="password">Contraseña</label>
+        <span class="glass-field login-field ${not empty error ? 'is-error' : ''}"><input type="password" id="password" name="password" autocomplete="current-password">
+          <button type="button" class="pw-toggle" data-toggle-password="#password">Mostrar</button></span>
         <div class="login-row">
-          <c:if test="${not empty error}"><span class="login-error"><t:icon name="alert" size="15"/> <c:out value="${error}"/></span></c:if>
-          <a href="${ctx}/admin" class="link-g">Administración</a>
+          <c:if test="${not empty error}"><span class="login-error"><t:icon name="alert" size="16"/> <c:out value="${error}"/></span></c:if>
           <a href="#" class="ms-auto link-g" data-bs-toggle="modal" data-bs-target="#forgotModal">¿Olvidó su contraseña?</a>
         </div>
-        <button type="submit" class="btn btn-dark-g w-100 mt-2">Entrar</button>
+        <button type="submit" class="btn btn-dark-g w-100">Entrar</button>
       </form>
     </div>
   </section>
 </div>
 <div class="modal fade" id="forgotModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered"><div class="modal-content app-modal">
-    <div class="modal-head"><h2>Recuperar contraseña</h2><button type="button" class="modal-x" data-bs-dismiss="modal" aria-label="Cerrar"><t:icon name="close" size="16"/></button></div>
-    <div class="modal-body-g">Para restablecer su contraseña, contacte al administrador del sistema.</div>
+    <div class="modal-head"><h2>Recuperar acceso</h2></div>
+    <div class="modal-body-g">Comuníquese con el administrador del sistema para restablecer su contraseña.</div>
     <div class="modal-foot"><button type="button" class="btn btn-dark-g" data-bs-dismiss="modal">Entendido</button></div>
   </div></div>
 </div>
 <script src="${ctx}/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
-<script src="${ctx}/assets/js/app.js"></script>
+<script src="${ctx}/assets/js/app.js?v=${requestScope.assetV}"></script>
 </body>
 </html>

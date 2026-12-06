@@ -104,11 +104,10 @@ public class HearingService {
         List<Hearing> mine = hearingDao.findByAppeal(appealId);
         LocalDate base = AppClock.today().plusDays(1);
         LocalDate candidate = base;
-        int ordinary = 0;
         for (Hearing h : mine) {
             if (h.getDate().plusDays(7).isAfter(candidate)) candidate = h.getDate().plusDays(7);
-            if (!"ADDITIONAL".equals(h.getType())) ordinary++;
         }
+        String nextType = nextType(mine);
         List<Hearing> judgeHearings = byJudge(user);
         for (int i = 0; i < 90; i++) {
             LocalDate day = candidate.plusDays(i);
@@ -120,11 +119,20 @@ public class HearingService {
             if (count >= MAX_PER_DAY) continue;
             for (LocalTime slot : SLOTS) {
                 if (!hasConflict(judgeHearings, day, slot)) {
-                    return new Proposal(day, slot, ordinary == 0 ? "FIRST" : ordinary == 1 ? "SECOND" : ordinary == 2 ? "THIRD" : "ADDITIONAL");
+                    return new Proposal(day, slot, nextType);
                 }
             }
         }
-        return new Proposal(candidate, LocalTime.of(10, 0), "ADDITIONAL");
+        return new Proposal(candidate, LocalTime.of(10, 0), nextType);
+    }
+
+    /** The hearing type follows from the appeal's previous hearings (1.ª, 2.ª, 3.ª, then additional sessions); it is not chosen by hand. */
+    private static String nextType(List<Hearing> previous) {
+        int ordinary = 0;
+        for (Hearing h : previous) {
+            if (!"ADDITIONAL".equals(h.getType())) ordinary++;
+        }
+        return ordinary == 0 ? "FIRST" : ordinary == 1 ? "SECOND" : ordinary == 2 ? "THIRD" : "ADDITIONAL";
     }
 
     public Hearing schedule(User user, int appealId, LocalDate date, LocalTime time, String type) {
@@ -134,7 +142,7 @@ public class HearingService {
         }
         if (date == null) throw new BusinessException("Seleccione una fecha válida.");
         if (time == null) throw new BusinessException("Seleccione una hora válida.");
-        if (type == null || !TYPES.contains(type)) throw new BusinessException("Seleccione el tipo de ponencia.");
+        type = nextType(hearingDao.findByAppeal(appealId)); // ignore any type sent by the form
         if (date.isBefore(AppClock.today())) throw new BusinessException("La fecha no puede ser anterior a hoy.");
         if (isWeekend(date)) throw new BusinessException("La fecha debe ser un día hábil (de lunes a viernes).");
         if (hasConflict(byJudge(user), date, time)) {

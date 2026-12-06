@@ -3,52 +3,54 @@
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="f" uri="http://utez.edu.mx/tocas/format" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
-<t:page title="Mis tocas" subtitle="Aquí puede consultar y gestionar las tocas asignadas a su sala." active="tocas">
-  <form class="filter-bar" method="get" action="${ctx}/tocas">
-    <label class="search-box"><t:icon name="search" size="18"/><input type="search" name="q" value="<c:out value='${q}'/>" placeholder="Buscar por toca, juzgado o partes"></label>
-    <select class="field filter-select" name="status" aria-label="Estado">
-      <option value="" ${status == '' ? 'selected' : ''}>Estado: Todos</option>
-      <option value="NEW" ${status == 'NEW' ? 'selected' : ''}>Estado: Nueva</option>
-      <option value="CONCLUDED" ${status == 'CONCLUDED' ? 'selected' : ''}>Estado: Concluida</option>
-    </select>
-    <div class="dropdown">
-      <button type="button" class="field filter-select text-start" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
-        <c:choose><c:when test="${not empty from or not empty to}">${f:dateNum(from)} – ${f:dateNum(to)}</c:when><c:otherwise>Rango de fechas</c:otherwise></c:choose>
-        <t:icon name="chevron-down" size="16"/></button>
-      <div class="dropdown-menu p-3 range-menu">
-        <label class="mini-label" for="from">Recepción desde</label><input class="field mb-2" type="date" id="from" name="from" value="${from}">
-        <label class="mini-label" for="to">Recepción hasta</label><input class="field" type="date" id="to" name="to" value="${to}">
-      </div>
-    </div>
-    <a class="link-g ms-lg-auto" href="${ctx}/tocas">Limpiar filtros</a>
-    <button class="btn btn-dark-g" type="submit"><t:icon name="filter" size="16"/> Aplicar filtros</button>
-  </form>
-
+<t:page title="Mis tocas" subtitle="Aquí puedes consultar y gestionar tus tocas asignadas en el sistema." active="tocas" headClass="page-head-lg">
+  <%-- Figma: Barra de opciones | Listado tocas (763:1662) --%>
+  <c:set var="img" value="${ctx}/assets/img/figma"/>
   <section class="panel table-panel">
-    <div class="panel-head d-flex justify-content-between align-items-start">
-      <div><h2 class="caps">Expedientes asignados</h2><p class="m-0 small">Consulta y seguimiento de las tocas de su sala.</p></div>
-      <small>${result.total} registros</small>
+    <form class="filter-bar" method="get" action="${ctx}/tocas">
+      <label class="search-box glass-field"><img class="search-ico" src="${img}/icon-buscar.svg" width="20" height="20" alt=""><input type="search" name="q" value="<c:out value='${q}'/>" placeholder="Buscar por folio, juzgado o partes" aria-label="Buscar"></label>
+      <span class="select-wrap glass-field">
+        <select class="filter-select-native" name="status" aria-label="Estado">
+          <option value="" ${status == '' ? 'selected' : ''}>Todas las tocas</option>
+          <option value="NEW" ${status == 'NEW' ? 'selected' : ''}>Nuevas</option>
+          <option value="CONCLUDED" ${status == 'CONCLUDED' ? 'selected' : ''}>Concluidas</option>
+        </select>
+        <img class="field-chevron" src="${img}/icon-flecha-abajo.svg" width="15" height="8" alt="">
+      </span>
+      <div class="dropdown">
+        <button type="button" class="range-btn glass-field" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+          <span><c:choose><c:when test="${not empty from or not empty to}">${f:dateNum(from)} – ${f:dateNum(to)}</c:when><c:otherwise>Rango de fechas</c:otherwise></c:choose></span>
+          <img class="field-chevron" src="${img}/icon-flecha-abajo.svg" width="15" height="8" alt=""></button>
+        <div class="dropdown-menu p-3 range-menu">
+          <label class="mini-label" for="from">Recepción desde</label><input class="field mb-2" type="date" id="from" name="from" value="${from}">
+          <label class="mini-label" for="to">Recepción hasta</label><input class="field" type="date" id="to" name="to" value="${to}">
+        </div>
+      </div>
+      <a class="link-g ms-lg-auto" href="${ctx}/tocas">Limpiar filtros</a>
+      <button class="btn btn-dark-g btn-filter" type="submit"><img src="${img}/icon-filtro.svg" width="21" height="21" alt=""> Aplicar filtros</button>
+    </form>
+    <div class="list-head">
+      <h2>EXPEDIENTES ASIGNADOS</h2><span class="list-count">${result.total} registros</span>
+      <p>Consulta y da seguimiento a tus tocas en el sistema.</p>
     </div>
     <div class="table-responsive">
     <table class="grid-table">
-      <thead><tr><th>Toca</th><th>Partes</th><th>Fechas</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+      <thead><tr><th>TOCA</th><th>PARTES</th><th>FECHAS</th><th>ESTADO</th><th class="text-end">ACCIONES</th></tr></thead>
       <tbody>
       <c:forEach var="a" items="${result.items}">
         <tr>
           <td><strong>${a.number}</strong><small><c:out value="${a.originCourt}"/></small></td>
           <td><c:out value="${a.plaintiff}"/><small>vs. <c:out value="${a.defendant}"/></small></td>
-          <td><c:choose><c:when test="${not empty a.nextHearing}">${f:dateShort(a.nextHearing.date)}</c:when><c:otherwise><span class="text-muted">Sin ponencia</span></c:otherwise></c:choose>
-              <small>Recepción: ${f:dateShort(a.receivedDate)}</small></td>
-          <td><span class="tag ${a.concluded ? 'tag-green' : 'tag-blue'} tag-dot">${f:appealStatus(a.status)}</span>
-              <c:if test="${not empty a.resolution}"><small>Resolución: ${f:resolutionStatus(a.resolution.status)} · v${a.resolution.version}<c:if test="${a.resolution.signed}"> · firmada</c:if></small></c:if></td>
-          <td class="text-end"><a class="row-action" href="${ctx}/tocas/detail?id=${a.id}"><t:icon name="eye" size="16"/> Ver</a></td>
+          <td><c:choose><c:when test="${not empty a.nextHearing}">${f:dateShort(a.nextHearing.date)}</c:when><c:otherwise><span class="muted-text">Sin ponencia</span></c:otherwise></c:choose></td>
+          <td><span class="tag ${a.concluded ? 'tag-green' : 'tag-blue'} tag-dot">${f:appealStatus(a.status)}</span></td>
+          <td class="text-end"><a class="row-action" href="${ctx}/tocas/detail?id=${a.id}" aria-label="Ver expediente ${a.number}"><img src="${img}/icon-ojo.svg" width="20" height="20" alt=""> Ver</a></td>
         </tr>
       </c:forEach>
       </tbody>
     </table>
     </div>
     <c:if test="${result.total == 0}">
-      <div class="empty-state"><t:icon name="search" size="36"/><h3>No hay tocas con esos filtros</h3>
+      <div class="empty-state"><t:icon name="search" size="48"/><h3>No hay tocas con esos filtros</h3>
         <p>Pruebe con otro número de toca, juzgado o parte, o limpie los filtros.</p>
         <a class="btn btn-outline-g" href="${ctx}/tocas">Limpiar filtros</a></div>
     </c:if>
@@ -56,14 +58,14 @@
       <span>Mostrando <c:choose><c:when test="${result.total == 0}">0 de 0</c:when><c:otherwise>${result.firstIndex}–${result.lastIndex} de ${result.total}</c:otherwise></c:choose></span>
       <c:if test="${result.total > 0}">
       <nav class="pager" aria-label="Paginación">
-        <a class="pg ${result.page <= 1 ? 'disabled' : ''}" href="?${queryBase}&page=${result.page - 1}" aria-label="Anterior"><t:icon name="chevron-left" size="16"/></a>
+        <a class="pg ${result.page <= 1 ? 'disabled' : ''}" href="?${queryBase}&page=${result.page - 1}" aria-label="Anterior"><img src="${img}/icon-flecha-pag.svg" width="10" height="15" alt=""></a>
         <c:forEach var="p" items="${result.window}">
           <c:choose>
             <c:when test="${p == -1}"><span class="pg-gap">…</span></c:when>
             <c:otherwise><a class="pg ${p == result.page ? 'active' : ''}" href="?${queryBase}&page=${p}">${p}</a></c:otherwise>
           </c:choose>
         </c:forEach>
-        <a class="pg ${result.page >= result.pages ? 'disabled' : ''}" href="?${queryBase}&page=${result.page + 1}" aria-label="Siguiente"><t:icon name="chevron-right" size="16"/></a>
+        <a class="pg ${result.page >= result.pages ? 'disabled' : ''}" href="?${queryBase}&page=${result.page + 1}" aria-label="Siguiente"><img class="flip-x" src="${img}/icon-flecha-pag.svg" width="10" height="15" alt=""></a>
       </nav></c:if>
     </div>
   </section>

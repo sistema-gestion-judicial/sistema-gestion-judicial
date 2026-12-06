@@ -62,3 +62,28 @@ document.addEventListener('click', function (e) {
     toggle.textContent = show ? 'Ocultar' : 'Mostrar';
   }
 });
+
+/* Panel de notificaciones de la barra superior: pestañas Todas / Sin leer, muestra las 2 más recientes. */
+(function () {
+  var menu = document.querySelector('.notif-menu');
+  if (!menu) return;
+  var MAX = 2;
+  function apply(filter) {
+    var shown = 0;
+    menu.querySelectorAll('.nm-row').forEach(function (r) {
+      var match = filter === 'all' || r.classList.contains('unread');
+      var show = match && shown < MAX;
+      r.hidden = !show; if (show) shown++;
+    });
+    var empty = menu.querySelector('.nm-empty[hidden], .nm-empty.js-empty');
+    if (empty) { empty.classList.add('js-empty'); empty.hidden = !(filter === 'unread' && shown === 0); }
+    menu.querySelectorAll('.nm-tab').forEach(function (t) {
+      var on = t.dataset.nmFilter === filter;
+      t.classList.toggle('active', on); t.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  menu.querySelectorAll('.nm-tab').forEach(function (t) {
+    t.addEventListener('click', function () { apply(t.dataset.nmFilter); });
+  });
+  apply('all');
+})();

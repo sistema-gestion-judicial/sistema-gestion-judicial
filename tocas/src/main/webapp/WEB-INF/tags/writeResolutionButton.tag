@@ -3,7 +3,7 @@
 <%@ attribute name="appeal" required="true" type="mx.edu.utez.judicial.tocas.model.Appeal" %>
 <%@ attribute name="resolution" required="false" type="mx.edu.utez.judicial.tocas.model.Resolution" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
-<c:if test="${!appeal.concluded}">
+<c:if test="${!appeal.concluded and !requestScope.resolutionLocked and param.modo != 'consulta'}">
   <c:choose>
     <c:when test="${empty resolution}">
       <form method="post" action="${ctx}/tocas/resolution/create" class="d-inline">

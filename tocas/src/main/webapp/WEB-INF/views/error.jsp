@@ -5,7 +5,7 @@
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Error · SSCT</title>
 <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${ctx}/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
-<link rel="stylesheet" href="${ctx}/assets/css/styles.css"></head>
+<link rel="stylesheet" href="${ctx}/assets/css/styles.css?v=${requestScope.assetV}"></head>
 <body class="app-body"><div class="hero" aria-hidden="true"></div>
 <div class="app-layout">
   <jsp:include page="/WEB-INF/views/includes/sidebar.jsp"><jsp:param name="active" value=""/></jsp:include>

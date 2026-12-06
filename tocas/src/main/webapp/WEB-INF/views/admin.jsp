@@ -9,7 +9,7 @@
   <title>Administración · SSCT</title>
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="${ctx}/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
-  <link rel="stylesheet" href="${ctx}/assets/css/styles.css">
+  <link rel="stylesheet" href="${ctx}/assets/css/styles.css?v=${requestScope.assetV}">
   <link rel="stylesheet" href="${ctx}/assets/css/admin.css">
 </head>
 <body class="admin-body" data-ctx="${ctx}">

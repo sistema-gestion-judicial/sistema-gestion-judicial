@@ -45,6 +45,10 @@ public class NotificationController extends BaseController {
         if ("/read-all".equals(request.getPathInfo())) {
             notificationService.markAllRead(currentUser(request));
         }
-        redirect(request, response, "/notifications");
+        // Back to the screen the top bar panel was opened from; only local paths (no open redirect)
+        String back = request.getParameter("back");
+        boolean local = back != null && back.startsWith("/") && !back.startsWith("//")
+                && back.chars().noneMatch(ch -> ch == '\\' || ch < 0x20);
+        redirect(request, response, local ? back : "/notifications");
     }
 }

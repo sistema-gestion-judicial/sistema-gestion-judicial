@@ -34,8 +34,8 @@
       <section class="panel mb-3"><div class="panel-head"><h2>Seguimiento</h2></div>
         <ol class="timeline">
           <c:forEach var="s" items="${timeline}">
-            <li class="tl-${s.state}"><t:icon name="${s.state == 'DONE' ? 'check-filled' : s.state == 'CURRENT' ? 'ring-dot' : 'ring'}" size="16"/>
-              <div><strong>${s.label}</strong><small>${s.dateText}</small><c:if test="${not empty s.badge}"><span class="tag tag-tan">${s.badge}</span></c:if></div></li>
+            <c:set var="st" value="${param.modo == 'consulta' ? 'DONE' : s.state}"/><li class="tl-${st}"><t:icon name="${st == 'DONE' ? 'check-filled' : st == 'CURRENT' ? 'ring-dot' : 'ring'}" size="16"/>
+              <div><strong>${s.label}</strong><small>${param.modo == 'consulta' and s.state != 'DONE' ? 'Cumplido' : s.dateText}</small><c:if test="${not empty s.badge and param.modo != 'consulta'}"><span class="tag tag-tan">${s.badge}</span></c:if></div></li>
           </c:forEach>
         </ol>
       </section>
@@ -43,9 +43,9 @@
         <div class="p-3">
           <c:choose><c:when test="${not empty nextHearing}">
             <div class="d-flex gap-3 mb-3"><span class="date-tile"><strong>${f:dayNum(nextHearing.date)}</strong><small>${f:monthAbbr(nextHearing.date)}</small></span>
-              <div class="small"><strong>${f:hearingType(nextHearing.type)}</strong><br>${f:dateNum(nextHearing.date)} · Próxima<br><span class="text-muted"><c:if test="${nextHearing.autoAssigned}">Fecha asignada automáticamente.</c:if></span></div></div>
+              <div class="small"><strong>${f:hearingType(nextHearing.type)}</strong><br>${f:dateNum(nextHearing.date)} · ${param.modo == 'consulta' ? 'Finalizada' : 'Próxima'}<br><span class="text-muted"><c:if test="${nextHearing.autoAssigned}">Fecha asignada automáticamente.</c:if></span></div></div>
           </c:when><c:otherwise><p class="small text-muted">No hay ponencias próximas.</p></c:otherwise></c:choose>
-          <c:if test="${!appeal.concluded}"><button class="btn btn-outline-g w-100" type="button" data-bs-toggle="modal" data-bs-target="#scheduleModal">Agendar otra ponencia</button></c:if>
+          <c:if test="${!appeal.concluded and param.modo != 'consulta'}"><button class="btn btn-outline-g w-100" type="button" data-bs-toggle="modal" data-bs-target="#scheduleModal">Agendar otra ponencia</button></c:if>
         </div>
       </section>
     </div>

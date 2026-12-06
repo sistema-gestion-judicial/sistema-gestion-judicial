@@ -37,8 +37,8 @@ public class ResolutionController extends BaseController {
             Resolution resolution = resolutionService.find(user, id);
             switch (action) {
                 case "/edit" -> {
-                    if (resolution == null || !resolution.isDraft() || appeal.isConcluded()) {
-                        flashError(request, "La resolución no se puede editar.");
+                    if (resolution == null || !resolution.isDraft() || resolutionService.isWritingLocked(appeal)) {
+                        flashError(request, resolutionService.isWritingLocked(appeal) ? ResolutionService.LOCKED_MESSAGE : "La resolución no se puede editar.");
                         redirect(request, response, "/tocas/detail?id=" + id + "&tab=resolucion");
                         return;
                     }
@@ -56,6 +56,7 @@ public class ResolutionController extends BaseController {
                     request.setAttribute("appeal", appeal);
                     request.setAttribute("resolution", resolution);
                     request.setAttribute("autoPrint", "1".equals(request.getParameter("print")));
+                    request.setAttribute("resolutionLocked", resolutionService.isWritingLocked(appeal));
                     render(request, response, "resolution/preview");
                 }
                 case "/signed" -> {

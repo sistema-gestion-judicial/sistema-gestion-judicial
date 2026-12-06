@@ -6,8 +6,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.regex.Pattern;
 import mx.edu.utez.judicial.tocas.controller.ChangePasswordController;
+import mx.edu.utez.judicial.tocas.model.Notification;
+import mx.edu.utez.judicial.tocas.model.User;
+import mx.edu.utez.judicial.tocas.service.NotificationService;
 
 /**
  * Only logged-in users can reach the screens (except login and static files).
@@ -15,6 +19,9 @@ import mx.edu.utez.judicial.tocas.controller.ChangePasswordController;
  * only the screens' autosave endpoint needs the screen session.
  */
 public class AuthFilter implements Filter {
+    /** Changes on every deploy so browsers fetch the new CSS/JS instead of a cached copy. */
+    private static final String ASSET_VERSION = Long.toString(System.currentTimeMillis(), 36);
+    private static final NotificationService NOTIFICATIONS = new NotificationService();
     private static final Pattern AUTOSAVE = Pattern.compile("^/api/v1/appeals/\\d+/resolution/autosave$");
 
     @Override
@@ -29,6 +36,7 @@ public class AuthFilter implements Filter {
             return;
         }
 
+        request.setAttribute("assetV", ASSET_VERSION);
         response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         response.setHeader("Pragma", "no-cache");
 
@@ -43,6 +51,20 @@ public class AuthFilter implements Filter {
                 && !path.equals("/cambiar-contrasena") && !path.equals("/logout")) {
             response.sendRedirect(request.getContextPath() + "/cambiar-contrasena");
             return;
+        }
+        if (loggedIn && session.getAttribute("user") instanceof User user) {
+            // Unread count for the top bar pill on every screen; never blocks the page
+            try {
+                List<Notification> all = NOTIFICATIONS.list(user, "all");
+                long unread = all.stream().filter(n -> !n.isRead()).count();
+                request.setAttribute("topbarUnread", (int) unread);
+                request.setAttribute("topbarAll", all.size());
+                request.setAttribute("topbarNotices", all.subList(0, Math.min(20, all.size())));
+                String query = request.getQueryString();
+                request.setAttribute("currentPath", query == null ? path : path + "?" + query);
+            } catch (RuntimeException ignored) {
+                // the pill falls back to "Sin nuevas"
+            }
         }
         if (loggedIn || path.equals("/login") || path.equals("/admin")) {
             chain.doFilter(req, res);
