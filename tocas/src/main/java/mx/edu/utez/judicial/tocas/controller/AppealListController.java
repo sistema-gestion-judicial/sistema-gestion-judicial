@@ -4,10 +4,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import mx.edu.utez.judicial.tocas.model.Appeal;
-import mx.edu.utez.judicial.tocas.model.PageResult;
 import mx.edu.utez.judicial.tocas.service.AppealService;
-import mx.edu.utez.judicial.tocas.service.HearingService;
 
 import java.io.IOException;
 import java.net.URLEncoder;
@@ -18,20 +15,17 @@ import java.time.LocalDate;
 @WebServlet("/tocas")
 public class AppealListController extends BaseController {
     private final AppealService appealService = new AppealService();
-    private final HearingService hearingService = new HearingService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         String query = stringParam(request, "q");
         String status = stringParam(request, "status");
-        if (!status.equals("NEW") && !status.equals("CONCLUDED")) status = "";
+        if (!java.util.Set.of("NEW", "UPCOMING", "CONCLUDED").contains(status)) status = "";
         LocalDate from = dateParam(request, "from");
         LocalDate to = dateParam(request, "to");
         int page = intParam(request, "page", 1);
 
-        PageResult<Appeal> result = appealService.search(currentUser(request), query, status, from, to, page);
-        request.setAttribute("result", result);
-        request.setAttribute("finishedIds", hearingService.finishedAppealIds(result.getItems()));
+        request.setAttribute("result", appealService.search(currentUser(request), query, status, from, to, page));
         request.setAttribute("q", query);
         request.setAttribute("status", status);
         request.setAttribute("from", from);

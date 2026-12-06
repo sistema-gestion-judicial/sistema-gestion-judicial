@@ -3,9 +3,9 @@
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="f" uri="http://utez.edu.mx/tocas/format" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
-<c:set var="terminada" value="${param.modo == 'consulta' or appeal.concluded or schedulingLocked}" scope="request"/>
+<c:set var="terminada" value="${param.modo == 'consulta' or appeal.concluded}" scope="request"/>
 <c:set var="ro" value="${terminada}"/>
-<%-- sin redacción: toca concluida o con ponencia finalizada (ResolutionService.isWritingLocked) --%>
+<%-- sin redacción: toca concluida o sin ponencia agendada (ResolutionService.writingLockReason) --%>
 <%-- modo consulta: la toca se presenta como terminada --%>
 <c:set var="cq" value="${terminada}"/>
 <c:set var="noWrite" value="${ro or resolutionLocked}"/>
@@ -23,7 +23,7 @@
     <div class="col-lg-8">
       <section class="panel mb-3"><div class="panel-head"><h2>Versión digital</h2></div>
         <c:choose>
-        <c:when test="${empty resolution}"><div class="p-3"><p class="small text-muted">Aún no se ha iniciado la redacción de la resolución.</p></div></c:when>
+        <c:when test="${empty resolution}"><div class="p-3"><p class="small text-muted">${empty hearings ? 'La resolución se redacta una vez agendada la ponencia.' : 'Aún no se ha iniciado la redacción de la resolución.'}</p></div></c:when>
         <c:otherwise>
           <div class="data-grid cols-3">
             <div><span>Estado</span><strong>${cq ? 'Finalizada' : f:resolutionStatus(resolution.status)}</strong></div>
@@ -34,7 +34,8 @@
             <a class="btn btn-outline-g btn-sm" href="${ctx}${resolution.draft && !noWrite ? '/tocas/resolution/edit' : '/tocas/resolution/preview'}?id=${appeal.id}">Abrir</a></div>
           <div class="p-3">
             <c:if test="${resolution.draft && !noWrite}"><p class="small">Al finalizar, la resolución ya no podrá editarse.</p></c:if>
-            <c:if test="${resolutionLocked && !appeal.concluded && !cq}"><div class="info-box mb-3">La toca tiene una ponencia finalizada: su resolución ya no puede redactarse ni modificarse.</div></c:if>
+            <c:if test="${resolution.draft && !noWrite && !hearingHeld}"><div class="info-box mb-3">Puede redactar el proyecto desde ahora. Se finaliza después de celebrar y finalizar la ponencia${empty pendingHearing ? '' : ' del '.concat(f:dateNum(pendingHearing.date))}.</div></c:if>
+            <c:if test="${resolutionLocked && !appeal.concluded && !cq}"><div class="info-box mb-3"><c:out value="${resolutionLockReason}"/></div></c:if>
             <c:if test="${resolution.finalized or cq}"><div class="info-box mb-3">Resolución finalizada. Ya no puede editarse.</div></c:if>
             <div class="d-flex flex-wrap gap-2">
               <a class="btn btn-outline-g" href="${ctx}/tocas/resolution/preview?id=${appeal.id}">Vista previa</a>

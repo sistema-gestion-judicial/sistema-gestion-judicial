@@ -1043,3 +1043,24 @@ button.notif-pill { border: 0; cursor: pointer; text-align: left; }
 .up-panel:not(.is-day) .up-head, .up-panel.is-day .up-head { background: rgba(219,224,215,.96); border: 0; box-shadow: inset 0 1px 1px rgba(255,255,255,.7); }
 .up-panel:not(.is-day) { background: linear-gradient(rgba(206,208,205,.25), rgba(206,208,205,.25)), linear-gradient(rgba(228,233,224,.06), rgba(228,233,224,.06)), rgba(255,255,255,.14);
   backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+
+/* Paginador (763:1580): bordes degradados de Figma.
+   Página: blanco + trazo blanco → #2E3B2B → #809E75 47 % (page-2); activa: #2E3B2B + trazo #4CE983 → #6F7F6A → #7FCC9A;
+   flechas: #E4E9E0 + trazo #6F7F6A liso (sin cambio) */
+.table-panel .pager > a.pg:not(:first-child):not(:last-child) { border: 1px solid transparent;
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(154deg, #fff 8.3%, #2e3b2b 54%, rgba(128,158,117,.47) 83%) border-box; }
+.table-panel .pager > a.pg:not(:first-child):not(:last-child):hover {
+  background: linear-gradient(var(--sage), var(--sage)) padding-box, linear-gradient(154deg, #fff 8.3%, #2e3b2b 54%, rgba(128,158,117,.47) 83%) border-box; }
+.table-panel .pager > a.pg.active:not(:first-child):not(:last-child), .table-panel .pager > a.pg.active:not(:first-child):not(:last-child):hover {
+  background: linear-gradient(#2e3b2b, #2e3b2b) padding-box, linear-gradient(136deg, #4ce983 1%, #6f7f6a 55.4%, #7fcc9a 100%) border-box; color: #fff; }
+/* última página (page-4 de Figma): trazo blanco → #2E3B2B → #6F7F6A 83 % */
+.table-panel .pager > a.pg:nth-last-child(2):not(:first-child):not(.active) {
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(140deg, #fff 3.7%, #2e3b2b 50.5%, rgba(111,127,106,.83) 97.2%) border-box; }
+.table-panel .pager > a.pg:nth-last-child(2):not(:first-child):not(.active):hover {
+  background: linear-gradient(var(--sage), var(--sage)) padding-box, linear-gradient(140deg, #fff 3.7%, #2e3b2b 50.5%, rgba(111,127,106,.83) 97.2%) border-box; }
+
+/* Registro de la ponencia resumido (pestaña Ponencias y panel del editor) */
+.log-mini .log-item { padding: .55rem 0; } .log-mini .log-time { font-size: .85rem; } .log-mini .log-text { font-size: .88rem; margin-top: .25rem; }
+.log-mini .log-head .tag { font-size: .75rem; padding: .1rem .5rem; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.log-list.log-mini { padding: 0; max-height: none; }

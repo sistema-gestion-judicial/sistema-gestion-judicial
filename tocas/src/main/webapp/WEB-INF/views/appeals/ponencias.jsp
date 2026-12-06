@@ -4,7 +4,7 @@
 <%@ taglib prefix="f" uri="http://utez.edu.mx/tocas/format" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <t:appealPage appeal="${appeal}" tab="ponencias">
-  <jsp:attribute name="actions"><c:if test="${!appeal.concluded and !schedulingLocked and param.modo != 'consulta'}"><button class="btn btn-dark-g" type="button" data-bs-toggle="modal" data-bs-target="#scheduleModal">Agendar ponencia</button></c:if></jsp:attribute>
+  <jsp:attribute name="actions"><c:if test="${canSchedule and param.modo != 'consulta'}"><button class="btn btn-dark-g" type="button" data-bs-toggle="modal" data-bs-target="#scheduleModal">Agendar ponencia</button></c:if></jsp:attribute>
   <jsp:body>
   <div class="row g-3">
     <div class="col-lg-8">
@@ -36,13 +36,24 @@
           <div class="kv"><span>Tipo</span><strong>${f:hearingType(selectedHearing.type)}</strong></div>
           <div class="kv"><span>Sala</span><strong>${selectedHearing.roomName}</strong></div>
           <c:if test="${selectedHearing.autoAssigned}"><p class="small">Fecha asignada automáticamente.</p></c:if>
-          <a class="btn btn-dark-g w-100 mt-3" href="${ctx}/tocas/hearing?id=${selectedHearing.id}">Abrir registro de la ponencia</a>
+          <div class="kv"><span>Inicio real</span><strong>${empty selectedHearing.startedAt ? 'Sin iniciar' : f:time12(selectedHearing.startedAt.toLocalTime())}</strong></div>
+          <c:if test="${selectedHearing.done}"><div class="kv"><span>Finalización</span><strong>${f:time12(selectedHearing.finishedAt.toLocalTime())}</strong></div></c:if>
+          <p class="mini-label mt-3 mb-1"><strong>Registro de lo ocurrido</strong> ${'· '.concat(selectedHearing.entries.size()).concat(selectedHearing.entries.size() == 1 ? ' anotación' : ' anotaciones')}</p>
+          <c:choose><c:when test="${empty selectedHearing.entries}"><p class="small text-muted m-0">Aún no hay anotaciones.</p></c:when>
+          <c:otherwise><div class="log-list log-mini">
+            <c:forEach var="e" items="${selectedHearing.entries}" varStatus="vs"><c:if test="${vs.index >= selectedHearing.entries.size() - 4}">
+              <div class="log-item"><div class="log-head"><strong class="log-time">${f:timeSec(e.timestamp)}</strong><span class="tag tag-sage">${e.typeLabel}</span></div>
+                <p class="log-text"><c:out value="${e.text}"/></p></div>
+            </c:if></c:forEach>
+            <c:if test="${selectedHearing.entries.size() > 4}"><p class="small text-muted m-0 pt-2">Se muestran las 4 más recientes.</p></c:if>
+          </div></c:otherwise></c:choose>
+          <a class="btn btn-dark-g w-100 mt-3" href="${ctx}/tocas/hearing?id=${selectedHearing.id}">${selectedHearing.done or terminada ? 'Ver registro de la ponencia' : 'Abrir registro de la ponencia'}</a>
           <a class="btn btn-outline-g w-100 mt-2" href="${ctx}/agenda?month=${f:isoMonth(selectedHearing.date)}&date=${selectedHearing.date}">Ver en la agenda</a>
         </div></c:if>
         <c:if test="${empty selectedHearing}"><p class="text-muted p-3 m-0">Seleccione una ponencia.</p></c:if>
       </section>
     </div>
   </div>
-  <c:if test="${!appeal.concluded and !schedulingLocked}"><t:scheduleModal appeal="${appeal}" proposal="${proposal}" returnTab="ponencias" minDate="${minDate}"/></c:if>
+  <c:if test="${canSchedule}"><t:scheduleModal appeal="${appeal}" proposal="${proposal}" returnTab="ponencias" minDate="${minDate}"/></c:if>
   </jsp:body>
 </t:appealPage>

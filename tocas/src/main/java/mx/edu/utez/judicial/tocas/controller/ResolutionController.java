@@ -26,6 +26,7 @@ import java.io.InputStream;
 public class ResolutionController extends BaseController {
     private final AppealService appealService = new AppealService();
     private final ResolutionService resolutionService = new ResolutionService();
+    private final mx.edu.utez.judicial.tocas.service.HearingService hearingService = new mx.edu.utez.judicial.tocas.service.HearingService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -38,13 +39,15 @@ public class ResolutionController extends BaseController {
             switch (action) {
                 case "/edit" -> {
                     if (resolution == null || !resolution.isDraft() || resolutionService.isWritingLocked(appeal)) {
-                        flashError(request, resolutionService.isWritingLocked(appeal) ? ResolutionService.LOCKED_MESSAGE : "La resolución no se puede editar.");
+                        flashError(request, resolutionService.isWritingLocked(appeal) ? resolutionService.writingLockReason(appeal) : "La resolución no se puede editar.");
                         redirect(request, response, "/tocas/detail?id=" + id + "&tab=resolucion");
                         return;
                     }
                     request.setAttribute("appeal", appeal);
                     request.setAttribute("resolution", resolution);
                     request.setAttribute("user", user);
+                    request.setAttribute("hearings", hearingService.findByAppeal(user, id));
+                    request.setAttribute("hearingHeld", resolutionService.hearingHeld(appeal));
                     render(request, response, "resolution/edit");
                 }
                 case "/preview" -> {

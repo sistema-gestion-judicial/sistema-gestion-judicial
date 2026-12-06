@@ -40,19 +40,29 @@ public class ResolutionService {
     private final AppealService appealService = new AppealService();
     private final HearingDao hearingDao = new HearingDao();
 
-    public static final String LOCKED_MESSAGE = "La toca ya está finalizada o concluida: no se puede redactar ni modificar su resolución.";
+    public static final String LOCKED_MESSAGE = "La toca ya está concluida: no se puede redactar ni modificar su resolución.";
+    public static final String NEEDS_HELD_HEARING_MESSAGE = "Finalice primero la ponencia: la resolución se finaliza después de celebrarla. El borrador se guardó.";
 
     /**
-     * A resolution can no longer be written once the appeal is concluded or one of its hearings has finished
-     * (a finished hearing means the resolution was already decided). Signing and concluding stay available.
+     * The resolution can be written once a hearing is scheduled and until it is finalized or the appeal is concluded.
+     * Finishing a hearing does not lock it: after the hearing the resolution is finished.
      */
     public boolean isWritingLocked(Appeal appeal) {
-        if (appeal.isConcluded()) return true;
-        LocalDate today = AppClock.today();
-        for (Hearing h : hearingDao.findByAppeal(appeal.getId())) {
-            if (h.isDone() || (h.isUpcoming() && h.getDate().isBefore(today))) return true;
-        }
-        return false;
+        return writingLockReason(appeal) != null;
+    }
+
+    public static final String NEEDS_HEARING_MESSAGE = "Primero agende la ponencia: el proyecto de resolución se redacta para presentarse en ella.";
+
+    /** Why the resolution cannot be written now, or null when it can: no hearing scheduled yet, or toca finished/concluded. */
+    public String writingLockReason(Appeal appeal) {
+        if (appeal.isConcluded()) return LOCKED_MESSAGE;
+        if (hearingDao.findByAppeal(appeal.getId()).isEmpty()) return NEEDS_HEARING_MESSAGE;
+        return null;
+    }
+
+    /** Whether a hearing of the appeal was already held (needed to finalize the resolution). */
+    public boolean hearingHeld(Appeal appeal) {
+        return HearingService.hasFinishedHearing(hearingDao.findByAppeal(appeal.getId()));
     }
 
     public Resolution find(User user, int appealId) {
@@ -75,7 +85,8 @@ public class ResolutionService {
 
     public Resolution create(User user, int appealId) {
         Appeal appeal = appealService.getOwned(user, appealId);
-        if (isWritingLocked(appeal)) throw new BusinessException(LOCKED_MESSAGE);
+        String reason = writingLockReason(appeal);
+        if (reason != null) throw new BusinessException(reason);
         Resolution existing = resolutionDao.findByAppeal(appealId);
         if (existing != null) return existing;
         Resolution r = new Resolution();
@@ -111,6 +122,10 @@ public class ResolutionService {
         if (textLength(r.getResultando()) == 0 || textLength(r.getConsiderando()) == 0 || textLength(r.getResuelve()) == 0) {
             resolutionDao.save(r);
             throw new BusinessException("Complete Resultando, Considerando y Resuelve antes de finalizar. El borrador se guardó.");
+        }
+        if (!HearingService.hasFinishedHearing(hearingDao.findByAppeal(appealId))) {
+            resolutionDao.save(r);
+            throw new BusinessException(NEEDS_HELD_HEARING_MESSAGE);
         }
         r.setStatus("FINALIZED");
         r.setFinalizedAt(AppClock.now());
@@ -165,7 +180,8 @@ public class ResolutionService {
     private Resolution requireDraft(User user, int appealId) {
         Appeal appeal = appealService.getOwned(user, appealId);
         Resolution r = resolutionDao.findByAppeal(appealId);
-        if (isWritingLocked(appeal)) throw new BusinessException(LOCKED_MESSAGE);
+        String reason = writingLockReason(appeal);
+        if (reason != null) throw new BusinessException(reason);
         if (r == null || !r.isDraft()) {
             throw new BusinessException("La resolución no se puede editar.");
         }

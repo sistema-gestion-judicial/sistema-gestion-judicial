@@ -13,6 +13,7 @@
         <select class="filter-select-native" name="status" aria-label="Estado">
           <option value="" ${status == '' ? 'selected' : ''}>Todas las tocas</option>
           <option value="NEW" ${status == 'NEW' ? 'selected' : ''}>Nuevas</option>
+          <option value="UPCOMING" ${status == 'UPCOMING' ? 'selected' : ''}>Próximas</option>
           <option value="CONCLUDED" ${status == 'CONCLUDED' ? 'selected' : ''}>Concluidas</option>
         </select>
         <img class="field-chevron" src="${img}/icon-flecha-abajo.svg" width="15" height="8" alt="">
@@ -42,8 +43,7 @@
           <td><strong>${a.number}</strong><small><c:out value="${a.originCourt}"/></small></td>
           <td><c:out value="${a.plaintiff}"/><small>vs. <c:out value="${a.defendant}"/></small></td>
           <td><c:choose><c:when test="${not empty a.nextHearing}">${f:dateShort(a.nextHearing.date)}</c:when><c:otherwise><span class="muted-text">Sin ponencia</span></c:otherwise></c:choose></td>
-          <c:set var="fin" value="${!a.concluded and finishedIds.contains(a.id)}"/>
-          <td><span class="tag ${a.concluded or fin ? 'tag-green' : 'tag-blue'} tag-dot">${fin ? 'Finalizada' : f:appealStatus(a.status)}</span></td>
+          <td><span class="tag ${a.stage == 'CONCLUDED' ? 'tag-green' : a.stage == 'UPCOMING' ? 'tag-tan' : 'tag-blue'} tag-dot">${f:appealStage(a.stage)}</span></td>
           <td class="text-end"><a class="row-action" href="${ctx}/tocas/detail?id=${a.id}" aria-label="Ver expediente ${a.number}"><img src="${img}/icon-ojo.svg" width="20" height="20" alt=""> Ver</a></td>
         </tr>
       </c:forEach>
@@ -59,14 +59,14 @@
       <span>Mostrando <c:choose><c:when test="${result.total == 0}">0 de 0</c:when><c:otherwise>${result.firstIndex}–${result.lastIndex} de ${result.total}</c:otherwise></c:choose></span>
       <c:if test="${result.total > 0}">
       <nav class="pager" aria-label="Paginación">
-        <a class="pg ${result.page <= 1 ? 'disabled' : ''}" href="?${queryBase}&page=${result.page - 1}" aria-label="Anterior"><img src="${img}/icon-flecha-pag.svg" width="10" height="15" alt=""></a>
+        <a class="pg ${result.page <= 1 ? 'disabled' : ''}" href="?${queryBase}&page=${result.page - 1}" aria-label="Anterior"><img src="${img}/icon-flecha-pag.svg" width="13" height="18.5" alt=""></a>
         <c:forEach var="p" items="${result.window}">
           <c:choose>
             <c:when test="${p == -1}"><span class="pg-gap">…</span></c:when>
             <c:otherwise><a class="pg ${p == result.page ? 'active' : ''}" href="?${queryBase}&page=${p}">${p}</a></c:otherwise>
           </c:choose>
         </c:forEach>
-        <a class="pg ${result.page >= result.pages ? 'disabled' : ''}" href="?${queryBase}&page=${result.page + 1}" aria-label="Siguiente"><img class="flip-x" src="${img}/icon-flecha-pag.svg" width="10" height="15" alt=""></a>
+        <a class="pg ${result.page >= result.pages ? 'disabled' : ''}" href="?${queryBase}&page=${result.page + 1}" aria-label="Siguiente"><img class="flip-x" src="${img}/icon-flecha-pag.svg" width="13" height="18.5" alt=""></a>
       </nav></c:if>
     </div>
   </section>

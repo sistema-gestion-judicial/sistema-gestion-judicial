@@ -2,6 +2,7 @@ package mx.edu.utez.judicial.tocas.service;
 
 import mx.edu.utez.judicial.tocas.dao.AuditDao;
 import mx.edu.utez.judicial.tocas.dao.HearingDao;
+import mx.edu.utez.judicial.tocas.dao.ResolutionDao;
 import mx.edu.utez.judicial.tocas.model.*;
 
 import java.time.DayOfWeek;
@@ -23,6 +24,7 @@ public class HearingService {
     private static final int MAX_PER_DAY = 3;
 
     private final HearingDao hearingDao = new HearingDao();
+    private final ResolutionDao resolutionDao = new ResolutionDao();
     private final AuditDao auditDao = new AuditDao();
     private final AppealService appealService = new AppealService();
     private final NotificationService notificationService = new NotificationService();
@@ -135,28 +137,42 @@ public class HearingService {
         return ordinary == 0 ? "FIRST" : ordinary == 1 ? "SECOND" : ordinary == 2 ? "THIRD" : "ADDITIONAL";
     }
 
-    public static final String SCHEDULING_LOCKED = "La toca ya está finalizada o concluida: no se pueden agendar más ponencias.";
+    public static final String SCHEDULING_LOCKED = "La resolución de la toca ya está finalizada o la toca está concluida: no se pueden agendar más ponencias.";
 
-    /** No more hearings once the appeal is concluded or one of its hearings has finished (the toca is considered finished). */
+    /** No more hearings once the resolution is finalized or the appeal is concluded. */
     public boolean isSchedulingLocked(Appeal appeal) {
-        return appeal.isConcluded() || hasFinishedHearing(hearingDao.findByAppeal(appeal.getId()));
+        if (appeal.isConcluded()) return true;
+        Resolution r = resolutionDao.findByAppeal(appeal.getId());
+        return r != null && r.isFinalized();
     }
 
-    /** Ids of the appeals shown as finished (concluded, or with a finished hearing), for list pages. */
-    public java.util.Set<Integer> finishedAppealIds(List<Appeal> appeals) {
-        java.util.Set<Integer> out = new java.util.HashSet<>();
-        List<Integer> ids = new ArrayList<>();
-        for (Appeal a : appeals) {
-            if (a.isConcluded()) out.add(a.getId()); else ids.add(a.getId());
-        }
-        if (ids.isEmpty()) return out;
-        for (Map.Entry<Integer, List<Hearing>> e : hearingDao.findByAppeals(ids).entrySet()) {
-            if (hasFinishedHearing(e.getValue())) out.add(e.getKey());
-        }
-        return out;
+    /** A new hearing can be scheduled only when the toca is open and has no hearing still pending. */
+    public boolean canSchedule(Appeal appeal, List<Hearing> hearings) {
+        return !isSchedulingLocked(appeal) && pendingHearing(hearings) == null;
     }
 
-    private static boolean hasFinishedHearing(List<Hearing> hearings) {
+    /** The hearing that has not been held yet (scheduled for today or later and not finished), if any. */
+    public static Hearing pendingHearing(List<Hearing> hearings) {
+        LocalDate today = AppClock.today();
+        Hearing best = null;
+        for (Hearing h : hearings) {
+            if (h.isUpcoming() && !h.getDate().isBefore(today) && (best == null || h.getDate().isBefore(best.getDate()))) best = h;
+        }
+        return best;
+    }
+
+    /**
+     * Stage of a toca, the same three values as the database (NUEVA / PROXIMA / CONCLUIDA):
+     * NEW (received, no hearing yet) → UPCOMING (from its first scheduled hearing until it is concluded) → CONCLUDED.
+     * Finishing a hearing or the resolution does not change it: only "Concluir toca" does.
+     */
+    public static String stageOf(Appeal appeal, List<Hearing> hearings, Resolution resolution) {
+        if (appeal.isConcluded()) return "CONCLUDED";
+        return hearings.isEmpty() ? "NEW" : "UPCOMING";
+    }
+
+    /** True when at least one hearing was held: finished, or scheduled on a past day. */
+    public static boolean hasFinishedHearing(List<Hearing> hearings) {
         LocalDate today = AppClock.today();
         for (Hearing h : hearings) {
             if (h.isDone() || (h.isUpcoming() && h.getDate().isBefore(today))) return true;
@@ -171,7 +187,13 @@ public class HearingService {
         }
         if (date == null) throw new BusinessException("Seleccione una fecha válida.");
         if (time == null) throw new BusinessException("Seleccione una hora válida.");
-        type = nextType(hearingDao.findByAppeal(appealId)); // ignore any type sent by the form
+        List<Hearing> existing = hearingDao.findByAppeal(appealId);
+        Hearing pending = pendingHearing(existing);
+        if (pending != null) {
+            throw new BusinessException("La toca ya tiene la " + FormatUtils.hearingType(pending.getType()) + " pendiente para el "
+                    + FormatUtils.dateNum(pending.getDate()) + ". Finalícela antes de agendar otra.");
+        }
+        type = nextType(existing); // ignore any type sent by the form
         if (date.isBefore(AppClock.today())) throw new BusinessException("La fecha no puede ser anterior a hoy.");
         if (isWeekend(date)) throw new BusinessException("La fecha debe ser un día hábil (de lunes a viernes).");
         if (hasConflict(byJudge(user), date, time)) {
@@ -256,6 +278,8 @@ public class HearingService {
             h.setStartedAt(e.getTimestamp());
             log(user, h, "Iniciar ponencia", FormatUtils.hearingType(h.getType()) + " iniciada");
         }
+        log(user, h, "Agregar anotación", FormatUtils.hearingType(h.getType()) + " · " + ENTRY_TYPES.get(type) + ": "
+                + (clean.length() > 120 ? clean.substring(0, 117) + "…" : clean));
         hearingDao.save(h);
         return e;
     }

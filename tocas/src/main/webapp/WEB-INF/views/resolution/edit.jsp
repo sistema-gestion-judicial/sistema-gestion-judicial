@@ -6,7 +6,7 @@
 <t:page title="Editor de resolución" subtitle="Toca ${appeal.number} · ${appeal.parties}" active="tocas" crumb="Mis tocas › ${appeal.number} › Resolución">
   <jsp:attribute name="actions">
     <button class="btn btn-outline-g" type="submit" form="editorForm" formaction="${ctx}/tocas/resolution/save">Guardar borrador</button>
-    <button class="btn btn-dark-g" type="submit" form="editorForm" formaction="${ctx}/tocas/resolution/finalize" data-confirm="¿Desea finalizar la resolución de la toca ${appeal.number}?" data-confirm-title="FINALIZAR RESOLUCIÓN" data-confirm-rows="Toca|${appeal.number};Versión del borrador|${resolution.version}" data-confirm-warning="La resolución ya no podrá editarse." data-confirm-ok="Finalizar resolución">Finalizar resolución</button>
+    <button class="btn btn-dark-g" type="submit" form="editorForm" formaction="${ctx}/tocas/resolution/finalize" data-confirm="¿Desea finalizar la resolución de la toca ${appeal.number}?" data-confirm-title="FINALIZAR RESOLUCIÓN" data-confirm-rows="Toca|${appeal.number};Versión del borrador|${resolution.version}" data-confirm-warning="La resolución ya no podrá editarse." data-confirm-ok="Finalizar resolución" ${hearingHeld ? '' : 'disabled title="Se finaliza después de celebrar y finalizar la ponencia"'}>Finalizar resolución</button>
   </jsp:attribute>
   <jsp:attribute name="scripts"><script src="${ctx}/assets/js/editor.js"></script></jsp:attribute>
   <jsp:body>
@@ -65,7 +65,16 @@
         <a class="btn btn-outline-g w-100 mb-2" target="_blank" rel="noopener" href="${ctx}/tocas/detail?id=${appeal.id}&tab=expediente">Abrir expediente completo</a>
       </div>
       <div class="side-pane" id="panePonencias" hidden>
-        <p class="small">Consulte las ponencias registradas de esta toca.</p>
+        <c:if test="${!hearingHeld}"><div class="info-box mb-3">La resolución se finaliza después de celebrar y finalizar la ponencia.</div></c:if>
+        <c:forEach var="h" items="${hearings}">
+          <div class="mb-3"><p class="mb-1"><strong>${f:hearingType(h.type)}</strong> · ${f:dateNum(h.date)} · ${h.statusLabel}</p>
+            <c:choose><c:when test="${empty h.entries}"><p class="small text-muted m-0">Sin anotaciones.</p></c:when>
+            <c:otherwise><div class="log-list log-mini"><c:forEach var="e" items="${h.entries}">
+              <div class="log-item"><div class="log-head"><strong class="log-time">${f:timeSec(e.timestamp)}</strong><span class="tag tag-sage">${e.typeLabel}</span></div>
+                <p class="log-text"><c:out value="${e.text}"/></p></div>
+            </c:forEach></div></c:otherwise></c:choose></div>
+        </c:forEach>
+        <c:if test="${empty hearings}"><p class="small text-muted">La toca aún no tiene ponencias.</p></c:if>
         <a class="btn btn-outline-g w-100" target="_blank" rel="noopener" href="${ctx}/tocas/detail?id=${appeal.id}&tab=ponencias">Abrir registro de ponencias</a>
       </div>
       <div class="side-pane" id="paneEstructura" hidden>

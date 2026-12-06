@@ -33,8 +33,13 @@ public class AppealDetailController extends BaseController {
             request.setAttribute("tab", tab);
             request.setAttribute("hearings", hearings);
             request.setAttribute("resolution", resolution);
+            appeal.setStage(HearingService.stageOf(appeal, hearings, resolution));
+            request.setAttribute("resolutionLockReason", resolutionService.writingLockReason(appeal));
             request.setAttribute("resolutionLocked", resolutionService.isWritingLocked(appeal));
             request.setAttribute("schedulingLocked", hearingService.isSchedulingLocked(appeal));
+            request.setAttribute("canSchedule", hearingService.canSchedule(appeal, hearings));
+            request.setAttribute("pendingHearing", HearingService.pendingHearing(hearings));
+            request.setAttribute("hearingHeld", HearingService.hasFinishedHearing(hearings));
 
             switch (tab) {
                 case "resumen" -> {

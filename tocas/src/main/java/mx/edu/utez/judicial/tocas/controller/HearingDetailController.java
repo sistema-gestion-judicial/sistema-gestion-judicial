@@ -58,7 +58,7 @@ public class HearingDetailController extends BaseController {
                 case "/finish" -> {
                     try {
                         Hearing h = hearingService.finish(user, id);
-                        flashSuccess(request, "Ponencia finalizada. El registro ya no puede modificarse.");
+                        flashSuccess(request, "Ponencia finalizada. La toca sigue abierta: ya puede finalizar la resolución.");
                     } catch (BusinessException e) {
                         flashError(request, e.getMessage());
                     }

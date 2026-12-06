@@ -88,6 +88,15 @@ public final class FormatUtils {
         };
     }
 
+    /** Label of the stage of a toca: Nueva → Próxima → Finalizada → Concluida. */
+    public static String appealStage(String stage) {
+        return switch (stage == null ? "" : stage) {
+            case "UPCOMING" -> "Próxima";
+            case "CONCLUDED" -> "Concluida";
+            default -> "Nueva";
+        };
+    }
+
     public static String appealStatus(String status) {
         return "CONCLUDED".equals(status) ? "Concluida" : "Nueva";
     }

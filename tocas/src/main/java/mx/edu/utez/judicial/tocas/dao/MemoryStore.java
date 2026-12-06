@@ -51,8 +51,9 @@ final class MemoryStore {
         appeal(402, "Lian Joel", "Ángel Rafael", "Juzgado de Cuautla", LocalDate.of(2026, 10, 5), null, judge);
         appeal(377, "Alonso Caleb", "Alexis Arriola", "Juzgado 3.º Civil", LocalDate.of(2026, 9, 21), null, judge);
         appeal(365, "Diego Sánchez", "Víctor Flores", "Juzgado de Jojutla", LocalDate.of(2026, 9, 30), null, judge);
+        // A toca just received, to follow the whole flow from the start: no hearing, no resolution yet
+        appeal(430, "Mariana Robles", "Ernesto Vidal", "Juzgado 1.º Civil", LocalDate.of(2026, 10, 20), "0388/2026", judge);
 
-        hearing(418, LocalDate.of(2026, 10, 5), LocalTime.of(9, 0), "ADDITIONAL", "DONE", judge, false);
         hearing(418, LocalDate.of(2026, 10, 26), LocalTime.of(10, 0), "FIRST", "UPCOMING", judge, true);
         hearing(418, LocalDate.of(2026, 11, 9), LocalTime.of(11, 30), "SECOND", "UPCOMING", judge, false);
         hearing(391, LocalDate.of(2026, 10, 27), LocalTime.of(9, 30), "FIRST", "UPCOMING", judge, true);
@@ -86,6 +87,7 @@ final class MemoryStore {
         notification(1, 418, "NEW_APPEAL", "Nueva toca asignada a su sala", "Toca T-000418/2026 · Paloma vs Alejandro · Juzgado de Zapata", LocalDateTime.of(2026, 10, 5, 9, 24), true);
         notification(1, 402, "FILE_RECEIVED", "Expediente recibido de Oficialía de Partes", "Toca T-000402/2026 · Lian Joel vs Ángel Rafael · Juzgado de Cuautla", LocalDateTime.of(2026, 10, 5, 9, 15), true);
         notification(1, 365, "NEW_APPEAL", "Nueva toca asignada a su sala", "Toca T-000365/2026 · Diego Sánchez vs Víctor Flores · Juzgado de Jojutla", LocalDateTime.of(2026, 9, 30, 16, 20), true);
+        notification(1, 430, "NEW_APPEAL", "Nueva toca asignada a su sala", "Toca T-000430/2026 · Mariana Robles vs Ernesto Vidal · Juzgado 1.º Civil", LocalDateTime.of(2026, 10, 20, 13, 15), true);
         notification(1, 391, "NEW_APPEAL", "Nueva toca asignada a su sala", "Toca T-000391/2026 · Canelo Álvarez vs Gilberto Mora · Juzgado 2.º Civil", LocalDateTime.of(2026, 9, 28, 10, 5), true);
 
         // Filler appeals so the list has 36 records (9 pages of 4)
@@ -169,12 +171,14 @@ final class MemoryStore {
         }
     }
 
-    /** Fills missing demo data of an appeal: hearing, audit trail and initial resolution draft. */
+    /** Fills missing demo data of an appeal: hearing, audit trail and initial resolution draft (new appeals are left as received). */
     private void completeDemo(Appeal a, User judge, int k) {
         int id = a.getId();
         boolean hasHearing = false;
         for (Hearing h : hearings) if (h.getAppealId() == id) { hasHearing = true; break; }
         LocalDate received = a.getReceivedDate();
+        // Half of the open appeals without a hearing stay genuinely new: only received, no hearing, no draft
+        if (!hasHearing && !a.isConcluded() && id % 2 == 0) return;
         if (!hasHearing) {
             if (a.isConcluded()) {
                 hearing(id, nextWorkday(received.plusDays(10)), LocalTime.of(10, 0), "FIRST", "DONE", judge, true);

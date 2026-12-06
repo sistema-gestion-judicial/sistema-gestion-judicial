@@ -9,15 +9,15 @@
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <%-- Modo consulta (?modo=consulta): se entra desde una ponencia finalizada; solo lectura, sin redactar ni concluir --%>
 <c:set var="consulta" value="${param.modo == 'consulta'}" scope="request"/>
-<%-- Toca terminada (concluida o con ponencia finalizada): todo se muestra cumplido, nada pendiente --%>
-<c:set var="terminada" value="${consulta or appeal.concluded or requestScope.schedulingLocked}" scope="request"/>
+<%-- Toca terminada (concluida o abierta en modo consulta): todo se muestra cumplido, nada pendiente.
+     Finalizar una ponencia NO termina la toca: después se finaliza la resolución, se sube la firmada y se concluye. --%>
+<c:set var="terminada" value="${consulta or appeal.concluded}" scope="request"/>
 <c:set var="mq" value="${consulta ? '&modo=consulta' : ''}"/>
 <c:set var="tabLabel" value="${tab == 'expediente' ? 'Expediente completo' : tab == 'ponencias' ? 'Ponencias' : tab == 'resolucion' ? 'Resolución' : tab == 'bitacora' ? 'Bitácora' : 'Resumen'}"/>
 <t:page title="Toca ${appeal.number}" subtitle="${appeal.parties} · ${appeal.originCourt}" active="tocas" crumb="Mis tocas › ${appeal.number} › ${tabLabel}">
   <jsp:attribute name="titleExtra">
-    <%-- Toca con ponencia finalizada (sin concluir): se muestra como Finalizada --%>
-    <c:set var="finalizada" value="${!appeal.concluded and !consulta and requestScope.schedulingLocked}"/>
-    <span class="tag ${appeal.concluded or consulta or finalizada ? 'tag-green' : 'tag-blue'} tag-dot align-middle">${consulta ? 'Concluida' : finalizada ? 'Finalizada' : f:appealStatus(appeal.status)}</span>
+    <%-- Etapa: Nueva → Próxima (ponencia agendada) → Finalizada (ponencia celebrada) → Concluida --%>
+    <span class="tag ${appeal.stage == 'CONCLUDED' ? 'tag-green' : appeal.stage == 'UPCOMING' ? 'tag-tan' : 'tag-blue'} tag-dot align-middle">${f:appealStage(appeal.stage)}</span>
   </jsp:attribute>
   <jsp:attribute name="actions"><c:if test="${not empty actions and !consulta}"><jsp:invoke fragment="actions"/></c:if></jsp:attribute>
   <jsp:attribute name="tabs">

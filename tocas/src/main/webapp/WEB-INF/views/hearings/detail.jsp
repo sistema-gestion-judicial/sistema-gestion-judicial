@@ -7,7 +7,7 @@
 <t:page title="${typeName} · Toca ${appeal.number}" active="tocas" crumb="Mis tocas › ${appeal.number} › Ponencia"
         subtitle="${appeal.parties} · ${hearing.roomName} · ${f:dateNum(hearing.date)} · ${f:time12(hearing.time)}">
   <jsp:attribute name="titleExtra">
-    <span class="tag ${hearing.done ? 'tag-green tag-dot' : hearing.inProgress ? 'tag-sage' : 'tag-tan'} align-middle">${hearing.statusLabel}</span>
+    <span class="tag ${hearing.done ? 'tag-green tag-dot' : hearing.inProgress ? 'tag-sage' : 'tag-tan'} align-middle">${hearing.done ? 'Ponencia finalizada' : hearing.inProgress ? 'Ponencia en curso' : 'Ponencia próxima'}</span>
   </jsp:attribute>
   <jsp:attribute name="actions">
     <c:if test="${!hearing.done}">

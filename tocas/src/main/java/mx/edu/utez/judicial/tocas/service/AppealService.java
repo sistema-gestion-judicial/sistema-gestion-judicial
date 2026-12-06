@@ -38,7 +38,6 @@ public class AppealService {
         String needle = query == null ? "" : query.trim().toLowerCase();
         List<Appeal> filtered = new ArrayList<>();
         for (Appeal a : appealDao.findByOwner(user.getId())) {
-            if (!status.isEmpty() && !status.equals(a.getStatus())) continue;
             if (from != null && a.getReceivedDate().isBefore(from)) continue;
             if (to != null && a.getReceivedDate().isAfter(to)) continue;
             String haystack = (a.getNumber() + " " + a.getOriginCourt() + " " + a.getPlaintiff() + " " + a.getDefendant()).toLowerCase();
@@ -50,9 +49,13 @@ public class AppealService {
         Map<Integer, List<Hearing>> hearingsByAppeal = hearingDao.findByAppeals(ids);
         Map<Integer, Resolution> resolutionsByAppeal = resolutionDao.findByAppeals(ids);
         for (Appeal a : filtered) {
-            a.setNextHearing(nextHearing(hearingsByAppeal.getOrDefault(a.getId(), List.of()), today));
+            List<Hearing> mine = hearingsByAppeal.getOrDefault(a.getId(), List.of());
+            a.setNextHearing(nextHearing(mine, today));
             a.setResolution(resolutionsByAppeal.get(a.getId()));
+            a.setStage(HearingService.stageOf(a, mine, a.getResolution()));
         }
+        // status filter = stage: NEW, UPCOMING or CONCLUDED
+        if (!status.isEmpty()) filtered.removeIf(a -> !status.equals(a.getStage()));
         filtered.sort((x, y) -> {
             Hearing hx = x.getNextHearing();
             Hearing hy = y.getNextHearing();
@@ -125,11 +128,18 @@ public class AppealService {
         List<TimelineStep> steps = new ArrayList<>();
         steps.add(step("Toca recibida", FormatUtils.dateNum(appeal.getReceivedDate()), true, null));
 
-        LocalDate routed = appeal.getReceivedDate();
-        for (AuditEntry e : auditDao.findByAppeal(appeal.getId())) {
-            if ("Turnar a ponencia".equals(e.getAction())) routed = e.getTimestamp().toLocalDate();
+        // A new toca is only received; it is "turned to a hearing" when its first hearing is scheduled
+        if (hearings.isEmpty()) {
+            steps.add(step("Turnada a ponencia", "Pendiente", false, null));
+        } else {
+            LocalDate routed = null;
+            for (AuditEntry e : auditDao.findByAppeal(appeal.getId())) {
+                if (!"Turnar a ponencia".equals(e.getAction()) && !"Agendar ponencia".equals(e.getAction())) continue;
+                LocalDate d = e.getTimestamp().toLocalDate();
+                if (routed == null || d.isBefore(routed)) routed = d;
+            }
+            steps.add(step("Turnada a ponencia", FormatUtils.dateNum(routed != null ? routed : appeal.getReceivedDate()), true, null));
         }
-        steps.add(step("Turnada a ponencia", FormatUtils.dateNum(routed), true, null));
 
         Hearing upcoming = null;
         Hearing lastDone = null;
@@ -141,11 +151,11 @@ public class AppealService {
             }
         }
         if (upcoming != null) {
-            steps.add(step(FormatUtils.hearingType(upcoming.getType()), FormatUtils.dateNum(upcoming.getDate()), false, "Próxima"));
+            steps.add(step(FormatUtils.hearingType(upcoming.getType()), FormatUtils.dateNum(upcoming.getDate()), false, upcoming.getStatusLabel()));
         } else if (lastDone != null) {
-            steps.add(step(FormatUtils.hearingType(lastDone.getType()), FormatUtils.dateNum(lastDone.getDate()), true, null));
+            steps.add(step(FormatUtils.hearingType(lastDone.getType()), "Celebrada el " + FormatUtils.dateNum(lastDone.getDate()), true, null));
         } else {
-            steps.add(step("Ponencia", "Pendiente", false, null));
+            steps.add(step("1.ª ponencia", "Sin agendar", false, null));
         }
 
         boolean resolved = resolution != null && resolution.isFinalized();
