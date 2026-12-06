@@ -1064,3 +1064,74 @@ button.notif-pill { border: 0; cursor: pointer; text-align: left; }
 .log-mini .log-head .tag { font-size: .75rem; padding: .1rem .5rem; }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
 .log-list.log-mini { padding: 0; max-height: none; }
+
+/* =====================================================================
+   05 · Detalle de toca (Figma 763:2278)
+   ===================================================================== */
+/* Encabezado: botón alineado al título (y 136), pestañas de 804 px a 14 px del subtítulo, "Volver" al pie de las pestañas */
+.page-head-detail .page-head-row { align-items: flex-start; }
+.page-head-detail .page-actions .btn { min-width: 220px; }
+.page-head-detail .tabs-row { margin-top: 14px; align-items: flex-end; flex-wrap: nowrap; }
+.page-head-detail .tabs-bar { width: 804px; max-width: 100%; }
+.page-head-detail + .page-main { margin-top: 16px; }
+.page-head-detail .back-link { display: inline-flex; align-items: center; gap: 6px; font: 700 16px/24px var(--sans); color: var(--dark);
+  text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.page-head-detail .back-link img { flex: none; }
+/* Rejilla 748 + 24 + 372 px; ambas columnas terminan a la misma altura */
+.detail-grid { display: grid; grid-template-columns: minmax(0, 748fr) minmax(0, 372fr); gap: 24px; align-items: stretch; }
+.detail-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.panel-grow { flex: 1; display: flex; flex-direction: column; }
+/* Encabezados de la columna izquierda: verde 25 % con sombra */
+.panel-strong > .panel-head { background: linear-gradient(rgba(255,255,255,.1), rgba(255,255,255,.1)), rgba(128,158,117,.25);
+  box-shadow: 0 2px 6px rgba(46,59,43,.1), inset 0 1px 1px rgba(255,255,255,.7); }
+.detail-body .panel-head { justify-content: space-between; gap: 16px; }
+.head-link { display: inline-flex; align-items: center; gap: 8px; font: 700 16px/24px var(--sans); color: var(--dark); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.head-link:hover { color: var(--ink); }
+/* Datos generales: columnas en x 264 / 540 / 816, paso de 72 px, textos 16/24 */
+.detail-body .data-grid { grid-template-columns: 276px 276px minmax(0, 1fr); gap: 24px 0; padding: 24px; }
+.detail-body .data-grid span { font: 400 16px/24px var(--sans); color: var(--ink-2); }
+.detail-body .data-grid strong { display: block; font: 700 16px/24px var(--sans); color: var(--ink); }
+/* Documentos: filas de 72 px, ícono de 28, botón "Abrir" de 112 × 48, divisores #D9D6D2 con margen de 24 */
+.doc-list { padding: 8px 24px 0; }
+.detail-body .doc-row { gap: 16px; padding: 12px 0 11px; border-top: 0; border-bottom: 1px solid #d9d6d2; }
+.detail-body .doc-row .doc-ico { flex: none; }
+.detail-body .doc-row > div { position: relative; top: 3px; }
+.detail-body .doc-row strong { font: 700 16px/24px var(--sans); color: var(--ink); }
+.detail-body .doc-row small { display: block; font: 400 16px/24px var(--sans); color: var(--ink-2); }
+.doc-open { width: 112px; padding: 0; flex: none; }
+.panel-note { margin: 0; padding: 39px 48px 12px 24px; font: 400 16px/24px var(--sans); color: var(--ink-2); }
+/* Seguimiento: círculos de 18 px, líneas de 2 px, paso de 80 px */
+.timeline.steps { padding: 16px 24px 24px; }
+.timeline.steps li { gap: 14px; padding-bottom: 32px; font-size: 16px; }
+.timeline.steps li:last-child { padding-bottom: 0; }
+.timeline.steps li:not(:last-child)::after { left: 8px; top: 24px; bottom: 2px; width: 2px; background: #d9d6d2; }
+.timeline.steps li.line-done::after { background: var(--dark); }
+.timeline.steps li > div { min-width: 0; }
+.timeline.steps strong { display: block; font: 700 16px/24px var(--sans); color: var(--ink); }
+.timeline.steps small { font: 400 16px/24px var(--sans); color: var(--ink-2); }
+.timeline.steps li.tl-PENDING strong { font-weight: 400; color: var(--ink-2); }
+.timeline.steps li:has(.tag):not(:last-child) { padding-bottom: 4px; }
+.timeline.steps .tag { margin-top: 4px; }
+.tl-mark { flex: none; position: relative; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; background: #fff; border: 3px solid #5a6657; box-sizing: border-box; }
+.tl-DONE .tl-mark { background: var(--dark) url("../img/figma/tl-check.svg") center / 10px 10px no-repeat; border: 0; }
+.tl-CURRENT .tl-mark { border-color: var(--dark); }
+.tl-CURRENT .tl-mark::after { content: ''; position: absolute; left: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--dark); }
+/* Ponencias: fecha de 64 × 64, textos 16/24, botones al pie */
+.side-body { flex: 1; display: flex; flex-direction: column; padding: 20px 24px 35px; }
+.next-hearing { display: flex; gap: 16px; align-items: flex-start; }
+.next-hearing .date-tile { flex: none; width: 64px; height: 64px; min-width: 64px; border-radius: 8px; background: #e4e9e0; justify-content: flex-start; padding-top: 6px; }
+.next-hearing .date-tile strong { font: 700 24px/32px var(--serif); color: var(--ink); }
+.next-hearing .date-tile small { font: 700 16px/24px var(--sans); color: var(--ink-2); text-transform: uppercase; }
+.next-hearing > div strong { display: block; font: 700 16px/24px var(--sans); color: var(--ink); }
+.next-hearing > div span { display: block; font: 400 16px/24px var(--sans); color: var(--ink); }
+.next-hearing > div small { display: block; margin-top: 8px; font: 400 16px/24px var(--sans); color: var(--ink-2); }
+.side-text { margin: 0; font: 400 16px/24px var(--sans); color: var(--ink-2); }
+.side-actions { margin-top: auto; padding-top: 21px; display: grid; gap: 12px; }
+.side-actions:empty { display: none; }
+/* Colores calibrados contra el render de Figma (05): cuerpo 234,234,226; encabezados izquierdos 193,202,184; derechos 216,221,209 */
+.detail-body .panel { background: rgba(220,221,208,.48); }
+.detail-body .panel > .panel-head { background: rgba(128,158,117,.17); }
+.detail-body .panel-strong > .panel-head { background: rgba(128,158,117,.39); }
+.logo-box img { display: block; }
+/* Pedido del usuario: los encabezados de la columna izquierda (Datos generales, Documentos) usan el mismo verde que Seguimiento, no el más oscuro de Figma */
+.detail-body .panel-strong > .panel-head { background: rgba(128,158,117,.17); box-shadow: inset 0 1px 1px rgba(255,255,255,.7); }

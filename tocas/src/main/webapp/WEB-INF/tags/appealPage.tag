@@ -13,8 +13,7 @@
      Finalizar una ponencia NO termina la toca: después se finaliza la resolución, se sube la firmada y se concluye. --%>
 <c:set var="terminada" value="${consulta or appeal.concluded}" scope="request"/>
 <c:set var="mq" value="${consulta ? '&modo=consulta' : ''}"/>
-<c:set var="tabLabel" value="${tab == 'expediente' ? 'Expediente completo' : tab == 'ponencias' ? 'Ponencias' : tab == 'resolucion' ? 'Resolución' : tab == 'bitacora' ? 'Bitácora' : 'Resumen'}"/>
-<t:page title="Toca ${appeal.number}" subtitle="${appeal.parties} · ${appeal.originCourt}" active="tocas" crumb="Mis tocas › ${appeal.number} › ${tabLabel}">
+<t:page title="Toca ${appeal.number}" subtitle="${appeal.parties} · ${appeal.originCourt}" active="tocas" crumb="Mis tocas › ${appeal.number}" headClass="page-head-detail">
   <jsp:attribute name="titleExtra">
     <%-- Etapa: Nueva → Próxima (ponencia agendada) → Finalizada (ponencia celebrada) → Concluida --%>
     <span class="tag ${appeal.stage == 'CONCLUDED' ? 'tag-green' : appeal.stage == 'UPCOMING' ? 'tag-tan' : 'tag-blue'} tag-dot align-middle">${f:appealStage(appeal.stage)}</span>
@@ -29,9 +28,9 @@
         <a class="${tab == 'resolucion' ? 'active' : ''}" href="${ctx}/tocas/detail?id=${appeal.id}&tab=resolucion${mq}">Resolución</a>
         <a class="${tab == 'bitacora' ? 'active' : ''}" href="${ctx}/tocas/detail?id=${appeal.id}&tab=bitacora${mq}">Bitácora</a>
       </nav>
-      <a class="back-link" href="${ctx}/tocas"><t:icon name="arrow-left" size="16"/> Volver a Mis tocas</a>
+      <a class="back-link" href="${ctx}/tocas"><img src="${ctx}/assets/img/figma/icon-volver.svg" width="24" height="24" alt=""> Volver a Mis tocas</a>
     </div>
   </jsp:attribute>
   <jsp:attribute name="scripts"><c:if test="${not empty scripts}"><jsp:invoke fragment="scripts"/></c:if></jsp:attribute>
-  <jsp:body><c:if test="${consulta}"><div class="consult-note" role="status">Consulta de una ponencia finalizada: la toca se muestra solo para lectura. <a class="link-g" href="${ctx}/tocas/detail?id=${appeal.id}">Salir de la consulta</a></div></c:if><jsp:doBody/></jsp:body>
+  <jsp:body><div class="detail-body detail-${tab}"><c:if test="${consulta}"><div class="consult-note" role="status">Consulta de una ponencia finalizada: la toca se muestra solo para lectura. <a class="link-g" href="${ctx}/tocas/detail?id=${appeal.id}">Salir de la consulta</a></div></c:if><jsp:doBody/></div></jsp:body>
 </t:page>

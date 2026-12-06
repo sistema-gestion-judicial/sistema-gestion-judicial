@@ -15,7 +15,7 @@
 <body class="login-body">
 <div class="login-split">
   <aside class="login-left">
-    <span class="logo-box logo-lg">Logo</span>
+    <span class="logo-box logo-lg" role="img" aria-label="Tocas"><img src="${pageContext.request.contextPath}/assets/img/figma/logo-balanza.svg" width="60" height="60" alt=""></span>
     <div class="login-hero">
       <span class="accent-line"></span>
       <h2>Sistema de Seguimiento y Control de Tocas</h2>
