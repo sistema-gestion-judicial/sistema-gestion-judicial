@@ -95,8 +95,9 @@ public class CaseFileApiServlet extends HttpServlet {
             return;
         }
         String number = event.group(1);
-        boolean found = "conclusion".equals(event.group(2)) ? caseFileService.recordConclusion(number)
-            : caseFileService.recordFirstInstanceResolution(number);
+        String reportedBy = (String) request.getAttribute(ApiKeyFilter.API_CLIENT);
+        boolean found = "conclusion".equals(event.group(2)) ? caseFileService.recordConclusion(number, reportedBy)
+            : caseFileService.recordFirstInstanceResolution(number, reportedBy);
         if (!found) {
             ApiResponses.error(response, HttpServletResponse.SC_NOT_FOUND, "CASE_FILE_NOT_FOUND",
                 "No case file has the number " + number + ".");

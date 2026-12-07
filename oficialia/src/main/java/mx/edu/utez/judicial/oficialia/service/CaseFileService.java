@@ -100,11 +100,21 @@ public class CaseFileService {
      * @return false when no case file has the number
      */
     public boolean recordFirstInstanceResolution(String caseFileNumber) {
-        return caseFileDao.recordFirstInstanceResolution(caseFileNumber, clock.get());
+        return recordFirstInstanceResolution(caseFileNumber, null);
+    }
+
+    /** @param reportedBy the system that sent the notice, kept in the audit trail */
+    public boolean recordFirstInstanceResolution(String caseFileNumber, String reportedBy) {
+        return caseFileDao.recordFirstInstanceResolution(caseFileNumber, clock.get(), reportedBy);
     }
 
     public boolean recordConclusion(String caseFileNumber) {
-        return caseFileDao.recordConclusion(caseFileNumber, clock.get());
+        return recordConclusion(caseFileNumber, null);
+    }
+
+    /** @param reportedBy the system that sent the notice, kept in the audit trail */
+    public boolean recordConclusion(String caseFileNumber, String reportedBy) {
+        return caseFileDao.recordConclusion(caseFileNumber, clock.get(), reportedBy);
     }
 
     /**

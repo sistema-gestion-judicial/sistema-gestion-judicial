@@ -66,6 +66,30 @@ class JdbcCaseFileDaoTest {
     }
 
     @Test
+    void theFirstNoticeOfAnotherSystemGoesToTheAuditLogAsASystemAct() throws Exception {
+        assertTrue(dao.recordFirstInstanceResolution(NUMBER, AT, "audiencias"));
+        assertTrue(dao.recordFirstInstanceResolution(NUMBER, AT.plusDays(1), "audiencias"));
+        assertTrue(dao.recordConclusion(NUMBER, AT.plusDays(5), "tocas"));
+        assertFalse(dao.recordConclusion("DE-2026-12-99999", AT, "tocas"));
+
+        try (Connection connection = database.getConnection(); Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery("SELECT action, actor_type, actor_user_id, court_code, "
+                 + "JSON_UNQUOTE(JSON_EXTRACT(details, '$.reportedBy')) AS reported_by FROM audit_log "
+                 + "WHERE entity_type = 'CASE_FILE' AND entity_id = '" + NUMBER + "' ORDER BY id")) {
+            assertTrue(rows.next());
+            assertEquals("CASE_FILE_FIRST_INSTANCE_RESOLVED", rows.getString("action"));
+            assertEquals("SYSTEM", rows.getString("actor_type"));
+            assertNull(rows.getObject("actor_user_id"));
+            assertEquals("12", rows.getString("court_code"));
+            assertEquals("audiencias", rows.getString("reported_by"));
+            assertTrue(rows.next());
+            assertEquals("CASE_FILE_CONCLUDED", rows.getString("action"));
+            assertEquals("tocas", rows.getString("reported_by"));
+            assertFalse(rows.next(), "a repeated notice is not logged twice");
+        }
+    }
+
+    @Test
     void movesToSecondInstanceWithAChamberAndWritesTheAuditLog() throws Exception {
         dao.moveToSecondInstance(NUMBER, "SCU", "Sala Regional de Cuautla", clerk, AT);
 

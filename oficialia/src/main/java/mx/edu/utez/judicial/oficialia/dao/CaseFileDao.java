@@ -23,7 +23,16 @@ public interface CaseFileDao {
      *
      * @return false when no case file has the number
      */
-    boolean recordFirstInstanceResolution(String number, LocalDateTime resolvedAt);
+    default boolean recordFirstInstanceResolution(String number, LocalDateTime resolvedAt) {
+        return recordFirstInstanceResolution(number, resolvedAt, null);
+    }
+
+    /**
+     * Same, and the first report is written to the audit trail as an act of the system that sent it.
+     *
+     * @param reportedBy the system that sent the notice (audiencias, tocas, peritos), or null when unknown
+     */
+    boolean recordFirstInstanceResolution(String number, LocalDateTime resolvedAt, String reportedBy);
 
     /**
      * Records that the case file concluded, as another system reports it. Keeps the first date when it was
@@ -31,7 +40,16 @@ public interface CaseFileDao {
      *
      * @return false when no case file has the number
      */
-    boolean recordConclusion(String number, LocalDateTime concludedAt);
+    default boolean recordConclusion(String number, LocalDateTime concludedAt) {
+        return recordConclusion(number, concludedAt, null);
+    }
+
+    /**
+     * Same, and the first report is written to the audit trail as an act of the system that sent it.
+     *
+     * @param reportedBy the system that sent the notice (audiencias, tocas, peritos), or null when unknown
+     */
+    boolean recordConclusion(String number, LocalDateTime concludedAt, String reportedBy);
 
     /**
      * Moves the case file to second instance with the chosen chamber, or with the chamber pending when it is

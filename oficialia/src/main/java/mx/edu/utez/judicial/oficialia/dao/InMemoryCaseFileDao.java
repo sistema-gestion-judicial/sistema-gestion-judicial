@@ -44,7 +44,8 @@ public class InMemoryCaseFileDao implements CaseFileDao {
     }
 
     @Override
-    public synchronized boolean recordFirstInstanceResolution(String number, LocalDateTime resolvedAt) {
+    public synchronized boolean recordFirstInstanceResolution(String number, LocalDateTime resolvedAt,
+                                                              String reportedBy) {
         Optional<CaseFileState> current = findState(number);
         current.ifPresent(state -> states.put(number, state.firstInstanceResolvedAt() != null ? state
             : new CaseFileState(number, resolvedAt, state.secondInstance(), state.chamberCode(),
@@ -53,7 +54,7 @@ public class InMemoryCaseFileDao implements CaseFileDao {
     }
 
     @Override
-    public synchronized boolean recordConclusion(String number, LocalDateTime concludedAt) {
+    public synchronized boolean recordConclusion(String number, LocalDateTime concludedAt, String reportedBy) {
         Optional<CaseFileState> current = findState(number);
         current.ifPresent(state -> states.put(number, state.concludedAt() != null ? state
             : new CaseFileState(number, state.firstInstanceResolvedAt(), state.secondInstance(),

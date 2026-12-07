@@ -58,24 +58,57 @@ public class JdbcCaseFileDao implements CaseFileDao {
     }
 
     @Override
-    public boolean recordFirstInstanceResolution(String number, LocalDateTime resolvedAt) {
-        return recordDate("first_instance_resolved_at", number, resolvedAt);
+    public boolean recordFirstInstanceResolution(String number, LocalDateTime resolvedAt, String reportedBy) {
+        return recordDate("first_instance_resolved_at", "CASE_FILE_FIRST_INSTANCE_RESOLVED", number, resolvedAt,
+            reportedBy);
     }
 
     @Override
-    public boolean recordConclusion(String number, LocalDateTime concludedAt) {
-        return recordDate("concluded_at", number, concludedAt);
+    public boolean recordConclusion(String number, LocalDateTime concludedAt, String reportedBy) {
+        return recordDate("concluded_at", "CASE_FILE_CONCLUDED", number, concludedAt, reportedBy);
     }
 
-    /** COALESCE keeps the first date when the other system reports the same event again. */
-    private boolean recordDate(String column, String number, LocalDateTime at) {
-        String sql = "UPDATE case_files SET " + column + " = COALESCE(" + column + ", ?) WHERE number = ?";
-        try (Connection connection = database.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setTimestamp(1, Timestamp.valueOf(at));
-            statement.setString(2, number);
-            // Connector/J reports the matched rows (useAffectedRows=false is the default), so a repeat still counts
-            return statement.executeUpdate() > 0;
+    /**
+     * Keeps the first date when the other system reports the same event again. The first report also goes to
+     * the audit trail as an act of the system (actor SYSTEM), in the same transaction; a repeat adds nothing.
+     */
+    private boolean recordDate(String column, String action, String number, LocalDateTime at, String reportedBy) {
+        try (Connection connection = database.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                String courtCode;
+                try (PreparedStatement statement = connection.prepareStatement(
+                         "SELECT court_code, " + column + " FROM case_files WHERE number = ? FOR UPDATE")) {
+                    statement.setString(1, number);
+                    try (ResultSet rows = statement.executeQuery()) {
+                        if (!rows.next()) {
+                            connection.rollback();
+                            return false;
+                        }
+                        if (rows.getTimestamp(column) != null) {
+                            connection.rollback();
+                            return true;
+                        }
+                        courtCode = rows.getString("court_code");
+                    }
+                }
+                try (PreparedStatement statement = connection.prepareStatement(
+                         "UPDATE case_files SET " + column + " = ? WHERE number = ?")) {
+                    statement.setTimestamp(1, Timestamp.valueOf(at));
+                    statement.setString(2, number);
+                    statement.executeUpdate();
+                }
+                Map<String, Object> details = new LinkedHashMap<>();
+                details.put("reportedBy", reportedBy);
+                details.put("at", at.toString());
+                AuditLog.record(connection, null, courtCode, action, "CASE_FILE", number,
+                    reportedBy == null ? "Aviso de otro sistema" : "Aviso del sistema " + reportedBy, details);
+                connection.commit();
+                return true;
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
         } catch (SQLException e) {
             throw new DataAccessException("Could not update the case file " + number, e);
         }
