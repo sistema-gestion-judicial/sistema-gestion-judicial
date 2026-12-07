@@ -1,3 +1,6 @@
+<c:if test="${sessionScope.currentUser.expert}">
+  <c:set var="navRole" value="expert" />
+</c:if>
 <body>
 <div class="app-shell">
   <aside class="app-sidebar">
@@ -10,61 +13,61 @@
       <c:choose>
         <c:when test="${navRole == 'expert'}">
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'home' ? 'active' : ''}">
-              <i class="bi bi-house"></i> Inicio <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'home' ? 'active' : ''}" href="${ctx}/home" title="Inicio">
+              <i class="bi bi-house"></i> <span class="app-nav-label">Inicio</span>
+            </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'assignments' ? 'active' : ''}">
-              <i class="bi bi-file-earmark-text"></i> Mis peritajes <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'assignments' ? 'active' : ''}" href="${ctx}/my-cases" title="Mis peritajes">
+              <i class="bi bi-file-earmark-text"></i> <span class="app-nav-label">Mis peritajes</span>
+            </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'opinions' ? 'active' : ''}">
-              <i class="bi bi-pencil"></i> Dictámenes <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'reports' ? 'active' : ''}" href="${ctx}/my-cases/reports" title="Dictámenes">
+              <i class="bi bi-pencil"></i> <span class="app-nav-label">Dictámenes</span>
+            </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'notifications' ? 'active' : ''}">
-              <i class="bi bi-bell"></i> Notificaciones <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'notifications' ? 'active' : ''}" href="${ctx}/my-cases/notifications" title="Notificaciones">
+              <i class="bi bi-bell"></i> <span class="app-nav-label">Notificaciones</span>
+            </a>
           </li>
         </c:when>
         <c:otherwise>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'home' ? 'active' : ''}">
-              <i class="bi bi-house"></i> Inicio <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'home' ? 'active' : ''}" href="${ctx}/home" title="Inicio">
+              <i class="bi bi-house"></i> <span class="app-nav-label">Inicio</span>
+            </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'experts' ? 'active' : ''}">
-              <i class="bi bi-people"></i> Peritos <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'experts' ? 'active' : ''}" href="${ctx}/experts" title="Peritos">
+              <i class="bi bi-people"></i> <span class="app-nav-label">Peritos</span>
+            </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'requests' ? 'active' : ''}">
-              <i class="bi bi-file-earmark-text"></i> Solicitudes <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'requests' ? 'active' : ''}" href="${ctx}/requests" title="Solicitudes">
+              <i class="bi bi-file-earmark-text"></i> <span class="app-nav-label">Solicitudes</span>
+            </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'case-files' ? 'active' : ''}">
-              <i class="bi bi-folder2"></i> Expedientes <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'case-files' ? 'active' : ''}" href="${ctx}/case-files" title="Expedientes">
+              <i class="bi bi-folder2"></i> <span class="app-nav-label">Expedientes</span>
+            </a>
           </li>
           <li>
-            <span class="app-nav-link is-soon ${activeNav == 'log' ? 'active' : ''}">
-              <i class="bi bi-journal-text"></i> Bitácora <span class="soon-tag">Pronto</span>
-            </span>
+            <a class="app-nav-link ${activeNav == 'log' ? 'active' : ''}" href="${ctx}/audit-log" title="Bitácora">
+              <i class="bi bi-journal-text"></i> <span class="app-nav-label">Bitácora</span>
+            </a>
           </li>
         </c:otherwise>
       </c:choose>
     </ul>
 
-    <div class="app-sidebar-footer">
-      <span class="app-nav-link is-soon">
-        <span class="icon-sign-out" aria-hidden="true"></span> Cerrar sesión <span class="soon-tag">Pronto</span>
-      </span>
-    </div>
+    <form class="app-sidebar-footer" method="post" action="${ctx}/logout">
+      <button type="submit" class="app-nav-link" title="Cerrar sesión">
+        <span class="icon-sign-out" aria-hidden="true"></span> <span class="app-nav-label">Cerrar sesión</span>
+      </button>
+    </form>
   </aside>
 
   <main class="app-main">
@@ -84,8 +87,11 @@
               <c:when test="${not empty crumbParentUrl}">
                 <a href="${ctx}${crumbParentUrl}"><c:out value="${empty crumbParent ? 'Inicio' : crumbParent}" /></a>
               </c:when>
+              <c:when test="${empty crumbParent}">
+                <a href="${ctx}/home">Inicio</a>
+              </c:when>
               <c:otherwise>
-                <span><c:out value="${empty crumbParent ? 'Inicio' : crumbParent}" /></span>
+                <span><c:out value="${crumbParent}" /></span>
               </c:otherwise>
             </c:choose>
             <span class="app-bar-separator" aria-hidden="true">&rsaquo;</span>
@@ -94,9 +100,18 @@
         </c:choose>
       </nav>
       <div class="app-bar-end">
-        <span class="app-bar-notifications">
-          <i class="bi bi-bell" aria-hidden="true"></i> Notificaciones
-        </span>
+        <c:choose>
+          <c:when test="${navRole == 'expert'}">
+            <a class="app-bar-notifications" href="${ctx}/my-cases/notifications">
+              <i class="bi bi-bell" aria-hidden="true"></i> Notificaciones
+            </a>
+          </c:when>
+          <c:otherwise>
+            <a class="app-bar-notifications" href="${ctx}/notifications">
+              <i class="bi bi-bell" aria-hidden="true"></i> Notificaciones
+            </a>
+          </c:otherwise>
+        </c:choose>
         <c:if test="${not empty sessionScope.currentUser}">
           <span class="app-bar-divider" aria-hidden="true"></span>
           <%@ include file="/WEB-INF/views/layout/user-chip.jspf" %>

@@ -49,6 +49,36 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  /** Fills the summary with the case file as it is now (from /casos), so a direct link works too. */
+  async function loadCaseFile() {
+    const exp = new URLSearchParams(window.location.search).get("expediente");
+    if (!exp) return;
+    try {
+      const response = await fetch(`${window.APP_CONTEXT || ""}/casos`, { credentials: "same-origin" });
+      const body = await response.json();
+      const found = response.ok && body.ok ? body.cases.find((c) => c.expediente === exp) : null;
+      if (!found) return;
+      const months = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+      const [day, month] = (found.fecha || "").split("/");
+      const values = {
+        detailMateria: found.materia, detailRecepcion: found.recepcion, detailJuzgado: found.juzgado,
+        detailMesa: found.mesa, detailFecha: found.fecha || "Por programar", timelineNextDate: found.fecha || "Por programar",
+        peritajeHearingCase: found.expediente,
+        peritajeHearingDay: day ? String(parseInt(day, 10)) : "—",
+        peritajeHearingMonth: month ? months[parseInt(month, 10) - 1] : "",
+        peritajeHearingDate: found.fecha ? `${found.fecha} · ${found.estatus}` : "Sin audiencia programada",
+        peritajeHearingTime: found.hora ? `${found.hora} hrs` : "—",
+        peritajeHearingMatter: found.materia, peritajeHearingDesk: found.mesa
+      };
+      for (const [id, value] of Object.entries(values)) {
+        const el = document.getElementById(id);
+        if (el && value != null) el.textContent = value;
+      }
+    } catch (e) {
+      // the page keeps what it already shows
+    }
+  }
+
   function showDialog(title, message, actions, isHtml = false) {
     if (!dialog) return;
     if (dialogTitle) dialogTitle.textContent = title;
@@ -119,7 +149,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Vista previa de documentos
   document.querySelectorAll(".open-document").forEach((button) => {
     button.addEventListener("click", () => {
-      const currentExp = document.getElementById("case-title")?.textContent || "PEN-2025-0891";
+      const currentExp = document.getElementById("case-title")?.textContent || "";
       showDialog(
         button.dataset.document || "Documento",
         `Vista previa del documento PDF del expediente ${currentExp}.`,
@@ -135,7 +165,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (el.textContent.trim().includes("Ver")) {
         el.addEventListener("click", (event) => {
           event.preventDefault();
-          const currentExp = document.getElementById("case-title")?.textContent.trim() || "PEN-2025-0891";
+          const currentExp = document.getElementById("case-title")?.textContent.trim() || "";
           const row = el.closest("tr");
           const rowText = row ? row.textContent.toLowerCase() : "";
           const estaEnEspera = rowText.includes("espera");
@@ -188,7 +218,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (el.textContent.trim() === "Ver agenda") {
       el.addEventListener("click", (event) => {
         event.preventDefault();
-        const currentExp = document.getElementById("case-title")?.textContent.trim() || "PEN-2025-0891";
+        const currentExp = document.getElementById("case-title")?.textContent.trim() || "";
         window.location.href = `${AGENDAMIENTO_URL}?expediente=${encodeURIComponent(currentExp)}`;
       });
     }
@@ -226,4 +256,5 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   loadSelectedHearing();
+  loadCaseFile();
 });

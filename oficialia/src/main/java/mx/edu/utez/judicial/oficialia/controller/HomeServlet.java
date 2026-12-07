@@ -6,13 +6,13 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import mx.edu.utez.judicial.oficialia.filter.AuthFilter;
+import mx.edu.utez.judicial.oficialia.model.User;
+import mx.edu.utez.judicial.oficialia.model.UserRole;
 
 /**
- * Starting point after signing in: every role goes to the demand requests of their court.
- *
- * <p>DEMO (temporary): the judicial body administrator used to get home.jsp ("coming soon"). While
- * the clerk workflow is shown, that role works as the Oficial de Partes of Cuautla. Revert this commit
- * to restore it.
+ * Starting point after signing in: each role lands on its own work. The judicial body administrator on the
+ * districts catalog, the court administrator on the users of its court, the Oficial de Partes on the requests.
  */
 @WebServlet(HomeServlet.PATH)
 public class HomeServlet extends HttpServlet {
@@ -22,7 +22,15 @@ public class HomeServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        // DEMO (temporary): the judicial body administrator also starts at the demand requests
-        response.sendRedirect(request.getContextPath() + "/demand-requests");
+        User user = (User) request.getSession().getAttribute(AuthFilter.SESSION_USER);
+        response.sendRedirect(request.getContextPath() + startPage(user.getRole()));
+    }
+
+    static String startPage(UserRole role) {
+        return switch (role) {
+            case JUDICIAL_BODY_ADMIN -> "/judicial-districts";
+            case COURT_ADMIN -> "/users";
+            default -> "/demand-requests";
+        };
     }
 }

@@ -57,16 +57,16 @@ class JdbcDemandRequestDaoTest {
 
     @Test
     void readsBackWhatWasSavedWithPartiesAnnexesAndRuling() {
-        DemandRequest penal = dao.findByFolio("S-000124/2026").orElseThrow();
+        DemandRequest penal = dao.findByFolio("OF-2026-12-00124").orElseThrow();
 
         assertEquals("Juzgado de Cuautla", penal.getCourtName());
         assertEquals("Juan Ruiz Hernández", penal.getPlaintiff().getName());
         assertFalse(penal.getDefendant().isIdentified());
         assertEquals(RequestStatus.ADMISSIBLE, penal.getStatus());
-        assertEquals("2026/00431/12", penal.getCaseFileNumber());
+        assertEquals("DE-2026-12-00431", penal.getCaseFileNumber());
         assertEquals(1, penal.getAnnexes().size());
         assertEquals("Juzgado de Cuernavaca",
-            dao.findByFolio("S-000125/2026").orElseThrow().getDuplicityWarning().getCourtName());
+            dao.findByFolio("OF-2026-12-00125").orElseThrow().getDuplicityWarning().getCourtName());
         assertEquals(9, dao.findByCourt("Juzgado de Cuautla").size());
         assertEquals(10, dao.count());
     }
@@ -87,91 +87,91 @@ class JdbcDemandRequestDaoTest {
 
     @Test
     void admitsWithTheNextNumberOfTheCourtAndLogsTheRuling() throws Exception {
-        String number = dao.admit(pending("S-000127/2026"), clerk, RULED_AT);
+        String number = dao.admit(pending("OF-2026-12-00127"), clerk, RULED_AT);
 
-        assertEquals("2026/00432/12", number);
-        DemandRequest saved = dao.findByFolio("S-000127/2026").orElseThrow();
+        assertEquals("DE-2026-12-00432", number);
+        DemandRequest saved = dao.findByFolio("OF-2026-12-00127").orElseThrow();
         assertEquals(RequestStatus.ADMISSIBLE, saved.getStatus());
         assertEquals(number, saved.getCaseFileNumber());
         assertTrue(saved.isDeskPending());
         assertEquals("Laura Méndez", saved.getRuledBy());
-        assertEquals(1, count("SELECT COUNT(*) FROM case_files WHERE number = '2026/00432/12' "
-            + "AND year = 2026 AND sequence = 432 AND desk_name IS NULL AND folio = 'S-000127/2026'"));
-        assertEquals(1, count("SELECT COUNT(*) FROM request_status_history WHERE folio = 'S-000127/2026' "
+        assertEquals(1, count("SELECT COUNT(*) FROM case_files WHERE number = 'DE-2026-12-00432' "
+            + "AND year = 2026 AND sequence = 432 AND desk_name IS NULL AND folio = 'OF-2026-12-00127'"));
+        assertEquals(1, count("SELECT COUNT(*) FROM request_status_history WHERE folio = 'OF-2026-12-00127' "
             + "AND from_status = 'PENDING' AND to_status = 'ADMISSIBLE' AND changed_by = 'Laura Méndez'"));
-        assertEquals(List.of("USER|" + CLERK_EMAIL + "|REQUEST_ADMITTED|S-000127/2026"), auditEntries());
+        assertEquals(List.of("USER|" + CLERK_EMAIL + "|REQUEST_ADMITTED|OF-2026-12-00127"), auditEntries());
     }
 
     @Test
     void startsTheNumbersAgainEveryYear() {
-        assertEquals("2027/00001/12",
-            dao.admit(pending("S-000127/2026"), clerk, LocalDateTime.parse("2027-01-04T09:00")));
+        assertEquals("DE-2027-12-00001",
+            dao.admit(pending("OF-2026-12-00127"), clerk, LocalDateTime.parse("2027-01-04T09:00")));
     }
 
     @Test
     void assignsTheDeskLaterAsTheSystemAndOnlyOnce() throws Exception {
-        String number = dao.admit(pending("S-000127/2026"), clerk, RULED_AT);
+        String number = dao.admit(pending("OF-2026-12-00127"), clerk, RULED_AT);
 
         dao.assignHearingDesk(number, "Mesa 1", RULED_AT.plusMinutes(1));
         dao.assignHearingDesk(number, "Mesa 3", RULED_AT.plusMinutes(2));
 
-        DemandRequest saved = dao.findByFolio("S-000127/2026").orElseThrow();
+        DemandRequest saved = dao.findByFolio("OF-2026-12-00127").orElseThrow();
         assertEquals("Mesa 1", saved.getDeskName());
         assertFalse(saved.isDeskPending());
         assertEquals(1, count("SELECT COUNT(*) FROM case_files WHERE number = '" + number + "' AND desk_name = 'Mesa 1'"));
-        assertEquals(List.of("USER|" + CLERK_EMAIL + "|REQUEST_ADMITTED|S-000127/2026",
+        assertEquals(List.of("USER|" + CLERK_EMAIL + "|REQUEST_ADMITTED|OF-2026-12-00127",
             "SYSTEM|null|HEARING_DESK_ASSIGNED|" + number), auditEntries());
     }
 
     @Test
     void keepsTheObservationsOfTheRulingInTheAuditLog() throws Exception {
-        dao.admit(pending("S-000127/2026"), clerk, RULED_AT, "Se recibió el original en ventanilla");
-        dao.reject(pending("S-000126/2026"), "Falta la firma del promovente.", clerk, RULED_AT, "Se avisó al abogado");
+        dao.admit(pending("OF-2026-12-00127"), clerk, RULED_AT, "Se recibió el original en ventanilla");
+        dao.reject(pending("OF-2026-12-00126"), "Falta la firma del promovente.", clerk, RULED_AT, "Se avisó al abogado");
 
         assertEquals(1, count("SELECT COUNT(*) FROM audit_log WHERE action = 'REQUEST_ADMITTED' "
-            + "AND entity_id = 'S-000127/2026' AND details LIKE '%Se recibió el original en ventanilla%'"));
+            + "AND entity_id = 'OF-2026-12-00127' AND details LIKE '%Se recibió el original en ventanilla%'"));
         assertEquals(1, count("SELECT COUNT(*) FROM audit_log WHERE action = 'REQUEST_REJECTED' "
-            + "AND entity_id = 'S-000126/2026' AND details LIKE '%Se avisó al abogado%'"));
+            + "AND entity_id = 'OF-2026-12-00126' AND details LIKE '%Se avisó al abogado%'"));
     }
 
     @Test
     void rejectsWithTheReasonAndOpensNoCaseFile() throws Exception {
         long caseFiles = count("SELECT COUNT(*) FROM case_files");
 
-        dao.reject(pending("S-000126/2026"), "Falta la firma del promovente.", clerk, RULED_AT);
+        dao.reject(pending("OF-2026-12-00126"), "Falta la firma del promovente.", clerk, RULED_AT);
 
-        DemandRequest saved = dao.findByFolio("S-000126/2026").orElseThrow();
+        DemandRequest saved = dao.findByFolio("OF-2026-12-00126").orElseThrow();
         assertEquals(RequestStatus.INADMISSIBLE, saved.getStatus());
         assertEquals("Falta la firma del promovente.", saved.getRejectionReason());
         assertNull(saved.getCaseFileNumber());
         assertEquals(caseFiles, count("SELECT COUNT(*) FROM case_files"));
-        assertEquals(1, count("SELECT COUNT(*) FROM request_status_history WHERE folio = 'S-000126/2026' "
+        assertEquals(1, count("SELECT COUNT(*) FROM request_status_history WHERE folio = 'OF-2026-12-00126' "
             + "AND to_status = 'INADMISSIBLE' AND reason = 'Falta la firma del promovente.'"));
-        assertEquals(List.of("USER|" + CLERK_EMAIL + "|REQUEST_REJECTED|S-000126/2026"), auditEntries());
+        assertEquals(List.of("USER|" + CLERK_EMAIL + "|REQUEST_REJECTED|OF-2026-12-00126"), auditEntries());
     }
 
     @Test
     void neverRulesTheSameRequestTwiceAndLeavesNothingHalfSaved() throws Exception {
-        DemandRequest request = pending("S-000127/2026");
+        DemandRequest request = pending("OF-2026-12-00127");
         dao.admit(request, clerk, RULED_AT);
 
         assertThrows(IllegalStateException.class, () -> dao.admit(request, clerk, RULED_AT));
         assertThrows(IllegalStateException.class, () -> dao.reject(request, "Otro motivo", clerk, RULED_AT));
 
-        assertEquals("2026/00432/12", dao.findByFolio("S-000127/2026").orElseThrow().getCaseFileNumber());
+        assertEquals("DE-2026-12-00432", dao.findByFolio("OF-2026-12-00127").orElseThrow().getCaseFileNumber());
         assertEquals(1, auditEntries().size());
         // The failed attempts rolled back, so the next number is not skipped
-        assertEquals("2026/00433/12", dao.admit(pending("S-000126/2026"), clerk, RULED_AT));
+        assertEquals("DE-2026-12-00433", dao.admit(pending("OF-2026-12-00126"), clerk, RULED_AT));
     }
 
     @Test
     void aRulingBySomeoneWithoutAnAccountIsRolledBack() throws Exception {
         User stranger = new User("nadie@utez.edu.mx", "Sin Cuenta", UserRole.CLERK, "Juzgado de Cuautla");
 
-        assertThrows(DataAccessException.class, () -> dao.admit(pending("S-000127/2026"), stranger, RULED_AT));
+        assertThrows(DataAccessException.class, () -> dao.admit(pending("OF-2026-12-00127"), stranger, RULED_AT));
 
-        assertTrue(dao.findByFolio("S-000127/2026").orElseThrow().isPending());
-        assertEquals(0, count("SELECT COUNT(*) FROM case_files WHERE folio = 'S-000127/2026'"));
+        assertTrue(dao.findByFolio("OF-2026-12-00127").orElseThrow().isPending());
+        assertEquals(0, count("SELECT COUNT(*) FROM case_files WHERE folio = 'OF-2026-12-00127'"));
         assertEquals(431, count("SELECT last_sequence FROM case_file_sequences WHERE court_code = '12' AND year = 2026"));
     }
 
@@ -182,15 +182,15 @@ class JdbcDemandRequestDaoTest {
         try {
             Future<String> first = pool.submit(() -> {
                 start.await();
-                return dao.admit(pending("S-000127/2026"), clerk, RULED_AT);
+                return dao.admit(pending("OF-2026-12-00127"), clerk, RULED_AT);
             });
             Future<String> second = pool.submit(() -> {
                 start.await();
-                return dao.admit(pending("S-000126/2026"), clerk, RULED_AT);
+                return dao.admit(pending("OF-2026-12-00126"), clerk, RULED_AT);
             });
             start.countDown();
 
-            assertEquals(Set.of("2026/00432/12", "2026/00433/12"), Set.of(first.get(), second.get()));
+            assertEquals(Set.of("DE-2026-12-00432", "DE-2026-12-00433"), Set.of(first.get(), second.get()));
         } finally {
             pool.shutdownNow();
         }
@@ -235,15 +235,15 @@ class JdbcDemandRequestDaoTest {
         String first = dao.register(draft, clerk, LocalDateTime.parse("2026-11-27T09:30"));
         String second = dao.register(draft, clerk, LocalDateTime.parse("2026-11-27T09:31"));
 
-        assertEquals("S-000128/2026", first);
-        assertEquals("S-000129/2026", second);
+        assertEquals("OF-2026-12-00128", first);
+        assertEquals("OF-2026-12-00129", second);
         DemandRequest saved = dao.findByFolio(first).orElseThrow();
         assertTrue(saved.isPending());
         assertEquals(FilingType.MAIL, saved.getFilingType());
         assertEquals("Av. Reforma 10, Cuautla", saved.getPlaintiff().getAddress());
         assertEquals(1, saved.getAnnexes().size());
-        assertTrue(auditEntries().contains("USER|lmendez@utez.edu.mx|REQUEST_REGISTERED|S-000128/2026"));
-        assertEquals("S-000001/2027", dao.register(draft, clerk, LocalDateTime.parse("2027-01-02T09:00")));
+        assertTrue(auditEntries().contains("USER|lmendez@utez.edu.mx|REQUEST_REGISTERED|OF-2026-12-00128"));
+        assertEquals("OF-2027-12-00001", dao.register(draft, clerk, LocalDateTime.parse("2027-01-02T09:00")));
     }
 
     @Test
@@ -255,7 +255,7 @@ class JdbcDemandRequestDaoTest {
     }
 
     void correctsAPendingRequestAndWritesTheAuditLog() throws Exception {
-        DemandRequest current = dao.findByFolio("S-000127/2026").orElseThrow();
+        DemandRequest current = dao.findByFolio("OF-2026-12-00127").orElseThrow();
         DemandRequest corrected = new DemandRequest(current.getFolio(), current.getReceivedDate(),
             current.getCourtName(), current.getCourtCode(), "Civil", current.getPlaintiff(),
             Party.unidentified(PartyRole.DEFENDANT), "Lic. Rosa Campos", current.getCapturedBy(),
@@ -264,18 +264,18 @@ class JdbcDemandRequestDaoTest {
         dao.correct(corrected, new DuplicityWarning("Juzgado de Jojutla", "Civil", "Continuó con la corrección"),
             clerk, RULED_AT);
 
-        DemandRequest saved = dao.findByFolio("S-000127/2026").orElseThrow();
+        DemandRequest saved = dao.findByFolio("OF-2026-12-00127").orElseThrow();
         assertEquals("Civil", saved.getMatter());
         assertEquals("Lic. Rosa Campos", saved.getLegalRepresentative());
         assertFalse(saved.getDefendant().isIdentified());
         assertEquals("Juzgado de Jojutla", saved.getDuplicityWarning().getCourtName());
         assertEquals(current.getAnnexes().size(), saved.getAnnexes().size());
-        assertTrue(auditEntries().contains("USER|lmendez@utez.edu.mx|REQUEST_CORRECTED|S-000127/2026"));
+        assertTrue(auditEntries().contains("USER|lmendez@utez.edu.mx|REQUEST_CORRECTED|OF-2026-12-00127"));
     }
 
     @Test
     void refusesToCorrectARuledRequest() {
-        DemandRequest request = pending("S-000127/2026");
+        DemandRequest request = pending("OF-2026-12-00127");
         dao.admit(request, clerk, RULED_AT);
 
         assertThrows(IllegalStateException.class, () -> dao.correct(request, null, clerk, RULED_AT));

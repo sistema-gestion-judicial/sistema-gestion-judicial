@@ -31,7 +31,7 @@ class MigrationUpgradeTest {
         TestDatabase.migrate(database, DatabaseStartupListener.MIGRATIONS);
 
         assertEquals(10, requests.count());
-        assertEquals("2026/00431/12", requests.findByFolio("S-000124/2026").orElseThrow().getCaseFileNumber());
+        assertEquals("DE-2026-12-00431", requests.findByFolio("OF-2026-12-00124").orElseThrow().getCaseFileNumber());
         Court cuautla = new JdbcCatalogDao(database).findCourt("12").orElseThrow();
         assertEquals("CUA", cuautla.getDistrictCode());
         assertEquals("Distrito judicial de Cuautla", cuautla.getJudicialDistrict());
@@ -55,17 +55,24 @@ class MigrationUpgradeTest {
         assertEquals(samples.stream().filter(request -> request.getCaseFileNumber() != null).count(),
             count(database, "SELECT COUNT(*) FROM case_files"));
         assertEquals("2026|431|Mesa 2|FIRST", text(database, "SELECT CONCAT_WS('|', year, sequence, desk_name, "
-            + "instance) FROM case_files WHERE number = '2026/00431/12'"));
+            + "instance) FROM case_files WHERE number = 'DE-2026-12-00431'"));
         assertEquals(samples.stream().filter(request -> request.getDuplicityWarning() != null).count(),
             count(database, "SELECT COUNT(*) FROM duplicity_warning_decisions WHERE decision = 'CONTINUE'"));
         assertEquals(samples.size() + ruled, count(database, "SELECT COUNT(*) FROM request_status_history"));
         assertEquals("La demanda no trae la firma autógrafa de la promovente.", text(database,
-            "SELECT reason FROM request_status_history WHERE folio = 'S-000123/2026' AND to_status = 'INADMISSIBLE'"));
+            "SELECT reason FROM request_status_history WHERE folio = 'OF-2026-12-00123' AND to_status = 'INADMISSIBLE'"));
         assertEquals(0, count(database, "SELECT COUNT(*) FROM second_instance_transfers"));
         // V007: the next case file of a court continues after the ones it already had
         assertEquals(431, count(database,
             "SELECT last_sequence FROM case_file_sequences WHERE court_code = '12' AND year = 2026"));
         assertEquals(0, count(database, "SELECT COUNT(*) FROM audit_log"));
+        // V012: the old numbers keep their year, court and consecutive, and each court counts its own folios
+        assertEquals(0, count(database, "SELECT COUNT(*) FROM demand_requests WHERE folio LIKE 'S-%'"));
+        assertEquals(127, count(database,
+            "SELECT last_sequence FROM request_folio_sequences WHERE court_code = '12' AND year = 2026"));
+        assertEquals(45, count(database,
+            "SELECT last_sequence FROM request_folio_sequences WHERE court_code = '07' AND year = 2026"));
+        assertEquals(1, count(database, "SELECT COUNT(*) FROM parties WHERE folio = 'OF-2026-07-00045' AND role = 'PLAINTIFF'"));
     }
 
     @Test
@@ -74,12 +81,12 @@ class MigrationUpgradeTest {
         new JdbcDemandRequestDao(database).insert(InMemoryDemandRequestDao.sampleRequests().get(3));
 
         assertThrows(SQLException.class, () -> execute(database,
-            "UPDATE case_files SET chamber_code = 'SALA-1' WHERE number = '2026/00431/12'"));
+            "UPDATE case_files SET chamber_code = 'SALA-1' WHERE number = 'DE-2026-12-00431'"));
         execute(database, "UPDATE case_files SET instance = 'SECOND', chamber_code = 'SALA-1' "
-            + "WHERE number = '2026/00431/12'");
+            + "WHERE number = 'DE-2026-12-00431'");
         assertThrows(SQLException.class, () -> execute(database, "INSERT INTO duplicity_warning_decisions "
             + "(folio, court_code, matched_court, matched_matter, decision, decided_by) "
-            + "VALUES ('S-000124/2026', '12', 'Juzgado de Yautepec', 'Penal', 'CANCEL', 'Laura Méndez')"));
+            + "VALUES ('OF-2026-12-00124', '12', 'Juzgado de Yautepec', 'Penal', 'CANCEL', 'Laura Méndez')"));
         execute(database, "INSERT INTO duplicity_warning_decisions "
             + "(court_code, matched_court, matched_matter, decision, decided_by) "
             + "VALUES ('12', 'Juzgado de Yautepec', 'Penal', 'CANCEL', 'Laura Méndez')");

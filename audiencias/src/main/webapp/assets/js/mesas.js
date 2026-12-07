@@ -127,10 +127,20 @@
 
     /** Solo juzgados activos; la mesa que se edita conserva el suyo con ensureOption. */
     function populateCourtSelect(select) {
+      // The administrator works in one court: their desks are always of that court
+      const ownCourt = document.body.dataset.court || "";
       select.replaceChildren(placeholder("Selecciona un juzgado", true));
       courtsList
-        .filter((c) => c.active)
+        .filter((c) => c.active && (!ownCourt || c.code === ownCourt))
         .forEach((c) => select.append(new Option(c.name, c.code)));
+      if (ownCourt) {
+        ensureOption(select, ownCourt, `Juzgado ${ownCourt}`);
+        select.value = ownCourt;
+        select.disabled = true;
+        const prefix = select.id.startsWith("reg") ? "reg" : "edit";
+        const district = $(`${prefix}Distrito`);
+        if (district) district.value = courtsMap.get(ownCourt)?.judicialDistrict || "";
+      }
     }
 
     /**
@@ -358,8 +368,8 @@
 
     $("btnRegisterMesa").addEventListener("click", () => {
       $("formRegistrarMesa").reset();
-      populateCourtSelect($("regJuzgado"));
       $("regDistrito").value = "";
+      populateCourtSelect($("regJuzgado"));
       modalRegistrar.showModal();
     });
     $("btnCancelReg").addEventListener("click", () => modalRegistrar.close());

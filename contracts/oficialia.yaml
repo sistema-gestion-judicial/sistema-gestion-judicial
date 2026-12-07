@@ -137,32 +137,19 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/InvalidCredentials"
-  /api/v1/case-files/{year}/{sequence}/{courtCode}:
+  /api/v1/case-files/{caseFileNumber}:
     get:
-      summary: Un expediente por su número (AAAA/NNNNN/JJ)
-      description: "El número 2026/00432/12 se pide como /api/v1/case-files/2026/00432/12."
+      summary: Un expediente por su número (DE-AAAA-JJ-NNNNN)
+      description: "Por ejemplo /api/v1/case-files/DE-2026-12-00432."
       parameters:
-        - name: year
+        - name: caseFileNumber
           in: path
           required: true
+          description: Número de expediente DE-AAAA-JJ-NNNNN (año, juzgado y consecutivo del juzgado en ese año)
           schema:
             type: string
-            pattern: "^\\d{4}$"
-          example: "2026"
-        - name: sequence
-          in: path
-          required: true
-          schema:
-            type: string
-            pattern: "^\\d{5}$"
-          example: "00431"
-        - name: courtCode
-          in: path
-          required: true
-          schema:
-            type: string
-            pattern: "^\\d{2}$"
-          example: "12"
+            pattern: "^DE-\\d{4}-\\d{2}-\\d{5}$"
+          example: DE-2026-12-00431
       responses:
         "200":
           description: El expediente
@@ -175,6 +162,42 @@ paths:
                     $ref: "#/components/schemas/CaseFile"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/case-files/{caseFileNumber}/{event}:
+    post:
+      summary: Otro sistema informa un evento del expediente (DFR 3.6)
+      description: >
+        Audiencias informa la resolución de primera instancia con first-instance-resolution, y el sistema que
+        cierra el asunto informa la conclusión con conclusion. Sin cuerpo. Repetir el aviso conserva la primera
+        fecha. Un expediente concluido deja de contar para la duplicidad.
+      parameters:
+        - name: caseFileNumber
+          in: path
+          required: true
+          description: Número de expediente DE-AAAA-JJ-NNNNN (año, juzgado y consecutivo del juzgado en ese año)
+          schema:
+            type: string
+            pattern: "^DE-\\d{4}-\\d{2}-\\d{5}$"
+          example: DE-2026-12-00431
+        - name: event
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [first-instance-resolution, conclusion]
+      responses:
+        "200":
+          description: El expediente con el evento registrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CaseFile"
         "401":
           $ref: "#/components/responses/InvalidCredentials"
         "404":
@@ -305,15 +328,21 @@ components:
           type: string
           nullable: true
           enum: [INDIVIDUAL, COMPANY]
+        contactPhone:
+          type: string
+          description: >
+            Solo para Audiencias y solo en un demandante anónimo: el teléfono que dejó para que el juzgado lo cite.
+            Oficialía nunca registra su nombre. Los demás sistemas no reciben este campo.
+          example: "7771234567"
     CaseFile:
       type: object
       properties:
         caseFileNumber:
           type: string
-          example: 2026/00431/12
+          example: DE-2026-12-00431
         requestFolio:
           type: string
-          example: S-000124/2026
+          example: OF-2026-12-00124
         court:
           type: object
           properties:
@@ -350,6 +379,38 @@ components:
         annexCount:
           type: integer
           example: 1
+        status:
+          type: string
+          enum: [ACTIVE, SECOND_INSTANCE, CONCLUDED]
+        firstInstanceResolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+        instance:
+          type: string
+          enum: [FIRST, SECOND]
+        secondInstanceAt:
+          type: string
+          format: date-time
+          nullable: true
+        chamber:
+          type: object
+          nullable: true
+          description: Sala de segunda instancia; null en primera instancia o mientras está pendiente
+          properties:
+            code:
+              type: string
+              example: SCU
+            name:
+              type: string
+              example: Sala Regional de Cuautla
+        chamberPending:
+          type: boolean
+          description: En segunda instancia sin sala porque el sistema de tocas no respondió
+        concludedAt:
+          type: string
+          format: date-time
+          nullable: true
     Error:
       type: object
       properties:

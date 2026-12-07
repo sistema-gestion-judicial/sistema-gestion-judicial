@@ -157,6 +157,36 @@ public class JdbcDeskDao implements DeskDao {
             throw new DataAccessException("No se pudo actualizar la mesa " + desk.getId(), e);
         }
     }
+    @Override
+    public List<Desk> findActiveByFilters(String courtCode, String subjectMatter) {
+        StringBuilder sql = new StringBuilder(SELECT).append(" WHERE active = 1");
+        List<String> parameters = new ArrayList<>();
+
+        if (courtCode != null && !courtCode.isBlank()) {
+            sql.append(" AND court_id = ?");
+            parameters.add(courtCode.trim());
+        }
+        if (subjectMatter != null && !subjectMatter.isBlank()) {
+            sql.append(" AND LOWER(matter) = LOWER(?)");
+            parameters.add(subjectMatter.trim());
+        }
+
+        sql.append(" ORDER BY desk_name");
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql.toString())) {
+            for (int i = 0; i < parameters.size(); i++) {
+                statement.setString(i + 1, parameters.get(i));
+            }
+            try (ResultSet rows = statement.executeQuery()) {
+                return readAll(rows);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(
+                "Could not read active desks with filters courtCode=" + courtCode
+                    + ", subjectMatter=" + subjectMatter, e);
+        }
+    }
 
     private static List<Desk> readAll(ResultSet rows) throws SQLException {
         List<Desk> desks = new ArrayList<>();

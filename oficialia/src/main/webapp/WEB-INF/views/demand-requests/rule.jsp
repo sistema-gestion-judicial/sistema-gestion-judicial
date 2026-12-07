@@ -47,7 +47,7 @@
             <span class="decision-icon"><i class="bi bi-check-circle"></i></span>
             <span>
               <span class="decision-title">Procedente</span>
-              <span class="decision-text">Se abre el expediente con número AAAA/NNNNN/JJ y se pide la mesa
+              <span class="decision-text">Se abre el expediente con número DE-AAAA-JJ-NNNNN y se pide la mesa
                 para la primera audiencia.</span>
             </span>
           </label>

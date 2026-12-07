@@ -10,11 +10,14 @@
   </li>
 </c:set>
 <c:set var="navCaseFiles">
-  <li>
-    <span class="app-nav-link is-soon" title="Disponible en un siguiente avance">
-      <i class="bi bi-folder2"></i> Expedientes <span class="soon-tag">Pronto</span>
-    </span>
-  </li>
+  <%-- The judicial body administrator has no court, so it has no case files of its own --%>
+  <c:if test="${navRole != 'JUDICIAL_BODY_ADMIN'}">
+    <li>
+      <a class="app-nav-link ${activeNav == 'case-files' ? 'active' : ''}" href="${ctx}/case-files">
+        <i class="bi bi-folder2"></i> Expedientes
+      </a>
+    </li>
+  </c:if>
 </c:set>
 <c:set var="navCourts">
   <li>
@@ -41,8 +44,7 @@
 
     <ul class="app-nav">
       <c:choose>
-        <%-- DEMO (temporary): the judicial body administrator gets the Oficial de Partes menu --%>
-        <c:when test="${navRole == 'CLERK' or navRole == 'JUDICIAL_BODY_ADMIN'}">
+        <c:when test="${navRole == 'CLERK'}">
           <li>
             <a class="app-nav-link ${activeNav == 'new-request' ? 'active' : ''}" href="${ctx}/demand-requests/new">
               <i class="bi bi-file-earmark-plus"></i> Registrar solicitud
@@ -50,14 +52,6 @@
           </li>
           ${navRequests}
           ${navCaseFiles}
-          <c:if test="${navRole == 'JUDICIAL_BODY_ADMIN'}">
-            <li>
-              <a class="app-nav-link ${activeNav == 'districts' ? 'active' : ''}" href="${ctx}/judicial-districts">
-                <i class="bi bi-geo-alt"></i> Distritos judiciales
-              </a>
-            </li>
-            ${navMatters}
-          </c:if>
           ${navCourts}
         </c:when>
         <c:when test="${navRole == 'COURT_ADMIN'}">
@@ -67,8 +61,6 @@
             </a>
           </li>
           ${navCourts}
-          ${navRequests}
-          ${navCaseFiles}
         </c:when>
         <c:otherwise>
           <li>
@@ -78,6 +70,11 @@
           </li>
           ${navMatters}
           ${navCourts}
+          <li>
+            <a class="app-nav-link ${activeNav == 'system-admins' ? 'active' : ''}" href="${ctx}/system-admins">
+              <i class="bi bi-person-gear"></i> Administradores de sistemas
+            </a>
+          </li>
         </c:otherwise>
       </c:choose>
     </ul>

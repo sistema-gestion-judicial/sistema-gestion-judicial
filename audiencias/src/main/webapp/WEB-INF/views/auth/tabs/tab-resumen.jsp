@@ -1,4 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <section class="tab-panel" id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen">
   <div class="summary-layout">
     <div class="primary-column">
@@ -6,12 +7,12 @@
         <h2 class="panel-title" id="general-title">Datos generales</h2>
         <div class="general-content">
           <dl class="data-grid">
-            <div class="data-item"><dt>Expediente</dt><dd id="detailExpediente">PEN-2025-0891</dd></div>
-            <div class="data-item"><dt>Materia</dt><dd id="detailMateria">Familiar</dd></div>
-            <div class="data-item"><dt>Fecha de recepción</dt><dd id="detailRecepcion">02/10/2026</dd></div>
-            <div class="data-item"><dt>Juzgado de origen</dt><dd id="detailJuzgado">Juzgado de Zapata</dd></div>
-            <div class="data-item"><dt>Mesa</dt><dd id="detailMesa">M-06</dd></div>
-            <div class="data-item"><dt>Fecha de audiencia</dt><dd id="detailFecha">26/10/2026</dd></div>
+            <div class="data-item"><dt>Expediente</dt><dd id="detailExpediente"><c:out value="${param.expediente}"/></dd></div>
+            <div class="data-item"><dt>Materia</dt><dd id="detailMateria">—</dd></div>
+            <div class="data-item"><dt>Fecha de recepción</dt><dd id="detailRecepcion">—</dd></div>
+            <div class="data-item"><dt>Juzgado de origen</dt><dd id="detailJuzgado">—</dd></div>
+            <div class="data-item"><dt>Mesa</dt><dd id="detailMesa">—</dd></div>
+            <div class="data-item"><dt>Fecha de audiencia</dt><dd id="detailFecha">—</dd></div>
           </dl>
         </div>
       </section>
@@ -61,7 +62,7 @@
         <li class="timeline-item is-current">
           <span class="timeline-marker" aria-hidden="true"></span>
           <div class="timeline-title">Audiencia en curso</div>
-          <div class="timeline-date" id="timelineNextDate">26/10/2026</div>
+          <div class="timeline-date" id="timelineNextDate">—</div>
           <span class="timeline-tag">Próxima</span>
         </li>
         <li class="timeline-item">

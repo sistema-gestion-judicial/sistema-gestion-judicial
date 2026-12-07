@@ -1,0 +1,288 @@
+openapi: 3.0.3
+info:
+  title: Audiencias (SCD-2026)
+  version: 1.2.0
+  description: |
+    Lo que Audiencias comparte con los otros sistemas: sus mesas (Oficialía las usa para asignar la mesa
+    de un expediente nuevo, DFR 3.5) y las audiencias de un expediente (Peritos se las muestra al perito).
+
+    - JSON en UTF-8, propiedades en camelCase, fechas en ISO 8601 (hora local de la Ciudad de México).
+    - Cada sistema manda su clave en `X-Api-Key`; las claves válidas van en `AUDIENCIAS_API_KEYS`,
+      separadas por comas, de preferencia con el nombre del sistema: `oficialia=clave,peritos=clave`. `/api/v1/health` no pide clave.
+    - Errores con el formato de `ApiError` del módulo `common`.
+servers:
+  - url: http://localhost:8080/audiencias
+    description: Tomcat local
+security:
+  - apiKey: []
+paths:
+  /api/v1/health:
+    get:
+      summary: Estado del sistema y de su base de datos
+      security: []
+      responses:
+        "200":
+          description: El sistema responde
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: El sistema responde pero no alcanza su base de datos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /api/v1/desks:
+    get:
+      summary: Mesas activas, con filtros opcionales
+      description: Ordenadas por nombre. Sin filtros devuelve todas las mesas activas.
+      parameters:
+        - name: courtCode
+          in: query
+          description: Clave del juzgado, la misma de `/api/v1/courts` de Oficialía
+          schema:
+            type: string
+          example: "12"
+        - name: subjectMatter
+          in: query
+          description: Nombre de la materia, sin importar mayúsculas (Civil, Familiar, Mercantil, Penal)
+          schema:
+            type: string
+          example: Familiar
+      responses:
+        "200":
+          description: Las mesas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Desk"
+                  count:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/desks/{id}:
+    get:
+      summary: Una mesa por su identificador
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: La mesa
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Desk"
+        "400":
+          description: El identificador no es un número positivo (`INVALID_PARAMETER`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "404":
+          description: No existe la mesa (`DESK_NOT_FOUND`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/hearings:
+    get:
+      summary: Audiencias de un expediente
+      description: Por fecha; las que todavía no tienen fecha van al final con `scheduledAt` null.
+      parameters:
+        - name: caseFileNumber
+          in: query
+          required: true
+          description: Número de expediente de Oficialía, DE-AAAA-JJ-NNNNN
+          schema:
+            type: string
+          example: DE-2026-12-00431
+      responses:
+        "200":
+          description: Las audiencias del expediente (lista vacía si no tiene)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Hearing"
+                  count:
+                    type: integer
+        "400":
+          description: El número no tiene la forma DE-AAAA-JJ-NNNNN (`INVALID_CASE_FILE_NUMBER`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/admins:
+    post:
+      summary: Registrar al administrador de este sistema (solo Oficialía)
+      description: |
+        El administrador del órgano judicial, desde Oficialía, registra al administrador de Audiencias de un
+        juzgado (rol ADMINISTRATOR). Los abogados que ese administrador registre pertenecen al mismo juzgado.
+        Solo la clave con nombre `oficialia` en `AUDIENCIAS_API_KEYS` (`oficialia=clave,peritos=clave`) puede
+        llamarlo. Al entrar por primera vez, el sistema pide cambiar la contraseña.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email, courtCode]
+              properties:
+                fullName:
+                  type: string
+                  example: Rosa Luna
+                email:
+                  type: string
+                  example: admin.aud12@utez.edu.mx
+                courtCode:
+                  type: string
+                  example: "12"
+      responses:
+        "201":
+          description: Cuenta creada; la contraseña temporal se entrega una sola vez
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      email:
+                        type: string
+                      role:
+                        type: string
+                      temporaryPassword:
+                        type: string
+                        example: "h#jbEV7$yqYd"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "403":
+          description: La clave no es la de Oficialía (`FORBIDDEN`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Ya existe una cuenta con ese correo (`EMAIL_TAKEN`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Faltan datos o no son válidos (`VALIDATION_ERROR`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  responses:
+    InvalidCredentials:
+      description: Falta el encabezado X-Api-Key o la clave no es válida (`UNAUTHORIZED`)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unavailable:
+      description: La base de datos no está configurada o no responde
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Health:
+      type: object
+      properties:
+        system:
+          type: string
+          example: audiencias
+        status:
+          type: string
+          example: UP
+        database:
+          type: string
+          example: UP
+    Desk:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        deskName:
+          type: string
+          example: Mesa 1
+        courtCode:
+          type: string
+          nullable: true
+          example: "12"
+        subjectMatter:
+          type: string
+          example: Familiar
+        active:
+          type: boolean
+    Hearing:
+      type: object
+      properties:
+        id:
+          type: integer
+        caseFileNumber:
+          type: string
+          example: DE-2026-12-00431
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2026-12-15T10:00"
+        status:
+          type: string
+          enum: [PENDING, IN_PROGRESS, COMPLETED]
+        courtroom:
+          type: string
+          nullable: true
+        deskName:
+          type: string
+          nullable: true
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items: {}

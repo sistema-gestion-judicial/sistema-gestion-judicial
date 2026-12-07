@@ -1,68 +1,10 @@
 document.addEventListener("DOMContentLoaded", () => {
   const RESUMEN_URL = `${window.APP_CONTEXT || ""}/resumenAudiencia.jsp`;
 
-  const hearingsData = [
-    {
-      expediente: "PEN-2025-0891",
-      materia: "Familiar",
-      recepcion: "02/10/2026",
-      juzgado: "Juzgado de Zapata",
-      mesa: "M-06",
-      fecha: "26/10/2026",
-      hora: "10:00 hrs",
-      estatus: "Próxima"
-    },
-    {
-      expediente: "CIV-2026-0412",
-      materia: "Civil",
-      recepcion: "08/10/2026",
-      juzgado: "Juzgado Primero Civil",
-      mesa: "M-02",
-      fecha: "12/11/2026",
-      hora: "11:30 hrs",
-      estatus: "En curso"
-    },
-    {
-      expediente: "PEN-2026-0118",
-      materia: "Penal",
-      recepcion: "15/09/2026",
-      juzgado: "Juzgado de Control",
-      mesa: "M-01",
-      fecha: "15/11/2026",
-      hora: "09:00 hrs",
-      estatus: "Próxima"
-    },
-    {
-      expediente: "FAM-2026-0309",
-      materia: "Familiar",
-      recepcion: "20/08/2026",
-      juzgado: "Juzgado Segundo Familiar",
-      mesa: "M-04",
-      fecha: "03/10/2026",
-      hora: "13:00 hrs",
-      estatus: "Concluida"
-    },
-    {
-      expediente: "PEN-2026-0540",
-      materia: "Penal",
-      recepcion: "01/10/2026",
-      juzgado: "Juzgado de Zapata",
-      mesa: "M-03",
-      fecha: "18/11/2026",
-      hora: "12:00 hrs",
-      estatus: "Próxima"
-    },
-    {
-      expediente: "CIV-2025-0987",
-      materia: "Civil",
-      recepcion: "10/07/2026",
-      juzgado: "Juzgado Tercero Civil",
-      mesa: "M-05",
-      fecha: "29/09/2026",
-      hora: "16:00 hrs",
-      estatus: "Concluida"
-    }
-  ];
+  // The case files of the lawyer (or of the court, for the administrator), from /casos
+  let hearingsData = [];
+  const esc = (value) => String(value ?? "").replace(/[&<>"']/g,
+    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 
   const profileButton = document.getElementById("profileButton");
   const profileMenu = document.getElementById("profileMenu");
@@ -152,14 +94,14 @@ document.addEventListener("DOMContentLoaded", () => {
       for (const item of pageItems) {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${item.expediente}</td>
-          <td>${item.materia}</td>
-          <td>${item.juzgado} · ${item.mesa}</td>
-          <td>${item.fecha}</td>
-          <td>${item.hora}</td>
-          <td>${item.estatus}</td>
+          <td>${esc(item.expediente)}</td>
+          <td>${esc(item.materia)}</td>
+          <td>${esc(item.juzgado)} · ${esc(item.mesa)}</td>
+          <td>${esc(item.fecha)}</td>
+          <td>${esc(item.hora)}</td>
+          <td>${esc(item.estatus)}</td>
           <td>
-            <button type="button" class="view-button" data-expediente="${item.expediente}">
+            <button type="button" class="view-button" data-expediente="${esc(item.expediente)}">
               Ver
               <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -266,6 +208,19 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  async function load() {
+    try {
+      const response = await fetch(`${window.APP_CONTEXT || ""}/casos`, { credentials: "same-origin" });
+      const body = await response.json();
+      hearingsData = response.ok && body.ok ? body.cases.map((c) => ({ ...c, hora: c.hora ? c.hora + " hrs" : "" })) : [];
+    } catch (e) {
+      hearingsData = [];
+    }
+    updateStats();
+    renderTable();
+  }
+
   updateStats();
   renderTable();
+  load();
 });
