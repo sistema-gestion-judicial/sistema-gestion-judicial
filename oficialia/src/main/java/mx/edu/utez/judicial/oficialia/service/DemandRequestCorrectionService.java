@@ -116,7 +116,7 @@ public class DemandRequestCorrectionService {
 
         DuplicityWarning warning = null;
         if (partiesOrMatterChanged(current, corrected)) {
-            Optional<DuplicityMatch> match = duplicityService.findMatch(form);
+            Optional<DuplicityMatch> match = duplicityService.findMatch(form, folio);
             if (match.isPresent() && !continueDespiteWarning) {
                 return Correction.warned(match.get());
             }
@@ -156,7 +156,9 @@ public class DemandRequestCorrectionService {
     private static Party party(PartyRole role, boolean unidentified, String type, String name, String personId,
                                Party before) {
         if (unidentified) {
-            return Party.unidentified(role);
+            // An anonymous plaintiff that stays anonymous keeps the phone left to summon them
+            return role == PartyRole.PLAINTIFF && !before.isIdentified() && before.getPhone() != null
+                ? Party.anonymousWithContact(before.getPhone()) : Party.unidentified(role);
         }
         String personType = "COMPANY".equals(type) ? "Persona moral" : "Persona física";
         boolean samePerson = before.isIdentified() && personId.equals(before.getPersonId());

@@ -22,7 +22,7 @@ public interface DemandRequestDao {
     void insert(DemandRequest demandRequest);
 
     /**
-     * Registers a new request (DFR 3.1) with the next folio of the year (S-NNNNNN/AAAA), pending to be ruled.
+     * Registers a new request (DFR 3.1) with the next folio of the year (OF-AAAA-JJ-NNNNN), pending to be ruled.
      * The parties, annexes, duplicity decision and audit record are saved together or not at all, and the
      * folio is never given twice. The folio of the draft is ignored.
      *
@@ -39,7 +39,7 @@ public interface DemandRequestDao {
 
     /**
      * Rules a pending request as admissible and opens its case file with the next number of its court
-     * for that year (AAAA/NNNNN/JJ). Everything is saved together or not at all (DFR 3.3.2), the number
+     * for that year (DE-AAAA-JJ-NNNNN). Everything is saved together or not at all (DFR 3.3.2), the number
      * is never given twice, and the desk stays pending until {@link #assignHearingDesk} runs.
      *
      * @return the case file number

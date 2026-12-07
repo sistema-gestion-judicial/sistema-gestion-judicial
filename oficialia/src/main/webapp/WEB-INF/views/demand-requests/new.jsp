@@ -224,6 +224,21 @@
               </div>
             </c:if>
 
+            <c:if test="${form.plaintiffAnonymous}">
+              <h3 class="section-subtitle">Demandante · Anónimo</h3>
+              <div class="row g-3 mb-4">
+                <div class="col-md-5">
+                  <label for="plaintiffPhone" class="form-label">Teléfono de contacto *</label>
+                  <input id="plaintiffPhone" name="plaintiffPhone" type="tel" maxlength="20" placeholder="10 dígitos"
+                         aria-describedby="plaintiffPhoneHelp"
+                         class="form-control ${not empty detailErrors.plaintiffPhone ? 'is-invalid' : ''}"
+                         value="${fn:escapeXml(details.plaintiffPhone)}">
+                  <div class="invalid-feedback"><c:out value="${detailErrors.plaintiffPhone}" /></div>
+                  <div id="plaintiffPhoneHelp" class="form-text">Solo para que el juzgado pueda citarlo. Su nombre no se registra en Oficialía.</div>
+                </div>
+              </div>
+            </c:if>
+
             <c:if test="${not form.defendantUnknown}">
               <h3 class="section-subtitle">Demandado · <c:out value="${form.defendantName}" /></h3>
               <div class="row g-3 mb-4">
@@ -273,13 +288,13 @@
                 <div class="invalid-feedback"><c:out value="${detailErrors.filingType}" /></div>
               </div>
               <div class="col-12">
-                <label for="annexes" class="form-label">Anexos (PDF) *</label>
-                <input id="annexes" name="annexes" type="file" accept="application/pdf,.pdf" multiple
+                <label for="annexes" class="form-label">Anexos *</label>
+                <input id="annexes" name="annexes" type="file" multiple
                        class="form-control ${not empty detailErrors.annexes ? 'is-invalid' : ''}"
                        aria-describedby="annexesHelp">
                 <div class="invalid-feedback"><c:out value="${detailErrors.annexes}" /></div>
                 <div id="annexesHelp" class="form-text">
-                  Al menos uno (el escrito inicial de demanda). Hasta ${maxAnnexes} archivos de 10 MB cada uno.
+                  Al menos uno (el escrito inicial de demanda). De cualquier tipo: documentos, fotos, audios, videos. Hasta ${maxAnnexes} archivos de 10 MB cada uno.
                 </div>
               </div>
             </div>
@@ -330,7 +345,13 @@
           <h2 class="modal-title" id="duplicityModalTitle">Posible demanda duplicada</h2>
         </div>
         <div class="modal-body">
-          <p class="modal-lead">Se encontró una demanda activa en otro juzgado.</p>
+          <p class="modal-lead">
+            <c:choose>
+              <c:when test="${not empty duplicityMatch.folio}">Ya hay una solicitud con estos datos:
+                <c:out value="${duplicityMatch.folio}" />.</c:when>
+              <c:otherwise>Se encontró una demanda activa en otro juzgado.</c:otherwise>
+            </c:choose>
+          </p>
           <p class="modal-lead-sub">Coincide el <c:out value="${duplicityMatch.matchText}" />, junto con la materia.</p>
           <div class="alert-mor-note mt-4">
             <dl class="field-list">

@@ -1,0 +1,37 @@
+<section class="home-card detail-card is-hearing">
+  <h2 class="home-card-title is-small"><i class="bi bi-calendar3"></i> Próxima audiencia</h2>
+  <c:choose>
+    <c:when test="${empty req.nextHearingAt}">
+      <p class="detail-text">No hay audiencias programadas.</p>
+    </c:when>
+    <c:otherwise>
+      <div class="hearing">
+        <span class="hearing-date"><strong>${req.nextHearingDay}</strong>${req.nextHearingMonth}</span>
+        <div>
+          <p class="hearing-title">Recepción del dictamen pericial</p>
+          <p class="hearing-time"><c:out value="${req.nextHearingTime}" /></p>
+        </div>
+      </div>
+    </c:otherwise>
+  </c:choose>
+  <a class="home-card-link" href="${hearingsUrl}">Ver las audiencias</a>
+</section>
+
+<section class="home-card detail-card">
+  <h2 class="home-card-title">Peritaje</h2>
+  <dl class="detail-grid is-two">
+    <div><dt>Folio</dt><dd><a class="link-dark" href="${requestUrl}"><c:out value="${req.folio}" /></a></dd></div>
+    <div>
+      <dt>Estado</dt>
+      <dd>
+        <span class="badge-mor request-status ${req.status.badgeClass}">
+          <c:if test="${req.status.badgeClass == 'is-received'}"><span class="dot"></span></c:if>
+          <c:out value="${req.status.label}" />
+        </span>
+      </dd>
+    </div>
+    <div class="is-wide"><dt>Perito asignado</dt><dd><c:out value="${empty latest.expertName ? 'Sin asignar' : latest.expertName}" /></dd></div>
+    <div class="is-wide"><dt>Especialidad</dt><dd><c:out value="${req.specialty}" /></dd></div>
+  </dl>
+  <button type="button" class="btn btn-secondary w-100 mt-3" disabled>Ver dictamen</button>
+</section>

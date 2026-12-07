@@ -83,7 +83,8 @@ public class LoginServlet extends HttpServlet {
                     old.invalidate();
                 }
                 AuthSession.start(req, result.user());
-                resp.sendRedirect(req.getContextPath() + AuthSession.homePath(result.user().getRole()));
+                resp.sendRedirect(req.getContextPath() + (AuthSession.mustChangePassword(req)
+                    ? AuthSession.CHANGE_PASSWORD_PATH : AuthSession.homePath(result.user().getRole())));
             }
             case LOCKED -> {
                 resp.setHeader("Retry-After", String.valueOf(result.retryAfterSeconds()));

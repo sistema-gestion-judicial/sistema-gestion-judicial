@@ -58,8 +58,8 @@ class DemandRequestRegistrationServiceTest {
             service.register(clerk, parties("LOJU900512KL3"), details(), false);
 
         assertTrue(registration.isSaved());
-        assertEquals("S-000128/2026", registration.folio());
-        DemandRequest saved = requests.findByFolio("S-000128/2026").orElseThrow();
+        assertEquals("OF-2026-12-00128", registration.folio());
+        DemandRequest saved = requests.findByFolio("OF-2026-12-00128").orElseThrow();
         assertEquals(RequestStatus.PENDING, saved.getStatus());
         assertEquals("12", saved.getCourtCode());
         assertEquals("Laura Méndez", saved.getCapturedBy());
@@ -70,6 +70,32 @@ class DemandRequestRegistrationServiceTest {
         assertEquals(FilingType.IN_PERSON, saved.getFilingType());
         assertEquals(1465, saved.getAnnexes().get(0).getSizeKb());
         assertNull(saved.getDuplicityWarning());
+    }
+
+    @Test
+    void anAnonymousPlaintiffLeavesOnlyAPhoneToBeSummoned() {
+        DuplicityCheckForm anonymous = new DuplicityCheckForm();
+        anonymous.setMatter("Familiar");
+        anonymous.setPlaintiffAnonymous(true);
+        anonymous.setDefendantType("INDIVIDUAL");
+        anonymous.setDefendantName("Mario Torres");
+        anonymous.setDefendantId("TOMA800101HMSRRR09");
+        RequestDetailsForm details = details();
+        details.setDefendantAddress("Calle 5 de Mayo 3, Cuautla");
+        details.setPlaintiffPhone("");
+
+        assertEquals("Escriba un teléfono para contactar al demandante anónimo.",
+            service.register(clerk, anonymous, details, false).errors().get("plaintiffPhone"));
+
+        details.setPlaintiffPhone("777 123 4567");
+        String folio = service.register(clerk, anonymous, details, false).folio();
+
+        DemandRequest saved = requests.findByFolio(folio).orElseThrow();
+        assertFalse(saved.getPlaintiff().isIdentified());
+        assertNull(saved.getPlaintiff().getName());
+        assertEquals("7771234567", saved.getPlaintiff().getPhone());
+        assertNull(saved.getPlaintiff().getAddress());
+        assertNull(saved.getPlaintiff().getEmail());
     }
 
     @Test
@@ -93,18 +119,19 @@ class DemandRequestRegistrationServiceTest {
 
         assertEquals(List.of("plaintiffAddress", "plaintiffPhone", "filingType", "annexes"),
             List.copyOf(rejected.errors().keySet()));
-        assertTrue(requests.findByFolio("S-000128/2026").isEmpty());
+        assertTrue(requests.findByFolio("OF-2026-12-00128").isEmpty());
     }
 
     @Test
-    void acceptsOnlyPdfAnnexesOfUpToTenMegabytes() {
-        RequestDetailsForm word = details();
-        word.getAnnexes().clear();
-        word.addAnnex(new RequestDetailsForm.AnnexUpload("demanda.docx", 1000, "application/msword"));
+    void acceptsAnnexesOfAnyTypeOfUpToTenMegabytes() {
+        RequestDetailsForm mixed = details();
+        mixed.addAnnex(new RequestDetailsForm.AnnexUpload("demanda.docx", 1000, "application/msword"));
+        mixed.addAnnex(new RequestDetailsForm.AnnexUpload("foto del daño.jpg", 2_000_000, "image/jpeg"));
+        mixed.addAnnex(new RequestDetailsForm.AnnexUpload("llamada.mp3", 3_000_000, "audio/mpeg"));
         RequestDetailsForm heavy = details();
-        heavy.addAnnex(new RequestDetailsForm.AnnexUpload("pruebas.pdf", 11L * 1024 * 1024, "application/pdf"));
+        heavy.addAnnex(new RequestDetailsForm.AnnexUpload("video.mp4", 11L * 1024 * 1024, "video/mp4"));
 
-        assertTrue(service.register(clerk, parties("LOJU900512KL3"), word, false).errors().containsKey("annexes"));
+        assertFalse(service.register(clerk, parties("LOJU900512KL3"), mixed, false).errors().containsKey("annexes"));
         assertTrue(service.register(clerk, parties("LOJU900512KL3"), heavy, false).errors().containsKey("annexes"));
     }
 

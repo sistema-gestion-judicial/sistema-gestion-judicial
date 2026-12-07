@@ -34,7 +34,7 @@ curl https://sgj-oficialia-ad65e5f5fb37.herokuapp.com/api/v1/health
 | `GET /api/v1/courts/{code}` | Un juzgado por su clave de dos dígitos, por ejemplo `12` |
 | `GET /api/v1/subject-matters` | Todas las materias con su clave estable `code` (CIV, FAM, MER, PEN) |
 | `GET /api/v1/case-files` | Los expedientes, del más reciente al más antiguo, con filtros opcionales |
-| `GET /api/v1/case-files/{año}/{número}/{juzgado}` | Un expediente por su número |
+| `GET /api/v1/case-files/{número}` | Un expediente por su número |
 
 Filtros de `/api/v1/case-files` (se pueden combinar):
 
@@ -45,8 +45,8 @@ Filtros de `/api/v1/case-files` (se pueden combinar):
 | `admittedSince` | `2026-11-01` | Solo los calificados como procedentes desde esa fecha |
 
 Un expediente es una solicitud de demanda calificada como procedente. Su número tiene la forma
-`AAAA/NNNNN/JJ` (año, consecutivo y juzgado) y en la URL va con sus diagonales:
-`2026/00431/12` se pide como `/api/v1/case-files/2026/00431/12`.
+`DE-AAAA-JJ-NNNNN` (año, consecutivo y juzgado) y en la URL va con sus diagonales:
+El número va completo en la ruta: `/api/v1/case-files/DE-2026-12-00431`.
 
 ## 3. Ejemplo con curl
 
@@ -56,7 +56,7 @@ URL=https://sgj-oficialia-ad65e5f5fb37.herokuapp.com
 
 curl -H "X-Api-Key: $KEY" $URL/api/v1/courts
 curl -H "X-Api-Key: $KEY" "$URL/api/v1/case-files?courtCode=12&subjectMatter=Penal"
-curl -H "X-Api-Key: $KEY" $URL/api/v1/case-files/2026/00431/12
+curl -H "X-Api-Key: $KEY" $URL/api/v1/case-files/DE-2026-12-00431
 ```
 
 En PowerShell usa `curl.exe` en vez de `curl`, o mejor Git Bash.
@@ -66,8 +66,8 @@ Respuesta del último:
 ```json
 {
   "data": {
-    "caseFileNumber": "2026/00431/12",
-    "requestFolio": "S-000124/2026",
+    "caseFileNumber": "DE-2026-12-00431",
+    "requestFolio": "OF-2026-12-00124",
     "court": { "code": "12", "name": "Juzgado de Cuautla" },
     "subjectMatter": "Penal",
     "receivedDate": "2026-10-23",
@@ -171,20 +171,20 @@ public class OficialiaClient {
 - `@JsonIgnoreProperties(ignoreUnknown = true)` deja que el `record` tome solo los campos que te
   interesan; si Oficialía agrega campos nuevos, tu código no se rompe.
 - Jackson convierte solo `receivedDate` a `LocalDate` y `admittedAt` a `LocalDateTime`.
-- Llama a `findCaseFile("2026/00431/12")` desde tu servlet o tu servicio.
+- Llama a `findCaseFile("DE-2026-12-00431")` desde tu servlet o tu servicio.
 
 ## 6. Errores
 
 Todos los errores tienen la misma forma:
 
 ```json
-{ "error": { "code": "CASE_FILE_NOT_FOUND", "message": "No case file has the number 2026/99999/12.", "details": [] } }
+{ "error": { "code": "CASE_FILE_NOT_FOUND", "message": "No case file has the number DE-2026-12-99999.", "details": [] } }
 ```
 
 | Estado | `code` | Qué pasó | Qué hacer |
 | --- | --- | --- | --- |
 | 401 | `INVALID_CREDENTIALS` | Falta el encabezado `X-Api-Key` o la clave no existe | Revisa la variable de entorno; si sigue, pide la clave otra vez |
-| 400 | `INVALID_CASE_FILE_NUMBER` | El número no tiene la forma `AAAA/NNNNN/JJ` | Revisa que lleve las dos diagonales y los ceros a la izquierda |
+| 400 | `INVALID_CASE_FILE_NUMBER` | El número no tiene la forma `DE-AAAA-JJ-NNNNN` | Revisa que lleve las dos diagonales y los ceros a la izquierda |
 | 400 | `INVALID_PARAMETER` | `admittedSince` no es una fecha `AAAA-MM-DD` | Manda la fecha en ISO 8601 |
 | 404 | `CASE_FILE_NOT_FOUND` | No existe un expediente con ese número | Trátalo como "no encontrado", no como falla |
 | 404 | `COURT_NOT_FOUND` | No existe un juzgado con esa clave | Igual que el anterior |

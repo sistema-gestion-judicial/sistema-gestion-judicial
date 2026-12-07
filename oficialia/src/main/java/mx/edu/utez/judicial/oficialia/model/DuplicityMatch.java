@@ -25,6 +25,11 @@ public class DuplicityMatch {
         return activeDemand.getInstance();
     }
 
+    /** Folio of the matching request in this system; null when the lawsuit is in another court. */
+    public String getFolio() {
+        return activeDemand.getFolio();
+    }
+
     public PartyRole getMatchedRole() {
         return matchedRole;
     }

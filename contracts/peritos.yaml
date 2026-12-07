@@ -1,0 +1,366 @@
+openapi: 3.0.3
+info:
+  title: Gestión de Peritos (SGP-2026)
+  version: 0.2.0
+  description: |
+    Solicitudes de peritaje que Audiencias manda a Peritos.
+    Al recibir una solicitud, Peritos le da un folio PER-AAAA-NNNN y busca un perito activo de la
+    materia y la especialidad pedidas, con certificación vigente; si no hay, la solicitud queda
+    pendiente para asignación manual.
+
+    - JSON en UTF-8, propiedades en camelCase.
+    - Fechas en ISO 8601, hora local de la Ciudad de México.
+    - Cada sistema tiene su propia clave; pídesela al equipo de Peritos y mándala en `X-Api-Key`.
+    - Propuesta pendiente de aprobación del equipo `arquitectura` y de Audiencias.
+servers:
+  - url: http://localhost:8080/peritos
+    description: Tomcat local
+security:
+  - apiKey: []
+paths:
+  /api/v1/health:
+    get:
+      summary: Estado del sistema
+      security: []
+      responses:
+        "200":
+          description: El sistema responde
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  system:
+                    type: string
+                    example: peritos
+                  status:
+                    type: string
+                    example: UP
+  /api/v1/expert-requests:
+    post:
+      summary: Recibir una solicitud de peritaje
+      description: |
+        Si `idempotencyKey` ya se recibió, responde 200 con la misma solicitud y no crea otra; así
+        Audiencias puede reintentar sin duplicar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpertRequestSubmission"
+      responses:
+        "201":
+          description: Solicitud creada
+          headers:
+            Location:
+              description: Ruta para consultar la solicitud por su folio
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpertRequestResponse"
+        "200":
+          description: La solicitud ya existía con esa clave de idempotencia
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpertRequestResponse"
+        "400":
+          description: JSON inválido (`INVALID_JSON`) o campos inválidos (`INVALID_REQUEST`, con el detalle por campo)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+  /api/v1/expert-requests/{folio}:
+    get:
+      summary: Consultar el estado de una solicitud
+      parameters:
+        - name: folio
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^PER-\\d{4}-\\d{4,}$"
+            example: PER-2026-0001
+      responses:
+        "200":
+          description: La solicitud
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpertRequestResponse"
+        "400":
+          description: El folio no tiene la forma PER-AAAA-NNNN (`INVALID_FOLIO`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "404":
+          description: No existe una solicitud con ese folio (`EXPERT_REQUEST_NOT_FOUND`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/expert-requests/{folio}/report-receipt:
+    post:
+      summary: Confirmar que Audiencias ya tiene el dictamen
+      description: |
+        Audiencias lo llama después de guardar el dictamen que leyó en `GET /api/v1/expert-requests/{folio}`.
+        La entrega queda como "Entregada" en Peritos y en la bitácora. Confirmar otra vez no cambia nada.
+      parameters:
+        - name: folio
+          in: path
+          required: true
+          schema:
+            type: string
+            example: PER-2026-0001
+      responses:
+        "200":
+          description: Entrega registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpertRequestResponse"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "404":
+          description: No existe una solicitud con ese folio (`EXPERT_REQUEST_NOT_FOUND`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El perito todavía no emite el dictamen (`REPORT_NOT_ISSUED`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/specialties:
+    get:
+      summary: Catálogo de especialidades por rama
+      description: Los nombres que acepta `specialty` al crear una solicitud.
+      responses:
+        "200":
+          description: Las ramas con sus especialidades
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        branch:
+                          type: string
+                          example: Ciencias forenses
+                        specialties:
+                          type: array
+                          items:
+                            type: string
+                  count:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+  /api/v1/admins:
+    post:
+      summary: Registrar al administrador de este sistema (solo Oficialía)
+      description: |
+        El administrador del órgano judicial, desde Oficialía, registra al administrador de Peritos (ADMIN). Los
+        peritos atienden a todo el órgano judicial, así que no está ligado a un juzgado. Solo la clave con nombre
+        `oficialia` en `PERITOS_API_KEYS` (`audiencias=clave;oficialia=clave`) puede llamarlo. Al entrar por
+        primera vez, el sistema pide cambiar la contraseña.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName, lastName, email]
+              properties:
+                firstName:
+                  type: string
+                  example: Irma
+                lastName:
+                  type: string
+                  example: Soto
+                email:
+                  type: string
+                  example: admin.peritos@utez.edu.mx
+      responses:
+        "201":
+          description: Cuenta creada; la contraseña temporal se entrega una sola vez
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      email:
+                        type: string
+                      role:
+                        type: string
+                      temporaryPassword:
+                        type: string
+                        example: "h#jbEV7$yqYd"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "403":
+          description: La clave no es la de Oficialía (`FORBIDDEN`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Ya existe una cuenta con ese correo (`EMAIL_TAKEN`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Faltan datos o no son válidos (`VALIDATION_ERROR`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  responses:
+    InvalidCredentials:
+      description: Falta el encabezado X-Api-Key o la clave no existe (`INVALID_CREDENTIALS`)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    ExpertRequestSubmission:
+      type: object
+      required: [idempotencyKey, caseFileNumber, subjectMatter, specialty, justification]
+      properties:
+        idempotencyKey:
+          type: string
+          maxLength: 100
+          description: Clave única que genera Audiencias para cada solicitud
+          example: 3f1c2a9e-7d4b-4c55-9a51-0c2f6e1d8b10
+        sourceRequestId:
+          type: string
+          maxLength: 60
+          description: Identificador de la solicitud en Audiencias
+        caseFileNumber:
+          type: string
+          pattern: "^DE-\\d{4}-\\d{2}-\\d{5}$"
+          description: Número de expediente de Oficialía
+          example: DE-2026-12-00431
+        subjectMatter:
+          type: string
+          enum: [CIV, FAM, MER, PEN]
+          description: Clave de la materia del expediente, la misma de Oficialía
+        specialty:
+          type: string
+          description: Especialidad requerida, tal como aparece en el catálogo de especialidades de Peritos
+          example: Criminalística
+        justification:
+          type: string
+          maxLength: 2000
+          description: Razón o justificación del peritaje (hechos, documentos o elementos a examinar)
+        nextHearingAt:
+          type: string
+          format: date-time
+          description: Fecha y hora de la próxima audiencia, si ya está agendada
+          example: "2026-12-15T10:00:00"
+        annexes:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [fileName, contentBase64]
+            properties:
+              fileName:
+                type: string
+                example: acta.pdf
+              contentBase64:
+                type: string
+                format: byte
+                description: El PDF en Base64, máximo 10 MB
+    ExpertRequestResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ExpertRequest"
+    ExpertRequest:
+      type: object
+      properties:
+        folio:
+          type: string
+          example: PER-2026-0001
+        sourceRequestId:
+          type: string
+          nullable: true
+        caseFileNumber:
+          type: string
+          example: DE-2026-12-00431
+        subjectMatter:
+          type: string
+          enum: [CIV, FAM, MER, PEN]
+        specialty:
+          type: string
+        status:
+          type: string
+          enum: [RECEIVED, RETURNED, PENDING, ASSIGNED, IN_PROGRESS, CONCLUDED, CANCELLED]
+        statusLabel:
+          type: string
+          example: Asignada
+        expertAssigned:
+          type: boolean
+        receivedAt:
+          type: string
+          format: date-time
+        annexCount:
+          type: integer
+        report:
+          type: object
+          nullable: true
+          description: El dictamen, solo cuando el perito ya lo emitió; null mientras es borrador o no existe
+          properties:
+            issuedAt:
+              type: string
+              format: date-time
+            methodology:
+              type: string
+              nullable: true
+            answers:
+              type: string
+              nullable: true
+            conclusion:
+              type: string
+            evidenceCount:
+              type: integer
+            delivered:
+              type: boolean
+              description: true cuando Audiencias ya confirmó que lo tiene
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: string

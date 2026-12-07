@@ -27,10 +27,10 @@ class DemandRequestFilterTest {
     @Test
     void findsAPartOfTheFolio() {
         DemandRequestFilter filter = new DemandRequestFilter();
-        filter.setFolio(" 000127 ");
+        filter.setFolio(" 00127 ");
 
-        assertTrue(filter.matches(sample("S-000127/2026")));
-        assertFalse(filter.matches(sample("S-000126/2026")));
+        assertTrue(filter.matches(sample("OF-2026-12-00127")));
+        assertFalse(filter.matches(sample("OF-2026-12-00126")));
         assertTrue(filter.isFiltered());
     }
 
@@ -39,8 +39,8 @@ class DemandRequestFilterTest {
         DemandRequestFilter filter = new DemandRequestFilter();
         filter.setPlaintiff("grupo avila");
 
-        assertTrue(filter.matches(sample("S-000125/2026")));
-        assertFalse(filter.matches(sample("S-000127/2026")));
+        assertTrue(filter.matches(sample("OF-2026-12-00125")));
+        assertFalse(filter.matches(sample("OF-2026-12-00127")));
     }
 
     @Test
@@ -48,7 +48,7 @@ class DemandRequestFilterTest {
         DemandRequestFilter filter = new DemandRequestFilter();
         filter.setPlaintiff("toaa900512");
 
-        assertTrue(filter.matches(sample("S-000127/2026")));
+        assertTrue(filter.matches(sample("OF-2026-12-00127")));
     }
 
     @Test
@@ -56,10 +56,10 @@ class DemandRequestFilterTest {
         DemandRequestFilter filter = new DemandRequestFilter();
         filter.setDefendant("MSU010203KL9");
 
-        assertTrue(filter.matches(sample("S-000126/2026")));
+        assertTrue(filter.matches(sample("OF-2026-12-00126")));
 
         filter.setDefendant("Ana Torres");
-        assertFalse(filter.matches(sample("S-000127/2026")));
+        assertFalse(filter.matches(sample("OF-2026-12-00127")));
     }
 
     @Test
@@ -67,7 +67,7 @@ class DemandRequestFilterTest {
         DemandRequestFilter filter = new DemandRequestFilter();
         filter.setPlaintiff("anónimo");
 
-        assertFalse(filter.matches(sample("S-000126/2026")));
+        assertFalse(filter.matches(sample("OF-2026-12-00126")));
     }
 
     @Test
@@ -75,8 +75,8 @@ class DemandRequestFilterTest {
         DemandRequestFilter filter = new DemandRequestFilter();
         filter.setMatter("familiar");
 
-        assertTrue(filter.matches(sample("S-000127/2026")));
-        assertFalse(filter.matches(sample("S-000126/2026")));
+        assertTrue(filter.matches(sample("OF-2026-12-00127")));
+        assertFalse(filter.matches(sample("OF-2026-12-00126")));
     }
 
     @Test
@@ -84,11 +84,11 @@ class DemandRequestFilterTest {
         DemandRequestFilter filter = new DemandRequestFilter();
         filter.setStatus("ADMISSIBLE");
 
-        assertTrue(filter.matches(sample("S-000124/2026")));
-        assertFalse(filter.matches(sample("S-000127/2026")));
+        assertTrue(filter.matches(sample("OF-2026-12-00124")));
+        assertFalse(filter.matches(sample("OF-2026-12-00127")));
 
         filter.setStatus("OTRO");
-        assertTrue(filter.matches(sample("S-000127/2026")));
+        assertTrue(filter.matches(sample("OF-2026-12-00127")));
         assertFalse(filter.isFiltered());
     }
 
@@ -99,9 +99,9 @@ class DemandRequestFilterTest {
         filter.setReceivedTo("2026-10-23");
 
         assertTrue(filter.validate().isEmpty());
-        assertTrue(filter.matches(sample("S-000125/2026")));
-        assertFalse(filter.matches(sample("S-000127/2026")));
-        assertFalse(filter.matches(sample("S-000123/2026")));
+        assertTrue(filter.matches(sample("OF-2026-12-00125")));
+        assertFalse(filter.matches(sample("OF-2026-12-00127")));
+        assertFalse(filter.matches(sample("OF-2026-12-00123")));
     }
 
     @Test
@@ -109,8 +109,8 @@ class DemandRequestFilterTest {
         DemandRequestFilter filter = new DemandRequestFilter();
         filter.setReceivedFrom("2026-10-26");
 
-        assertTrue(filter.matches(sample("S-000127/2026")));
-        assertFalse(filter.matches(sample("S-000125/2026")));
+        assertTrue(filter.matches(sample("OF-2026-12-00127")));
+        assertFalse(filter.matches(sample("OF-2026-12-00125")));
     }
 
     @Test

@@ -3,14 +3,14 @@ package mx.edu.utez.judicial.oficialia.model;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import mx.edu.utez.judicial.oficialia.util.EmailValidator;
 
 /**
  * Step 2 of registering a demand request (DFR 3.1): how to reach each identified party, the legal
  * representative, how the lawsuit was filed and its annexes. Only the parties identified in step 1 are asked
- * for: an anonymous plaintiff or an unknown defendant has no contact data.
+ * for, except that an anonymous plaintiff leaves a contact phone so the court can summon them; an unknown
+ * defendant has no contact data.
  */
 public class RequestDetailsForm {
 
@@ -49,6 +49,10 @@ public class RequestDetailsForm {
                 checkPhone(errors, "plaintiffPhone", plaintiffPhone);
             }
             checkEmail(errors, "plaintiffEmail", plaintiffEmail);
+        } else if (plaintiffPhone.isEmpty()) {
+            errors.put("plaintiffPhone", "Escriba un teléfono para contactar al demandante anónimo.");
+        } else {
+            checkPhone(errors, "plaintiffPhone", plaintiffPhone);
         }
         if (defendantIdentified) {
             requireAddress(errors, "defendantAddress", defendantAddress);
@@ -64,11 +68,9 @@ public class RequestDetailsForm {
             errors.put("filingType", "Seleccione el tipo de presentación.");
         }
         if (annexes.isEmpty()) {
-            errors.put("annexes", "Adjunte al menos un anexo en PDF, como el escrito inicial de demanda.");
+            errors.put("annexes", "Adjunte al menos un anexo, como el escrito inicial de demanda.");
         } else if (annexes.size() > MAX_ANNEXES) {
             errors.put("annexes", "Adjunte como máximo " + MAX_ANNEXES + " archivos.");
-        } else if (annexes.stream().anyMatch(annex -> !isPdf(annex))) {
-            errors.put("annexes", "Los anexos deben ser archivos PDF.");
         } else if (annexes.stream().anyMatch(annex -> annex.sizeBytes() > MAX_ANNEX_BYTES)) {
             errors.put("annexes", "Cada anexo puede pesar como máximo 10 MB.");
         }
@@ -82,11 +84,6 @@ public class RequestDetailsForm {
             .toList();
     }
 
-    private static boolean isPdf(AnnexUpload annex) {
-        return annex.fileName().toLowerCase(Locale.ROOT).endsWith(".pdf")
-            && (annex.contentType() == null || annex.contentType().equals("application/pdf")
-                || annex.contentType().equals("application/octet-stream"));
-    }
 
     private static void requireAddress(Map<String, String> errors, String field, String value) {
         if (value.isEmpty()) {
@@ -204,6 +201,10 @@ public class RequestDetailsForm {
 
     /** The plaintiff's contact data, stored with only the digits of the phone. */
     public Party plaintiff(Party identified) {
+        if (!identified.isIdentified()) {
+            String digits = plaintiffPhone.replaceAll("\\D", "");
+            return digits.isEmpty() ? identified : Party.anonymousWithContact(digits);
+        }
         return withContact(identified, plaintiffAddress, plaintiffPhone, plaintiffEmail);
     }
 
