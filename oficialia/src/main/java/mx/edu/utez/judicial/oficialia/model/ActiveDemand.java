@@ -10,9 +10,19 @@ public class ActiveDemand {
     private final String instance;
     private final String plaintiffId;
     private final String defendantId;
+    private final String folio;
 
     public ActiveDemand(String courtName, String matter, String instance, String plaintiffId,
             String defendantId) {
+        this(courtName, matter, instance, plaintiffId, defendantId, null);
+    }
+
+    /**
+     * @param folio the folio of a request of this system, or null for a lawsuit of another court
+     */
+    public ActiveDemand(String courtName, String matter, String instance, String plaintiffId,
+            String defendantId, String folio) {
+        this.folio = folio;
         this.courtName = courtName;
         this.matter = matter;
         this.instance = instance;
@@ -38,5 +48,10 @@ public class ActiveDemand {
 
     public String getDefendantId() {
         return defendantId;
+    }
+
+    /** Folio of the request in this system; null for a lawsuit of another court. */
+    public String getFolio() {
+        return folio;
     }
 }

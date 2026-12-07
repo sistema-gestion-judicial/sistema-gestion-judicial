@@ -2,7 +2,8 @@ package mx.edu.utez.judicial.oficialia.model;
 
 /**
  * Plaintiff or defendant of a demand request. A plaintiff can be anonymous and a defendant unknown;
- * in that case every field except the role is empty.
+ * in that case every field except the role is empty, except the contact phone of an anonymous plaintiff, so the
+ * court can summon them without Oficialía ever knowing who they are.
  */
 public class Party {
 
@@ -32,6 +33,11 @@ public class Party {
     /** A plaintiff registered as anonymous or a defendant registered as unknown. */
     public static Party unidentified(PartyRole role) {
         return new Party(role, null, null, null, null, null);
+    }
+
+    /** An anonymous plaintiff: no name or identification, only a phone to reach them. */
+    public static Party anonymousWithContact(String phone) {
+        return new Party(PartyRole.PLAINTIFF, null, null, null, phone, null);
     }
 
     public PartyRole getRole() {

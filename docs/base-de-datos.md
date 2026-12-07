@@ -76,7 +76,7 @@ cambiar una tabla, crea el siguiente (`V003__add_column_x.sql`).
 | `rejection_reasons` | Motivos de no procedencia |
 | `demand_requests`, `parties`, `annexes` | Solicitudes con sus partes y anexos |
 | `duplicity_warning_decisions` | Cada advertencia de duplicidad y si el oficial continuó o canceló (un intento cancelado no tiene folio) |
-| `case_files` | Expedientes `AAAA/NNNNN/JJ`, su mesa, su instancia y su sala |
+| `case_files` | Expedientes `DE-AAAA-JJ-NNNNN`, su mesa, su instancia y su sala |
 | `request_status_history` | Bitácora de cambios de estado de cada solicitud |
 | `second_instance_transfers` | Bitácora de pases a segunda instancia |
 | `case_file_sequences` | Último consecutivo de expediente por juzgado y año |

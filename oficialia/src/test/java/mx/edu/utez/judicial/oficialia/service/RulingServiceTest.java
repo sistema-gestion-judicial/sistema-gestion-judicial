@@ -31,47 +31,79 @@ class RulingServiceTest {
     private static final User CLERK = new User("lmendez@utez.edu.mx", "Laura Méndez", UserRole.CLERK, CUAUTLA);
 
     private final InMemoryDemandRequestDao dao = new InMemoryDemandRequestDao(List.of(
-            pending("S-000002/2026"), pending("S-000003/2026"), admitted("S-000001/2026", "2026/00431/12")));
+            pending("OF-2026-12-00002"), pending("OF-2026-12-00003"), admitted("OF-2026-12-00001", "DE-2026-12-00431")));
 
     @Test
     void admissibleGetsTheNextCaseFileNumberAndADesk() {
-        RulingService service = new RulingService(dao, (caseFile, matter) -> "Mesa 2", NOV_6);
+        RulingService service = new RulingService(dao, (court, matter) -> List.of("Mesa 2"), NOV_6);
 
-        DemandRequest ruled = service.rule("S-000002/2026", CLERK, form("ADMISSIBLE", ""));
+        DemandRequest ruled = service.rule("OF-2026-12-00002", CLERK, form("ADMISSIBLE", ""));
 
         assertEquals(RequestStatus.ADMISSIBLE, ruled.getStatus());
-        assertEquals("2026/00432/12", ruled.getCaseFileNumber());
+        assertEquals("DE-2026-12-00432", ruled.getCaseFileNumber());
         assertEquals("Mesa 2", ruled.getDeskName());
         assertEquals("Laura Méndez", ruled.getRuledBy());
     }
 
     @Test
     void numbersKeepGrowingWithinTheCourtAndYear() {
-        RulingService service = new RulingService(dao, (caseFile, matter) -> "Mesa 1", NOV_6);
+        RulingService service = new RulingService(dao, (court, matter) -> List.of("Mesa 1"), NOV_6);
 
-        service.rule("S-000002/2026", CLERK, form("ADMISSIBLE", ""));
-        DemandRequest second = service.rule("S-000003/2026", CLERK, form("ADMISSIBLE", ""));
+        service.rule("OF-2026-12-00002", CLERK, form("ADMISSIBLE", ""));
+        DemandRequest second = service.rule("OF-2026-12-00003", CLERK, form("ADMISSIBLE", ""));
 
-        assertEquals("2026/00433/12", second.getCaseFileNumber());
+        assertEquals("DE-2026-12-00433", second.getCaseFileNumber());
+    }
+
+    @Test
+    void picksTheDeskOfTheCourtWithTheFewestCaseFiles() {
+        // OF-2026-12-00001 is already at Mesa 3
+        DemandRequest ruled = new RulingService(dao, (court, matter) -> List.of("Mesa 3", "Mesa 1"), NOV_6)
+                .rule("OF-2026-12-00002", CLERK, form("ADMISSIBLE", ""));
+
+        assertEquals("Mesa 1", ruled.getDeskName());
+    }
+
+    @Test
+    void asksForTheDesksOfTheCourtAndSubjectMatterOfTheRequest() {
+        String[] asked = new String[2];
+        new RulingService(dao, (court, matter) -> {
+            asked[0] = court;
+            asked[1] = matter;
+            return List.of("Mesa 1");
+        }, NOV_6).rule("OF-2026-12-00002", CLERK, form("ADMISSIBLE", ""));
+
+        DemandRequest request = dao.findByFolio("OF-2026-12-00002").orElseThrow();
+        assertEquals(request.getCourtCode(), asked[0]);
+        assertEquals(request.getMatter(), asked[1]);
+    }
+
+    @Test
+    void deskStaysPendingWhenTheCourtHasNoDeskForTheSubjectMatter() {
+        DemandRequest ruled = new RulingService(dao, (court, matter) -> List.of(), NOV_6)
+                .rule("OF-2026-12-00002", CLERK, form("ADMISSIBLE", ""));
+
+        assertEquals("DE-2026-12-00432", ruled.getCaseFileNumber());
+        assertTrue(ruled.isDeskPending());
     }
 
     @Test
     void deskStaysPendingWhenTheHearingsSystemDoesNotAnswer() {
-        HearingDeskClient offline = (caseFile, matter) -> {
+        HearingDeskClient offline = (court, matter) -> {
             throw new ServiceUnavailableException("offline");
         };
         DemandRequest ruled = new RulingService(dao, offline, NOV_6)
-                .rule("S-000002/2026", CLERK, form("ADMISSIBLE", ""));
+                .rule("OF-2026-12-00002", CLERK, form("ADMISSIBLE", ""));
 
-        assertEquals("2026/00432/12", ruled.getCaseFileNumber());
+        assertEquals("DE-2026-12-00432", ruled.getCaseFileNumber());
         assertNull(ruled.getDeskName());
         assertTrue(ruled.isDeskPending());
     }
 
     @Test
     void inadmissibleKeepsTheReasonAndNoCaseFile() {
-        DemandRequest ruled = new RulingService(dao, (caseFile, matter) -> "Mesa 1", NOV_6)
-                .rule("S-000002/2026", CLERK, form("INADMISSIBLE", "Falta la firma autógrafa del promovente."));
+        DemandRequest ruled = new RulingService(dao, (court, matter) -> List.of("Mesa 1"), NOV_6)
+                .rule("OF-2026-12-00002", CLERK, form("INADMISSIBLE", "Falta la firma autógrafa del promovente."));
 
         assertEquals(RequestStatus.INADMISSIBLE, ruled.getStatus());
         assertEquals("Falta la firma autógrafa del promovente.", ruled.getRejectionReason());
@@ -80,18 +112,18 @@ class RulingServiceTest {
 
     @Test
     void aRuledRequestCannotChange() {
-        RulingService service = new RulingService(dao, (caseFile, matter) -> "Mesa 1", NOV_6);
+        RulingService service = new RulingService(dao, (court, matter) -> List.of("Mesa 1"), NOV_6);
 
         assertThrows(BusinessRuleException.class,
-                () -> service.rule("S-000001/2026", CLERK, form("INADMISSIBLE", "Cambio de opinión del oficial.")));
+                () -> service.rule("OF-2026-12-00001", CLERK, form("INADMISSIBLE", "Cambio de opinión del oficial.")));
     }
 
     @Test
     void onlyTheClerkRules() {
         User admin = new User("admin.cuautla@utez.edu.mx", "Jorge Salas", UserRole.COURT_ADMIN, CUAUTLA);
-        RulingService service = new RulingService(dao, (caseFile, matter) -> "Mesa 1", NOV_6);
+        RulingService service = new RulingService(dao, (court, matter) -> List.of("Mesa 1"), NOV_6);
 
-        assertThrows(AccessDeniedException.class, () -> service.getRulable("S-000002/2026", admin));
+        assertThrows(AccessDeniedException.class, () -> service.getRulable("OF-2026-12-00002", admin));
     }
 
     @Test
@@ -123,21 +155,21 @@ class RulingServiceTest {
     @Test
     void assignsThePendingDeskOnceTheHearingsSystemAnswersAgain() {
         boolean[] online = {false};
-        HearingDeskClient sometimes = (caseFile, matter) -> {
+        HearingDeskClient sometimes = (court, matter) -> {
             if (!online[0]) {
                 throw new ServiceUnavailableException("Audiencias no responde");
             }
-            return "Mesa 3";
+            return List.of("Mesa 3");
         };
         RulingService service = new RulingService(dao, sometimes, NOV_6);
-        service.rule("S-000002/2026", CLERK, form("ADMISSIBLE", ""));
+        service.rule("OF-2026-12-00002", CLERK, form("ADMISSIBLE", ""));
         assertEquals(0, service.assignPendingDesks());
-        assertTrue(dao.findByFolio("S-000002/2026").orElseThrow().isDeskPending());
+        assertTrue(dao.findByFolio("OF-2026-12-00002").orElseThrow().isDeskPending());
 
         online[0] = true;
 
         assertEquals(1, service.assignPendingDesks());
-        DemandRequest ruled = dao.findByFolio("S-000002/2026").orElseThrow();
+        DemandRequest ruled = dao.findByFolio("OF-2026-12-00002").orElseThrow();
         assertEquals("Mesa 3", ruled.getDeskName());
         assertEquals(0, service.assignPendingDesks());
     }
@@ -145,7 +177,7 @@ class RulingServiceTest {
     @Test
     void passesTheObservationsOfTheRulingToBeKept() {
         String[] kept = new String[1];
-        InMemoryDemandRequestDao keeping = new InMemoryDemandRequestDao(List.of(pending("S-000002/2026"))) {
+        InMemoryDemandRequestDao keeping = new InMemoryDemandRequestDao(List.of(pending("OF-2026-12-00002"))) {
             @Override
             public synchronized void reject(DemandRequest request, String reason, User clerk,
                                             java.time.LocalDateTime ruledAt, String observations) {
@@ -156,7 +188,7 @@ class RulingServiceTest {
         RulingForm form = form("INADMISSIBLE", "Falta la firma del promovente.");
         form.setObservations("Se avisó al abogado");
 
-        new RulingService(keeping, (caseFile, matter) -> "Mesa 1", NOV_6).rule("S-000002/2026", CLERK, form);
+        new RulingService(keeping, (court, matter) -> List.of("Mesa 1"), NOV_6).rule("OF-2026-12-00002", CLERK, form);
 
         assertEquals("Se avisó al abogado", kept[0]);
     }

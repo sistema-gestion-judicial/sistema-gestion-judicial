@@ -5,6 +5,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= mx.edu.utez.judicial.audiencias.security.CsrfTokens.issue(request) %>">
+  <script>window.APP_CONTEXT = "${pageContext.request.contextPath}";</script>
   <meta name="theme-color" content="#e9e9e2">
   <title>SGA Audiencias | Abogados de audiencia</title>
 
@@ -49,7 +51,7 @@
     </div>
 
     <div class="sidebar-footer">
-      <a href="${pageContext.request.contextPath}/views/auth/login.jsp" class="sidebar-logout">
+      <a href="${pageContext.request.contextPath}/logout" class="sidebar-logout">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -81,10 +83,10 @@
       <div class="topbar-right">
         <div class="profile-wrap">
           <button class="profile" id="profileButton" aria-expanded="false" aria-haspopup="true" aria-controls="profileMenu" type="button">
-            <span class="avatar" aria-hidden="true">RS</span>
+            <span class="avatar" aria-hidden="true"><c:out value="${sessionScope.authUser.initials}"/></span>
             <span class="profile-text">
-              <span class="profile-name">Ricardo Salgado</span>
-              <span class="profile-role">Administrador</span>
+              <span class="profile-name"><c:out value="${sessionScope.authUser.fullName}"/></span>
+              <span class="profile-role"><c:out value="${sessionScope.authUser.roleLabel}"/></span>
             </span>
           </button>
 
@@ -205,7 +207,7 @@
         </select>
       </div>
 
-      <div class="form-group full-width">
+      <div hidden class="form-group full-width">
         <label for="regMesa">Mesa asignada</label>
         <select id="regMesa" class="form-select" required>
           <option value="Sin asignar">Sin asignar</option>
@@ -293,6 +295,6 @@
   </div>
 </dialog>
 
-<script src="${pageContext.request.contextPath}/assets/js/abogados.js?v=1.0"></script>
+<script src="${pageContext.request.contextPath}/assets/js/abogados.js?v=1.1"></script>
 </body>
 </html>

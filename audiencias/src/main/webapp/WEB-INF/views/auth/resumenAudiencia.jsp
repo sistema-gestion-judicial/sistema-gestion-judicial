@@ -1,3 +1,4 @@
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="es">
@@ -58,7 +59,7 @@
     </div>
 
     <div class="sidebar-footer">
-      <a href="${pageContext.request.contextPath}/login.jsp" class="sidebar-logout">
+      <a href="${pageContext.request.contextPath}/logout" class="sidebar-logout">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -85,7 +86,7 @@
           <span aria-hidden="true">&rsaquo;</span>
           <a href="${pageContext.request.contextPath}/inicioAudienciasAbogados.jsp">Audiencias</a>
           <span aria-hidden="true">&rsaquo;</span>
-          <span class="breadcrumb-current">PEN-2025-0891</span>
+          <span class="breadcrumb-current"><c:out value="${param.expediente}"/></span>
         </nav>
       </div>
 
@@ -99,10 +100,10 @@
 
         <div class="profile-wrap">
           <button class="profile" id="profileButton" aria-expanded="false" aria-haspopup="true" aria-controls="profileMenu" type="button">
-            <span class="avatar" aria-hidden="true">RS</span>
+            <span class="avatar" aria-hidden="true"><c:out value="${sessionScope.authUser.initials}"/></span>
             <span class="profile-text">
-              <span class="profile-name">Ricardo Salgado</span>
-              <span class="profile-role">Abogado de audiencias</span>
+              <span class="profile-name"><c:out value="${sessionScope.authUser.fullName}"/></span>
+              <span class="profile-role"><c:out value="${sessionScope.authUser.roleLabel}"/></span>
             </span>
           </button>
           <span class="profile-menu" id="profileMenu" role="menu">
@@ -117,7 +118,7 @@
       <section class="case-heading hero-banner-justice" aria-labelledby="case-title">
         <div class="heading-title">
           <div class="heading-rule"></div>
-          <h1 id="case-title">PEN-2025-0891</h1>
+          <h1 id="case-title"><c:out value="${param.expediente}"/></h1>
         </div>
         <div class="heading-actions">
           <button class="back-link" id="backToHearings" type="button">
@@ -157,5 +158,7 @@
 
 <script>window.APP_CONTEXT = "${pageContext.request.contextPath}";</script>
 <script src="${pageContext.request.contextPath}/assets/js/resumenAudiencia.js?v=<%= System.currentTimeMillis() %>"></script>
+<script src="${pageContext.request.contextPath}/assets/js/peritaje.js?v=<%= System.currentTimeMillis() %>"></script>
+<script src="${pageContext.request.contextPath}/assets/js/resolucion.js?v=<%= System.currentTimeMillis() %>"></script>
 </body>
 </html>

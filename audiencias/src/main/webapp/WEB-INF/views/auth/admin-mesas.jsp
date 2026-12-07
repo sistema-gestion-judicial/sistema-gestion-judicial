@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css?v=1.2">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/abogados.css?v=1.2">
 </head>
-<body data-ctx="<c:out value='${pageContext.request.contextPath}'/>">
+<body data-ctx="<c:out value='${pageContext.request.contextPath}'/>" data-court="<c:out value='${ownCourt}'/>">
 <div class="page layout-figma">
 
   <!-- Barra Lateral Institucional -->
@@ -80,10 +80,10 @@
       <div class="topbar-right">
         <div class="profile-wrap">
           <button class="profile" id="profileButton" aria-expanded="false" aria-haspopup="true" aria-controls="profileMenu" type="button">
-            <span class="avatar" aria-hidden="true">RS</span>
+            <span class="avatar" aria-hidden="true"><c:out value="${sessionScope.authUser.initials}"/></span>
             <span class="profile-text">
-              <span class="profile-name">Ricardo Salgado</span>
-              <span class="profile-role">Administrador</span>
+              <span class="profile-name"><c:out value="${sessionScope.authUser.fullName}"/></span>
+              <span class="profile-role"><c:out value="${sessionScope.authUser.roleLabel}"/></span>
             </span>
           </button>
 
@@ -301,7 +301,7 @@
   </div>
 </dialog>
 
-<script src="${pageContext.request.contextPath}/assets/js/mesas.js?v=1.4"></script>
+<script src="${pageContext.request.contextPath}/assets/js/mesas.js?v=1.5"></script>
 </body>
 </html>
 

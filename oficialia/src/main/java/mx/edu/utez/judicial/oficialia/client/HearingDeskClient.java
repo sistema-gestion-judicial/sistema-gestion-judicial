@@ -1,16 +1,18 @@
 package mx.edu.utez.judicial.oficialia.client;
 
+import java.util.List;
 import mx.edu.utez.judicial.oficialia.exception.ServiceUnavailableException;
 
 /**
- * Asks the Audiencias system for the desk that will hold the first hearing of a new case file (#30).
+ * Asks the Audiencias system for the desks that can hold the hearings of a new case file (DFR 3.5, #123).
  */
 public interface HearingDeskClient {
 
     /**
-     * Returns the name of the assigned desk, for example "Mesa 2".
+     * The names of the active desks of the court that hear the subject matter, for example "Mesa 2"; empty when
+     * the court has none.
      *
      * @throws ServiceUnavailableException when the Audiencias system does not answer
      */
-    String assignDesk(String caseFileNumber, String matter);
+    List<String> desksFor(String courtCode, String matter);
 }

@@ -58,8 +58,9 @@
 
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <button type="button" class="btn-cancel" style="font-weight:600; font-size:13px; color:var(--ink);">Guardar borrador</button>
-          <button type="button" class="btn-save">Cerrar expediente</button>
+          <button type="button" class="btn-save" id="resolucionClose">Cerrar expediente</button>
         </div>
+        <p id="resolucionMessage" role="status" style="font-size:13px; margin:12px 0 0 0;"></p>
       </div>
     </aside>
   </div>

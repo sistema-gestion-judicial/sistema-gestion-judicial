@@ -32,20 +32,55 @@ class DuplicityServiceTest {
     }
 
     @Test
-    void anAdmissibleRequestBecomesAnActiveLawsuit() {
-        DemandRequest request = new DemandRequest("S-000001/2026", LocalDate.parse("2026-11-05"),
-                "Juzgado de Cuautla", "12", "Familiar",
-                new Party(PartyRole.PLAINTIFF, "Ana Torres", "Persona física", "TOAA900512KL3", null, null),
-                Party.unidentified(PartyRole.DEFENDANT), null, "Laura Méndez", List.of(), null);
-        InMemoryDemandRequestDao dao = new InMemoryDemandRequestDao(List.of(request));
-        DuplicityService fromRequests = new DuplicityService(dao);
+    void aPendingRequestAlreadyWarnsAndStaysActiveOnceAdmissible() {
+        DemandRequest request = pending("OF-2026-12-00001", "TOAA900512KL3");
+        DuplicityService fromRequests = new DuplicityService(new InMemoryDemandRequestDao(List.of(request)));
         DuplicityCheckForm sameParty = form("Familiar", "TOAA900512KL3", "TOML820704HX9");
 
-        assertTrue(fromRequests.findMatch(sameParty).isEmpty());
+        assertEquals("OF-2026-12-00001", fromRequests.findMatch(sameParty).get().getFolio());
 
-        request.recordAdmissible("2026/00432/12", "Mesa 2", "Laura Méndez", LocalDateTime.now());
+        request.recordAdmissible("DE-2026-12-00432", "Mesa 2", "Laura Méndez", LocalDateTime.now());
 
         assertEquals("Juzgado de Cuautla", fromRequests.findMatch(sameParty).get().getCourtName());
+    }
+
+    @Test
+    void anInadmissibleRequestIsNoLongerActive() {
+        DemandRequest request = pending("OF-2026-12-00001", "TOAA900512KL3");
+        request.recordInadmissible("Duplicada", "Laura Méndez", LocalDateTime.now());
+        DuplicityService fromRequests = new DuplicityService(new InMemoryDemandRequestDao(List.of(request)));
+
+        assertTrue(fromRequests.findMatch(form("Familiar", "TOAA900512KL3", "TOML820704HX9")).isEmpty());
+    }
+
+    @Test
+    void twoEqualPendingRequestsWarnEachOtherWhenRuled() {
+        DemandRequest first = pending("OF-2026-12-00001", "TOAA900512KL3");
+        DemandRequest second = pending("OF-2026-12-00002", "TOAA900512KL3");
+        DuplicityService fromRequests = new DuplicityService(new InMemoryDemandRequestDao(List.of(first, second)));
+
+        assertEquals("OF-2026-12-00002", fromRequests.findMatch(first).get().getFolio());
+        assertEquals("OF-2026-12-00001", fromRequests.findMatch(second).get().getFolio());
+
+        first.recordAdmissible("DE-2026-12-00432", "Mesa 2", "Laura Méndez", LocalDateTime.now());
+
+        assertEquals("OF-2026-12-00001", fromRequests.findMatch(second).get().getFolio());
+    }
+
+    @Test
+    void aRequestIsNotADuplicateOfItself() {
+        DemandRequest request = pending("OF-2026-12-00001", "TOAA900512KL3");
+        DuplicityService fromRequests = new DuplicityService(new InMemoryDemandRequestDao(List.of(request)));
+
+        assertTrue(fromRequests.findMatch(request).isEmpty());
+        assertTrue(fromRequests.findMatch(form("Familiar", "TOAA900512KL3", "TOML820704HX9"), "OF-2026-12-00001")
+                .isEmpty());
+    }
+
+    private static DemandRequest pending(String folio, String plaintiffId) {
+        return new DemandRequest(folio, LocalDate.parse("2026-11-05"), "Juzgado de Cuautla", "12", "Familiar",
+                new Party(PartyRole.PLAINTIFF, "Ana Torres", "Persona física", plaintiffId, null, null),
+                Party.unidentified(PartyRole.DEFENDANT), null, "Laura Méndez", List.of(), null);
     }
 
     @Test

@@ -2,15 +2,22 @@ package mx.edu.utez.judicial.oficialia.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.logging.Logger;
+import java.util.stream.Collectors;
 import mx.edu.utez.judicial.oficialia.client.HearingDeskClient;
-import mx.edu.utez.judicial.oficialia.client.SampleHearingDeskClient;
+import mx.edu.utez.judicial.oficialia.client.HearingDeskClients;
 import mx.edu.utez.judicial.oficialia.dao.DemandRequestDao;
 import mx.edu.utez.judicial.oficialia.dao.OficialiaDaos;
 import mx.edu.utez.judicial.oficialia.exception.AccessDeniedException;
 import mx.edu.utez.judicial.oficialia.exception.BusinessRuleException;
 import mx.edu.utez.judicial.oficialia.exception.ServiceUnavailableException;
 import mx.edu.utez.judicial.oficialia.model.DemandRequest;
+import mx.edu.utez.judicial.oficialia.model.DuplicityMatch;
 import mx.edu.utez.judicial.oficialia.model.RequestStatus;
 import mx.edu.utez.judicial.oficialia.model.RulingForm;
 import mx.edu.utez.judicial.oficialia.model.User;
@@ -20,19 +27,27 @@ import mx.edu.utez.judicial.oficialia.model.User;
  */
 public class RulingService {
 
-    private static final HearingDeskClient SHARED_DESK_CLIENT = new SampleHearingDeskClient();
+    private static final Logger LOG = Logger.getLogger(RulingService.class.getName());
+    private static final HearingDeskClient SHARED_DESK_CLIENT = HearingDeskClients.fromEnvironment(System::getenv);
 
     private final DemandRequestDao demandRequestDao;
     private final DemandRequestService demandRequestService;
     private final HearingDeskClient hearingDeskClient;
+    private final DuplicityService duplicityService;
     private final Clock clock;
 
     public RulingService() {
-        this(OficialiaDaos.demandRequests(), SHARED_DESK_CLIENT, Clock.systemDefaultZone());
+        this(OficialiaDaos.demandRequests(), SHARED_DESK_CLIENT, new DuplicityService(), Clock.systemDefaultZone());
     }
 
     public RulingService(DemandRequestDao demandRequestDao, HearingDeskClient hearingDeskClient, Clock clock) {
+        this(demandRequestDao, hearingDeskClient, new DuplicityService(demandRequestDao), clock);
+    }
+
+    public RulingService(DemandRequestDao demandRequestDao, HearingDeskClient hearingDeskClient,
+                         DuplicityService duplicityService, Clock clock) {
         this.demandRequestDao = demandRequestDao;
+        this.duplicityService = duplicityService;
         this.demandRequestService = new DemandRequestService(demandRequestDao);
         this.hearingDeskClient = hearingDeskClient;
         this.clock = clock;
@@ -58,6 +73,14 @@ public class RulingService {
     }
 
     /**
+     * Another active lawsuit or pending request with the same party and matter, checked again at ruling time:
+     * an equal request registered after this one never warned this one. The clerk decides; it does not block.
+     */
+    public Optional<DuplicityMatch> duplicityWarning(DemandRequest request) {
+        return duplicityService.findMatch(request);
+    }
+
+    /**
      * Applies a valid ruling. An admissible request gets its case file number first, saved together with
      * the ruling; the desk is asked for afterwards, outside that transaction, so the case file keeps its
      * number even when the Audiencias system does not answer and the desk stays pending (DFR 3.5).
@@ -67,7 +90,7 @@ public class RulingService {
         LocalDateTime now = LocalDateTime.now(clock);
         if (form.getDecision() == RequestStatus.ADMISSIBLE) {
             String caseFileNumber = demandRequestDao.admit(request, user, now, form.observationsOrNull());
-            String desk = askForDesk(caseFileNumber, request.getMatter());
+            String desk = askForDesk(caseFileNumber, request.getCourtCode(), request.getMatter());
             if (desk != null) {
                 demandRequestDao.assignHearingDesk(caseFileNumber, desk, LocalDateTime.now(clock));
             }
@@ -89,7 +112,7 @@ public class RulingService {
             if (request.getStatus() != RequestStatus.ADMISSIBLE || !request.isDeskPending()) {
                 continue;
             }
-            String desk = askForDesk(request.getCaseFileNumber(), request.getMatter());
+            String desk = askForDesk(request.getCaseFileNumber(), request.getCourtCode(), request.getMatter());
             if (desk == null) {
                 break;
             }
@@ -99,10 +122,26 @@ public class RulingService {
         return assigned;
     }
 
-    private String askForDesk(String caseFileNumber, String matter) {
+    /**
+     * The desk of the court for the subject matter that holds the fewest case files, so the work is shared out;
+     * null, and the desk stays pending, when Audiencias does not answer or the court has no desk for the matter.
+     */
+    private String askForDesk(String caseFileNumber, String courtCode, String matter) {
         try {
-            return hearingDeskClient.assignDesk(caseFileNumber, matter);
+            List<String> desks = hearingDeskClient.desksFor(courtCode, matter);
+            if (desks.isEmpty()) {
+                LOG.warning(() -> "Desk of " + caseFileNumber + " still pending: court " + courtCode
+                    + " has no desk for " + matter + " in Audiencias");
+                return null;
+            }
+            Map<String, Long> load = demandRequestDao.findAll().stream()
+                .filter(request -> courtCode.equals(request.getCourtCode()) && request.getDeskName() != null)
+                .collect(Collectors.groupingBy(DemandRequest::getDeskName, Collectors.counting()));
+            // On a tie the order Audiencias gives decides
+            return desks.stream().min(Comparator.comparing(desk -> load.getOrDefault(desk, 0L))).orElseThrow();
         } catch (ServiceUnavailableException e) {
+            // A wrong key or a subject matter without desks does not fix itself: the log says why it waits
+            LOG.warning(() -> "Desk of " + caseFileNumber + " still pending: " + e.getMessage());
             return null;
         }
     }

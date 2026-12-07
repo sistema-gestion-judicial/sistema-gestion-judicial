@@ -16,6 +16,7 @@ import java.util.Optional;
 import mx.edu.utez.judicial.audiencias.dao.DataAccessException;
 import mx.edu.utez.judicial.audiencias.model.hearing.Hearing;
 import mx.edu.utez.judicial.audiencias.model.hearing.HearingStatus;
+import mx.edu.utez.judicial.audiencias.model.hearing.HearingSummary;
 import mx.edu.utez.judicial.common.db.Database;
 
 public class JdbcHearingDao implements HearingDao {
@@ -130,6 +131,29 @@ public class JdbcHearingDao implements HearingDao {
             statement.executeUpdate();
         } catch (SQLException e) {
             throw new DataAccessException("Could not save the notes of hearing " + id, e);
+        }
+    }
+
+    @Override
+    public List<HearingSummary> findSummariesByCaseNumber(String caseNumber) {
+        String sql = "SELECT h.id, c.case_number, h.hearing_date, h.status, h.courtroom, d.desk_name "
+            + "FROM hearings h JOIN cases c ON c.id = h.case_id LEFT JOIN desks d ON d.id = h.desk_id "
+            + "WHERE c.case_number = ? ORDER BY h.hearing_date IS NULL, h.hearing_date, h.id";
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, caseNumber);
+            try (ResultSet rows = statement.executeQuery()) {
+                List<HearingSummary> hearings = new ArrayList<>();
+                while (rows.next()) {
+                    Timestamp date = rows.getTimestamp("hearing_date");
+                    hearings.add(new HearingSummary(rows.getInt("id"), rows.getString("case_number"),
+                        date == null ? null : date.toLocalDateTime(), HearingStatus.valueOf(rows.getString("status")),
+                        rows.getString("courtroom"), rows.getString("desk_name")));
+                }
+                return hearings;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not read the hearings of case " + caseNumber, e);
         }
     }
 

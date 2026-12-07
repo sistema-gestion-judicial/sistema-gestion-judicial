@@ -53,6 +53,15 @@ services:
       OFICIALIA_ADMIN_EMAIL: ${OFICIALIA_ADMIN_EMAIL:-}
       OFICIALIA_ADMIN_PASSWORD: ${OFICIALIA_ADMIN_PASSWORD:-}
       OFICIALIA_SAMPLE_USERS: ${OFICIALIA_SAMPLE_USERS:-false}
+      # Desks of the Audiencias system (GET /api/v1/desks); without a URL the sample desks are used
+      OFICIALIA_AUDIENCIAS_URL: ${OFICIALIA_AUDIENCIAS_URL:-}
+      OFICIALIA_AUDIENCIAS_API_KEY: ${OFICIALIA_AUDIENCIAS_API_KEY:-}
+      # Chambers of the Tocas system; without a URL the sample chambers are used (contracts/tocas.yaml)
+      OFICIALIA_TOCAS_URL: ${OFICIALIA_TOCAS_URL:-}
+      OFICIALIA_TOCAS_API_KEY: ${OFICIALIA_TOCAS_API_KEY:-}
+      # Peritos, to register its administrator from "Administradores de sistemas" (POST /api/v1/admins)
+      OFICIALIA_PERITOS_URL: ${OFICIALIA_PERITOS_URL:-}
+      OFICIALIA_PERITOS_API_KEY: ${OFICIALIA_PERITOS_API_KEY:-}
     ports:
       # 8081 so it does not clash with the Tomcat that IntelliJ runs on 8080
       - "8081:8080"
