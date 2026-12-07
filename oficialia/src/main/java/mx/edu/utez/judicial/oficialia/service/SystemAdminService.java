@@ -45,6 +45,11 @@ public class SystemAdminService {
         }
     }
 
+    /** True when the other system is not deployed yet and its registration is only simulated. */
+    public boolean isSimulated(String system) {
+        return !"OFICIALIA".equals(system) && !client.isConfigured(system);
+    }
+
     public Outcome register(User user, SystemAdminForm form) {
         requireAccess(user);
         Map<String, String> errors = form.validate();
