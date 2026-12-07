@@ -6,6 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e9e9e2">
+  <meta name="csrf-token" content="<%= mx.edu.utez.judicial.audiencias.security.CsrfTokens.issue(request) %>">
   <title>SGA Audiencias | Resumen del expediente</title>
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/abogados.css?v=<%= System.currentTimeMillis() %>">
@@ -107,8 +108,9 @@
             </span>
           </button>
           <span class="profile-menu" id="profileMenu" role="menu">
-            <button type="button" role="menuitem">Mi perfil</button>
-            <button type="button" role="menuitem">Cerrar sesión</button>
+            <a href="${pageContext.request.contextPath}/logout" role="menuitem" class="profile-menu-link">
+              <button type="button" role="menuitem" class="profile-menu-btn">Cerrar sesión</button>
+            </a>
           </span>
         </div>
       </div>

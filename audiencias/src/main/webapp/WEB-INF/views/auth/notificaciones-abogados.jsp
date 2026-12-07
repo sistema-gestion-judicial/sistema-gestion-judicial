@@ -6,6 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e9e9e2">
+  <meta name="csrf-token" content="<%= mx.edu.utez.judicial.audiencias.security.CsrfTokens.issue(request) %>">
   <title>SGA Audiencias | Notificaciones</title>
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/abogados.css?v=<%= System.currentTimeMillis() %>">
@@ -105,8 +106,9 @@
             </span>
           </button>
           <span class="profile-menu" id="profileMenu" role="menu">
-            <button type="button" role="menuitem">Mi perfil</button>
-            <button type="button" role="menuitem">Cerrar sesión</button>
+            <a href="${pageContext.request.contextPath}/logout" role="menuitem" class="profile-menu-link">
+              <button type="button" class="profile-menu-btn">Cerrar sesión</button>
+            </a>
           </span>
         </div>
       </div>
@@ -117,143 +119,29 @@
         <div class="heading-title">
           <div class="heading-rule"></div>
           <h1 id="page-title">Notificaciones</h1>
-          <p class="intro" style="margin-bottom: 0;">Avisos sobre sus tocas, ponencias y expedientes recibidos.</p>
+          <p class="intro" style="margin-bottom: 0;">Avisos sobre sus audiencias, peritajes y expedientes recibidos.</p>
         </div>
         <div class="heading-actions" style="margin-top: 0;">
-          <button class="page-button" type="button" style="font-weight: 600; padding: 0 20px; height: 42px;">
+          <button class="page-button" id="markAllReadBtn" type="button" style="font-weight: 600; padding: 0 20px; height: 42px;">
             Marcar todas como leídas
           </button>
         </div>
       </section>
 
       <nav class="tabs tabs-navigation" role="tablist" aria-label="Filtro de notificaciones" style="margin-top: 18px; margin-bottom: 20px; background: transparent; padding: 0;">
-        <button class="tab-button" type="button" role="tab" aria-selected="true">Todas (6)</button>
-        <button class="tab-button" type="button" role="tab" aria-selected="false">Sin leer (2)</button>
-        <button class="tab-button" type="button" role="tab" aria-selected="false">Leídas (4)</button>
+        <button class="tab-button" type="button" role="tab" aria-selected="true" data-filter="all" id="notifTabAll">Todas (0)</button>
+        <button class="tab-button" type="button" role="tab" aria-selected="false" data-filter="unread" id="notifTabUnread">Sin leer (0)</button>
+        <button class="tab-button" type="button" role="tab" aria-selected="false" data-filter="read" id="notifTabRead">Leídas (0)</button>
       </nav>
 
-      <section class="panel notif-panel" style="padding: 18px 24px;">
-
-        <article style="display: flex; gap: 16px; align-items: center; padding: 16px 20px; background: #e9ece6; border-radius: 10px; margin-bottom: 12px;">
-          <svg viewBox="0 0 24 24" fill="none" style="width: 24px; height: 24px; color: var(--muted); flex-shrink: 0;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" stroke="currentColor" stroke-width="1.5"/><line x1="16" y1="2" x2="16" y2="6" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="2" x2="8" y2="6" stroke="currentColor" stroke-width="1.5"/><line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="1.5"/></svg>
-          <div style="flex: 1; min-width: 0;">
-            <h3 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--ink);">Audiencia agendada</h3>
-            <p style="margin: 4px 0 0; font-size: 13px; color: var(--muted);">La audiencia del expediente PEN-2025-0891 fue agendada para el 27/10/2026.</p>
-            <span style="display: block; margin-top: 4px; font-size: 12px; color: var(--muted);">24/10/2026 · 08:30</span>
-          </div>
-          <div style="display: flex; align-items: center; gap: 16px;">
-            <span style="color: #2563eb; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 18px;">&bull;</span> Nueva
-            </span>
-            <button class="page-button" type="button" data-expediente="PEN-2025-0891" style="font-weight: 600; padding: 0 16px; height: 36px;">Ver Audiencia</button>
-          </div>
-        </article>
-
-        <article style="display: flex; gap: 16px; align-items: center; padding: 16px 20px; background: #e9ece6; border-radius: 10px; margin-bottom: 12px;">
-          <svg viewBox="0 0 24 24" fill="none" style="width: 24px; height: 24px; color: var(--muted); flex-shrink: 0;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" stroke="currentColor" stroke-width="1.5"/><line x1="16" y1="2" x2="16" y2="6" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="2" x2="8" y2="6" stroke="currentColor" stroke-width="1.5"/><line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="1.5"/></svg>
-          <div style="flex: 1; min-width: 0;">
-            <h3 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--ink);">Audiencia próxima</h3>
-            <p style="margin: 4px 0 0; font-size: 13px; color: var(--muted);">La audiencia del expediente PEN-2025-0891 es en 3 días (26/10/2026).</p>
-            <span style="display: block; margin-top: 4px; font-size: 12px; color: var(--muted);">23/10/2026 · 12:10</span>
-          </div>
-          <div style="display: flex; align-items: center; gap: 16px;">
-            <span style="color: #2563eb; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 18px;">&bull;</span> Nueva
-            </span>
-            <button class="page-button" type="button" data-expediente="PEN-2025-0891" style="font-weight: 600; padding: 0 16px; height: 36px;">Ver Audiencia</button>
-          </div>
-        </article>
-
-        <article style="display: flex; gap: 16px; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line);">
-          <svg viewBox="0 0 24 24" fill="none" style="width: 24px; height: 24px; color: var(--muted); flex-shrink: 0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.5"/><polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="1.5"/><line x1="12" y1="18" x2="12" y2="12" stroke="currentColor" stroke-width="1.5"/><line x1="9" y1="15" x2="15" y2="15" stroke="currentColor" stroke-width="1.5"/></svg>
-          <div style="flex: 1; min-width: 0;">
-            <h3 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--ink);">Nueva audiencia a su mesa</h3>
-            <p style="margin: 4px 0 0; font-size: 13px; color: var(--muted);">PEN-2025-0891</p>
-            <span style="display: block; margin-top: 4px; font-size: 12px; color: var(--muted);">05/10/2026 · 09:24</span>
-          </div>
-          <div style="display: flex; align-items: center;">
-            <button class="page-button" type="button" data-expediente="PEN-2025-0891" style="font-weight: 600; padding: 0 16px; height: 36px;">Ver Audiencia</button>
-          </div>
-        </article>
-
-        <article style="display: flex; gap: 16px; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line);">
-          <svg viewBox="0 0 24 24" fill="none" style="width: 24px; height: 24px; color: var(--muted); flex-shrink: 0;"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke="currentColor" stroke-width="1.5"/><polyline points="22,6 12,13 2,6" stroke="currentColor" stroke-width="1.5"/></svg>
-          <div style="flex: 1; min-width: 0;">
-            <h3 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--ink);">Solución de peritaje recibido</h3>
-            <p style="margin: 4px 0 0; font-size: 13px; color: var(--muted);">PEN-2025-0891 / PER-2025-1546-8794</p>
-            <span style="display: block; margin-top: 4px; font-size: 12px; color: var(--muted);">05/10/2026 · 09:15</span>
-          </div>
-          <div style="display: flex; align-items: center;">
-            <button class="page-button" type="button" data-expediente="PEN-2025-0891" style="font-weight: 600; padding: 0 16px; height: 36px;">Ver Audiencia</button>
-          </div>
-        </article>
-
-        <article style="display: flex; gap: 16px; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line);">
-          <svg viewBox="0 0 24 24" fill="none" style="width: 24px; height: 24px; color: var(--muted); flex-shrink: 0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.5"/><polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="1.5"/><line x1="12" y1="18" x2="12" y2="12" stroke="currentColor" stroke-width="1.5"/><line x1="9" y1="15" x2="15" y2="15" stroke="currentColor" stroke-width="1.5"/></svg>
-          <div style="flex: 1; min-width: 0;">
-            <h3 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--ink);">Nueva audiencia asignada a su mesa</h3>
-            <p style="margin: 4px 0 0; font-size: 13px; color: var(--muted);">Exp. FAM-1230-4561</p>
-            <span style="display: block; margin-top: 4px; font-size: 12px; color: var(--muted);">30/09/2026 · 16:20</span>
-          </div>
-          <div style="display: flex; align-items: center;">
-            <button class="page-button" type="button" data-expediente="FAM-1230-4561" style="font-weight: 600; padding: 0 16px; height: 36px;">Ver Audiencia</button>
-          </div>
-        </article>
-
-        <article style="display: flex; gap: 16px; align-items: center; padding: 16px 20px;">
-          <svg viewBox="0 0 24 24" fill="none" style="width: 24px; height: 24px; color: var(--muted); flex-shrink: 0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.5"/><polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="1.5"/><line x1="12" y1="18" x2="12" y2="12" stroke="currentColor" stroke-width="1.5"/><line x1="9" y1="15" x2="15" y2="15" stroke="currentColor" stroke-width="1.5"/></svg>
-          <div style="flex: 1; min-width: 0;">
-            <h3 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--ink);">Nueva audiencia asignada a su mesa</h3>
-            <p style="margin: 4px 0 0; font-size: 13px; color: var(--muted);">Exp. PEN-2025-7894-1542</p>
-            <span style="display: block; margin-top: 4px; font-size: 12px; color: var(--muted);">28/09/2026 · 10:05</span>
-          </div>
-          <div style="display: flex; align-items: center;">
-            <button class="page-button" type="button" data-expediente="PEN-2025-7894-1542" style="font-weight: 600; padding: 0 16px; height: 36px;">Ver Audiencia</button>
-          </div>
-        </article>
-
+      <section class="panel notif-panel" id="notifList" style="padding: 18px 24px;">
+        <p style="margin: 8px 0; color: var(--muted); font-size: 13px;">Cargando notificaciones…</p>
       </section>
     </main>
   </div>
 </div>
 
-<script>
-  window.APP_CONTEXT = "${pageContext.request.contextPath}";
-
-  document.addEventListener("DOMContentLoaded", function () {
-    const profileButton = document.getElementById("profileButton");
-    const profileMenu = document.getElementById("profileMenu");
-    if (profileButton && profileMenu) {
-      profileButton.addEventListener("click", function () {
-        const expanded = profileButton.getAttribute("aria-expanded") === "true";
-        profileButton.setAttribute("aria-expanded", String(!expanded));
-        profileMenu.classList.toggle("is-open", !expanded);
-      });
-      document.addEventListener("click", function (e) {
-        if (!profileButton.contains(e.target) && !profileMenu.contains(e.target)) {
-          profileButton.setAttribute("aria-expanded", "false");
-          profileMenu.classList.remove("is-open");
-        }
-      });
-    }
-
-    const tabs = document.querySelectorAll(".tab-button");
-    tabs.forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        tabs.forEach(function (t) {
-          t.setAttribute("aria-selected", "false");
-        });
-        tab.setAttribute("aria-selected", "true");
-      });
-    });
-
-    document.querySelectorAll("[data-expediente]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var exp = encodeURIComponent(btn.getAttribute("data-expediente"));
-        window.location.href = window.APP_CONTEXT + "/resumenAudiencia.jsp?expediente=" + exp;
-      });
-    });
-  });
-</script>
+<script>window.APP_CONTEXT = "${pageContext.request.contextPath}";</script>
+<script src="${pageContext.request.contextPath}/assets/js/notificaciones.js?v=<%= System.currentTimeMillis() %>"></script>
 </body>
 </html>

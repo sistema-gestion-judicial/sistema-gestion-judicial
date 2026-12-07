@@ -91,8 +91,7 @@
           </button>
 
           <span class="profile-menu" id="profileMenu" role="menu">
-            <button type="button" role="menuitem">Mi perfil</button>
-            <a href="${pageContext.request.contextPath}/views/auth/login.jsp" style="text-decoration: none;">
+            <a href="${pageContext.request.contextPath}/logout" style="text-decoration: none;">
               <button type="button" role="menuitem" style="width:100%; border:0; background:transparent; text-align:left; cursor:pointer;">Cerrar sesión</button>
             </a>
           </span>
@@ -163,7 +162,7 @@
         </div>
 
         <footer class="table-footer">
-          <span id="paginationSummary" aria-live="polite">Mostrando 1–4 de 36</span>
+          <span id="paginationSummary" aria-live="polite">Mostrando 0 de 0</span>
           <nav class="pagination" aria-label="Paginación de abogados" id="pagination"></nav>
         </footer>
       </section>
@@ -207,13 +206,10 @@
         </select>
       </div>
 
-      <div hidden class="form-group full-width">
-        <label for="regMesa">Mesa asignada</label>
-        <select id="regMesa" class="form-select" required>
-          <option value="Sin asignar">Sin asignar</option>
-          <option value="M-01">M-01</option>
-          <option value="M-02">M-02</option>
-          <option value="M-03">M-03</option>
+      <div class="form-group full-width">
+        <label for="regMesa">Mesa asignada (opcional)</label>
+        <select id="regMesa" class="form-select">
+          <option value="">Sin asignar</option>
         </select>
       </div>
 
@@ -271,11 +267,8 @@
 
       <div class="form-group full-width">
         <label for="editMesa">Mesa asignada</label>
-        <select id="editMesa" class="form-select" required>
-          <option value="Sin asignar">Sin asignar</option>
-          <option value="M-01">M-01</option>
-          <option value="M-02">M-02</option>
-          <option value="M-03">M-03</option>
+        <select id="editMesa" class="form-select">
+          <option value="">Sin asignar</option>
         </select>
       </div>
 
@@ -295,6 +288,6 @@
   </div>
 </dialog>
 
-<script src="${pageContext.request.contextPath}/assets/js/abogados.js?v=1.1"></script>
+<script src="${pageContext.request.contextPath}/assets/js/abogados.js?v=<%= System.currentTimeMillis() %>"></script>
 </body>
 </html>

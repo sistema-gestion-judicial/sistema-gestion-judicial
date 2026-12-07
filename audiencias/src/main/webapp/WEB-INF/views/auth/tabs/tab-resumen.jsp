@@ -13,6 +13,9 @@
             <div class="data-item"><dt>Juzgado de origen</dt><dd id="detailJuzgado">—</dd></div>
             <div class="data-item"><dt>Mesa</dt><dd id="detailMesa">—</dd></div>
             <div class="data-item"><dt>Fecha de audiencia</dt><dd id="detailFecha">—</dd></div>
+            <div class="data-item"><dt>Sala</dt><dd id="detailSala">—</dd></div>
+            <div class="data-item"><dt>Actor / Promovente</dt><dd id="detailActor">—</dd></div>
+            <div class="data-item"><dt>Demandado</dt><dd id="detailDemandado">—</dd></div>
           </dl>
         </div>
       </section>
@@ -26,49 +29,19 @@
           </button>
         </div>
         <div class="document-list" id="documentList">
-          <article class="document-row">
-            <svg class="document-icon" viewBox="0 0 16 18" fill="none" aria-hidden="true"><path d="M3 1.5h6l4 4v11H3v-15z" stroke="currentColor" stroke-width="1.2"/><path d="M9 1.5v4h4M5 9h6M5 12h6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
-            <div class="document-info"><div class="document-name">Auto de admisión de la apelación</div><div class="document-meta">PDF · 2 páginas · 05/10/2026</div></div>
-            <button class="open-document" type="button" data-document="Auto de admisión de la apelación">Abrir</button>
-          </article>
-          <article class="document-row">
-            <svg class="document-icon" viewBox="0 0 16 18" fill="none" aria-hidden="true"><path d="M3 1.5h6l4 4v11H3v-15z" stroke="currentColor" stroke-width="1.2"/><path d="M9 1.5v4h4M5 9h6M5 12h6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
-            <div class="document-info"><div class="document-name">Expresión de agravios</div><div class="document-meta">PDF · 9 páginas · 22/09/2026</div></div>
-            <button class="open-document" type="button" data-document="Expresión de agravios">Abrir</button>
-          </article>
-          <article class="document-row">
-            <svg class="document-icon" viewBox="0 0 16 18" fill="none" aria-hidden="true"><path d="M3 1.5h6l4 4v11H3v-15z" stroke="currentColor" stroke-width="1.2"/><path d="M9 1.5v4h4M5 9h6M5 12h6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
-            <div class="document-info"><div class="document-name">Sentencia recurrida</div><div class="document-meta">PDF · 14 páginas · 28/08/2026</div></div>
-            <button class="open-document" type="button" data-document="Sentencia recurrida">Abrir</button>
-          </article>
+          <p style="padding: 18px 24px; margin: 0; font-size: 13px; color: var(--muted);">Cargando documentos del expediente…</p>
         </div>
-        <div class="documents-note">Mostrando 3 de 7 actuaciones. El expediente completo incluye todas, desde la primera instancia.</div>
+        <div class="documents-note" id="documentsNote">Los documentos cargados en Acta, Resolución o Expediente completo aparecen aquí.</div>
       </section>
     </div>
 
     <aside class="panel timeline-panel" aria-labelledby="timeline-title">
       <h2 class="panel-title" id="timeline-title">Seguimiento</h2>
-      <ol class="timeline">
-        <li class="timeline-item is-complete">
-          <span class="timeline-marker" aria-hidden="true"></span>
-          <div class="timeline-title">Audiencia recibida</div>
-          <div class="timeline-date">02/10/2026</div>
-        </li>
-        <li class="timeline-item is-complete">
-          <span class="timeline-marker" aria-hidden="true"></span>
-          <div class="timeline-title">Audiencia agendada</div>
-          <div class="timeline-date">05/10/2026</div>
-        </li>
-        <li class="timeline-item is-current">
-          <span class="timeline-marker" aria-hidden="true"></span>
-          <div class="timeline-title">Audiencia en curso</div>
-          <div class="timeline-date" id="timelineNextDate">—</div>
-          <span class="timeline-tag">Próxima</span>
-        </li>
+      <ol class="timeline" id="caseTimeline">
         <li class="timeline-item">
           <span class="timeline-marker" aria-hidden="true"></span>
-          <div class="timeline-title">Resolución</div>
-          <div class="timeline-date">Pendiente</div>
+          <div class="timeline-title">Cargando seguimiento…</div>
+          <div class="timeline-date">—</div>
         </li>
       </ol>
     </aside>

@@ -61,7 +61,7 @@
     </div>
 
     <div class="sidebar-footer">
-      <a href="login.jsp" class="sidebar-logout">
+      <a href="${pageContext.request.contextPath}/logout" class="sidebar-logout">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -108,8 +108,7 @@
           </button>
 
           <span class="profile-menu" id="profileMenu" role="menu">
-            <button type="button" role="menuitem">Mi perfil</button>
-            <a href="login.jsp" role="menuitem" class="profile-menu-link">
+            <a href="${pageContext.request.contextPath}/logout" role="menuitem" class="profile-menu-link">
               <button type="button" class="profile-menu-btn">Cerrar sesión</button>
             </a>
           </span>
@@ -234,6 +233,6 @@
   </div>
 </dialog>
 
-<script src="${pageContext.request.contextPath}/assets/js/agendamiento.js?v=1.3"></script>
+<script src="${pageContext.request.contextPath}/assets/js/agendamiento.js?v=<%= System.currentTimeMillis() %>"></script>
 </body>
 </html>

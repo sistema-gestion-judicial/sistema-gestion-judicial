@@ -11,8 +11,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const modalRegistrar = document.getElementById("modalRegistrarAbogado");
   const modalEditar = document.getElementById("modalEditarAbogado");
 
-  // The lawyers of the court of the administrator, from /abogados
+  // The lawyers and desks of the court of the administrator, from /abogados
   let abogadosData = [];
+  let desksData = [];
   const ctx = window.APP_CONTEXT || "";
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
 
@@ -43,14 +44,36 @@ document.addEventListener("DOMContentLoaded", () => {
     return body;
   }
 
+  function populateDeskSelect(selectEl, currentLawyerId) {
+    if (!selectEl) return;
+    const previous = selectEl.value;
+    selectEl.replaceChildren();
+    const unassigned = document.createElement("option");
+    unassigned.value = "";
+    unassigned.textContent = "Sin asignar";
+    selectEl.append(unassigned);
+    for (const desk of desksData) {
+      const takenByOther = desk.userId != null && desk.userId !== currentLawyerId;
+      if (takenByOther) continue;
+      const opt = document.createElement("option");
+      opt.value = String(desk.id);
+      opt.textContent = `${desk.nombre} (${desk.materia})${desk.activa ? "" : " · Inactiva"}`;
+      selectEl.append(opt);
+    }
+    if (previous) selectEl.value = previous;
+  }
+
   async function load() {
     try {
       const response = await fetch(`${ctx}/abogados`, { credentials: "same-origin" });
       const body = await response.json();
       abogadosData = response.ok && body.ok ? body.lawyers : [];
+      desksData = response.ok && body.ok && Array.isArray(body.desks) ? body.desks : [];
+      populateDeskSelect(document.getElementById("regMesa"), null);
       if (!response.ok) notice(body.message || "No se pudo leer la lista de abogados.", true);
     } catch (e) {
       abogadosData = [];
+      desksData = [];
       notice("No se pudo leer la lista de abogados.", true);
     }
     renderRows();
@@ -250,6 +273,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btnRegisterAbogado.addEventListener("click", () => {
       const form = document.getElementById("formRegistrarAbogado");
       if (form) form.reset();
+      populateDeskSelect(document.getElementById("regMesa"), null);
       modalRegistrar.showModal();
     });
   }
@@ -267,7 +291,8 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("editCorreo").value = item.correo;
     document.getElementById("editAcreditacion").value = item.acreditacion;
     document.getElementById("editMateria").value = item.materia;
-    document.getElementById("editMesa").value = item.mesa;
+    populateDeskSelect(document.getElementById("editMesa"), item.id);
+    document.getElementById("editMesa").value = item.mesaId != null ? String(item.mesaId) : "";
     document.getElementById("editEstado").checked = item.activo;
 
     modalEditar.showModal();
@@ -293,12 +318,14 @@ document.addEventListener("DOMContentLoaded", () => {
     formRegistrar.addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
+        const assignedMesaId = document.getElementById("regMesa")?.value || "";
         const body = await post({
           action: "create",
           nombre: document.getElementById("regNombre").value.trim(),
           correo: document.getElementById("regCorreo").value.trim(),
           acreditacion: document.getElementById("regAcreditacion").value.trim(),
-          materia: document.getElementById("regMateria").value
+          materia: document.getElementById("regMateria").value,
+          mesaId: assignedMesaId
         });
         modalRegistrar.close();
         formRegistrar.reset();
@@ -308,7 +335,7 @@ document.addEventListener("DOMContentLoaded", () => {
         code.id = "lawyerTemporaryPassword";
         code.style.fontSize = "1rem";
         code.textContent = body.temporaryPassword;
-        message.append(code, ". Asígnele su mesa en Mesas.");
+        message.append(code, assignedMesaId ? "." : ". Puede asignarle su mesa aquí o en Mesas.");
         notice(message);
         currentPage = 1;
         await load();
@@ -321,22 +348,25 @@ document.addEventListener("DOMContentLoaded", () => {
   // Guardar Cambios de Edición
   const formEditar = document.getElementById("formEditarAbogado");
   if (formEditar) {
-    formEditar.addEventListener("submit", (e) => {
+    formEditar.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const id = parseInt(document.getElementById("editAbogadoId").value, 10);
-      const target = abogadosData.find(a => a.id === id);
-
-      if (target) {
-        target.nombre = document.getElementById("editNombre").value.trim();
-        target.correo = document.getElementById("editCorreo").value.trim();
-        target.acreditacion = document.getElementById("editAcreditacion").value.trim();
-        target.materia = document.getElementById("editMateria").value;
-        target.mesa = document.getElementById("editMesa").value;
-        target.activo = document.getElementById("editEstado").checked;
+      try {
+        const body = await post({
+          action: "update",
+          id: document.getElementById("editAbogadoId").value,
+          nombre: document.getElementById("editNombre").value.trim(),
+          correo: document.getElementById("editCorreo").value.trim(),
+          acreditacion: document.getElementById("editAcreditacion").value.trim(),
+          materia: document.getElementById("editMateria").value,
+          mesaId: document.getElementById("editMesa")?.value || "",
+          activo: String(document.getElementById("editEstado").checked)
+        });
+        modalEditar.close();
+        notice(body.message || "Abogado actualizado.");
+        await load();
+      } catch (err) {
+        notice(err.message, true);
       }
-
-      modalEditar.close();
-      renderRows();
     });
   }
 

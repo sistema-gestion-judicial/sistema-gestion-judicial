@@ -9,6 +9,7 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import mx.edu.utez.judicial.audiencias.client.PeritosClient;
 import mx.edu.utez.judicial.audiencias.dao.DataAccessException;
 import mx.edu.utez.judicial.audiencias.model.expert.ExpertRequest;
@@ -56,6 +57,14 @@ public class JdbcExpertRequestDao implements ExpertRequestDao {
     @Override
     public List<ExpertRequest> findByCaseNumber(String caseNumber) {
         return find(" WHERE c.case_number = ? ORDER BY e.created_at DESC, e.id DESC", caseNumber);
+    }
+
+    @Override
+    public Optional<ExpertRequest> findByFolio(String folio) {
+        if (folio == null || folio.isBlank()) {
+            return Optional.empty();
+        }
+        return find(" WHERE e.folio = ? ORDER BY e.id DESC LIMIT 1", folio.trim()).stream().findFirst();
     }
 
     @Override

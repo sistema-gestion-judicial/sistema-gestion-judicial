@@ -208,11 +208,30 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  function populateSubjectFilter() {
+    if (!subjectFilter) return;
+    const current = subjectFilter.value;
+    const matters = [...new Set(hearingsData.map((h) => h.materia).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+    subjectFilter.replaceChildren();
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = "Todas las materias";
+    subjectFilter.append(first);
+    for (const matter of matters) {
+      const opt = document.createElement("option");
+      opt.value = matter;
+      opt.textContent = matter;
+      subjectFilter.append(opt);
+    }
+    if (matters.includes(current)) subjectFilter.value = current;
+  }
+
   async function load() {
     try {
       const response = await fetch(`${window.APP_CONTEXT || ""}/casos`, { credentials: "same-origin" });
       const body = await response.json();
       hearingsData = response.ok && body.ok ? body.cases.map((c) => ({ ...c, hora: c.hora ? c.hora + " hrs" : "" })) : [];
+      populateSubjectFilter();
     } catch (e) {
       hearingsData = [];
     }

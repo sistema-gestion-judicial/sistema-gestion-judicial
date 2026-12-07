@@ -105,8 +105,7 @@
             </span>
           </button>
           <span class="profile-menu" id="profileMenu" role="menu">
-            <button type="button" role="menuitem">Mi perfil</button>
-            <a href="${pageContext.request.contextPath}views/auth/login.jsp" class="profile-menu-link">
+            <a href="${pageContext.request.contextPath}/logout" role="menuitem" class="profile-menu-link">
               <button type="button" role="menuitem" class="profile-menu-btn">Cerrar sesión</button>
             </a>
           </span>
@@ -117,17 +116,17 @@
     <main>
       <section aria-labelledby="welcome-title" class="hero-banner-justice">
         <div class="heading-rule"></div>
-        <h1 id="welcome-title">Buenos dias, Ricardo</h1>
+        <h1 id="welcome-title">Buenos días, <c:out value="${sessionScope.authUser.fullName}"/></h1>
         <p class="intro">Este es el resumen de sus audiencias asignadas</p>
         <div class="stats" aria-label="Resumen de audiencias">
           <article class="stat"><strong
-            class="stat-value">36</strong><span class="stat-label">Audiencias hoy</span></article>
+            class="stat-value" id="statToday">0</strong><span class="stat-label">Audiencias hoy</span></article>
           <article class="stat"><strong
-            class="stat-value">5</strong><span class="stat-label">Audiencias por reagendar</span></article>
+            class="stat-value" id="statReschedule">0</strong><span class="stat-label">Audiencias por reagendar</span></article>
           <article class="stat"><strong
-            class="stat-value">1</strong><span class="stat-label">Audiencias por agendar</span></article>
+            class="stat-value" id="statToSchedule">0</strong><span class="stat-label">Audiencias por agendar</span></article>
           <article class="stat"><strong
-            class="stat-value">2</strong><span class="stat-label">Peritajes abiertos</span></article>
+            class="stat-value" id="statOpenExperts">0</strong><span class="stat-label">Peritajes abiertos</span></article>
         </div>
       </section>
 
@@ -137,7 +136,7 @@
             <h2 id="agenda-title">Agenda de hoy</h2>
             <div class="agenda-subtitle">Audiencias asignadas para hoy</div>
           </div>
-          <div class="record-count" id="recordCount">36 registros</div>
+          <div class="record-count" id="recordCount">0 registros</div>
         </div>
         <div class="table-scroll">
           <table>
@@ -152,7 +151,7 @@
           </table>
         </div>
         <footer class="table-footer">
-          <span id="paginationSummary" aria-live="polite">Mostrando 1-4 de 36</span>
+          <span id="paginationSummary" aria-live="polite">Mostrando 0 de 0</span>
           <nav class="pagination" aria-label="Paginación de audiencias"
                id="pagination"></nav>
         </footer>
@@ -174,11 +173,14 @@
       <div><span class="detail-label">Hora</span><span
         class="detail-value" id="detailTime"></span></div>
     </div>
-    <div class="dialog-actions"><button class="close-button"
-                                        id="closeDialog" type="button">Cerrar</button></div>
+    <div class="dialog-actions">
+      <a class="close-button" id="openCaseLink" href="#" style="text-decoration:none; display:inline-flex; align-items:center;">Ir al expediente</a>
+      <button class="close-button" id="closeDialog" type="button">Cerrar</button>
+    </div>
   </div>
 </dialog>
 
-<script src="${pageContext.request.contextPath}/assets/js/inicio-abogados.js"></script>
+<script>window.APP_CONTEXT = "${pageContext.request.contextPath}";</script>
+<script src="${pageContext.request.contextPath}/assets/js/inicio-abogados.js?v=<%= System.currentTimeMillis() %>"></script>
 </body>
 </html>

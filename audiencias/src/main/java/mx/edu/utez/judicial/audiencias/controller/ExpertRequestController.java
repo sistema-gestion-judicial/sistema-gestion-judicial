@@ -10,6 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import mx.edu.utez.judicial.audiencias.dao.HearingsDaos;
+import mx.edu.utez.judicial.audiencias.dao.workspace.JdbcWorkspaceDao;
 import mx.edu.utez.judicial.audiencias.model.expert.ExpertRequest;
 import mx.edu.utez.judicial.audiencias.security.AuthSession;
 import mx.edu.utez.judicial.audiencias.security.SessionUser;
@@ -56,6 +58,15 @@ public class ExpertRequestController extends HttpServlet {
             write(response, HttpServletResponse.SC_BAD_REQUEST, Map.of("errors", outcome.errors()));
             return;
         }
+        HearingsDaos.database().ifPresent(db -> {
+            JdbcWorkspaceDao workspace = new JdbcWorkspaceDao(db);
+            workspace.logAudit(outcome.request().caseId(), user.getFullName(), "Solicitar peritaje",
+                "Solicitó peritaje de " + outcome.request().specialty());
+            workspace.notifyUsersForCase(outcome.request().caseId(), outcome.request().caseNumber(),
+                "EXPERT_REQUESTED", "Peritaje solicitado",
+                "Se solicitó un peritaje de " + outcome.request().specialty() + " para "
+                + outcome.request().caseNumber() + ".");
+        });
         write(response, HttpServletResponse.SC_CREATED, Map.of("request", toJson(outcome.request())));
     }
 
