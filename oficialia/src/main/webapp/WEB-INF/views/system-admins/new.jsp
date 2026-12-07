@@ -25,6 +25,11 @@
         <p class="mb-1"><code class="fs-5" id="temporaryPassword"><c:out value="${temporaryPassword}" /></code></p>
         <p class="mb-0 small">Entra con <c:out value="${registered.email}" /> en <c:out value="${registered.systemLabel}" />
           y el sistema le pedirá cambiarla.</p>
+        <c:if test="${simulated}">
+          <p class="mb-0 mt-2 small"><i class="bi bi-info-circle me-1"></i>Modo demostración:
+            <c:out value="${registered.systemLabel}" /> todavía no está conectado con Oficialía, así que el registro
+            se simuló y la cuenta no existe en ese sistema.</p>
+        </c:if>
       </div>
     </c:if>
 

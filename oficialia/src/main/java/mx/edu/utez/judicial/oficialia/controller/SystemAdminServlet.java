@@ -60,6 +60,7 @@ public class SystemAdminServlet extends HttpServlet {
         if (outcome.isRegistered()) {
             request.setAttribute("registered", form);
             request.setAttribute("temporaryPassword", outcome.temporaryPassword());
+            request.setAttribute("simulated", service.isSimulated(form.getSystem()));
             show(request, response, new SystemAdminForm());
             return;
         }
