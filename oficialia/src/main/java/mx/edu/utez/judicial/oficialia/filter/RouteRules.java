@@ -23,9 +23,9 @@ final class RouteRules {
     // Demand requests and case files are confidential: only the Oficial de Partes works with them (RF 3, DFR 3.6, 3.7)
     private static final String REQUESTS_PATH = "/demand-requests";
     private static final String CASE_FILES_PATH = "/case-files";
-    // The users of a court are managed only by its administrator (RF 1.4)
+    // The users of a court are managed only by its administrator (RF 1.4), who also sees their workload (counts only)
     private static final Set<String> COURT_ADMIN_PATHS =
-        Set.of("/users", "/users/new", "/users/edit", "/users/status");
+        Set.of("/users", "/users/new", "/users/edit", "/users/status", "/workload");
     // The catalogs and the system administrators are managed only by the judicial body administrator (DFR 2.1, 2.9)
     private static final Set<String> CATALOG_PATHS =
         Set.of("/judicial-districts", "/judicial-districts/new", "/judicial-districts/edit",
