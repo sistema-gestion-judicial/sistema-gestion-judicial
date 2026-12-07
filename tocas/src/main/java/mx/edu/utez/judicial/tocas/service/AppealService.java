@@ -1,5 +1,6 @@
 package mx.edu.utez.judicial.tocas.service;
 
+import mx.edu.utez.judicial.tocas.integration.CaseFileHistoryClient;
 import mx.edu.utez.judicial.tocas.integration.ConclusionReporter;
 import mx.edu.utez.judicial.tocas.dao.*;
 import mx.edu.utez.judicial.tocas.model.*;
@@ -19,6 +20,7 @@ public class AppealService {
     private final ResolutionDao resolutionDao = new ResolutionDao();
     private final AuditDao auditDao = new AuditDao();
     private final DocumentDao documentDao = new DocumentDao();
+    private final CaseFileHistoryClient historyClient = new CaseFileHistoryClient();
 
     public int countAssigned(User user) {
         return appealDao.findByOwner(user.getId()).size();
@@ -236,5 +238,10 @@ public class AppealService {
             }
         }
         return steps;
+    }
+
+    /** What happened to the case file in first instance, as Oficialía and Audiencias report it. */
+    public FirstInstanceHistory firstInstanceHistory(Appeal appeal) {
+        return historyClient.history(appeal);
     }
 }
