@@ -43,6 +43,7 @@ public class AuthService {
 
         Optional<UserAccount> account = userDao.findByEmail(email);
         String storedHash = account.map(UserAccount::passwordHash).orElse(PLACEHOLDER_HASH);
+
         boolean passwordMatches = PasswordHasher.matches(password, storedHash);
 
         if (account.isEmpty() || !passwordMatches) {

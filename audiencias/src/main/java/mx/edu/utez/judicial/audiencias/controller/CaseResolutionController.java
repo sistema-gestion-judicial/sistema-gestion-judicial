@@ -7,7 +7,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import mx.edu.utez.judicial.audiencias.dao.HearingsDaos;
+import mx.edu.utez.judicial.audiencias.dao.workspace.JdbcWorkspaceDao;
 import mx.edu.utez.judicial.audiencias.security.AuthSession;
+import mx.edu.utez.judicial.audiencias.security.SessionUser;
 import mx.edu.utez.judicial.audiencias.service.CaseResolutionService;
 import mx.edu.utez.judicial.audiencias.service.Integrations;
 import mx.edu.utez.judicial.common.api.ApiJson;
@@ -32,11 +35,25 @@ public class CaseResolutionController extends HttpServlet {
                 Map.of("message", "La base de datos de Audiencias no está configurada."));
             return;
         }
-        CaseResolutionService.Outcome outcome = service.get().close(request.getParameter("expediente"));
+        String expediente = request.getParameter("expediente");
+        CaseResolutionService.Outcome outcome = service.get().close(expediente);
         if (!outcome.found()) {
             write(response, HttpServletResponse.SC_NOT_FOUND,
                 Map.of("message", "Ni Audiencias ni Oficialía tienen ese expediente."));
             return;
+        }
+        if (!outcome.alreadyClosed()) {
+            SessionUser user = AuthSession.current(request).orElseThrow();
+            HearingsDaos.database().ifPresent(db -> {
+                JdbcWorkspaceDao workspace = new JdbcWorkspaceDao(db);
+                workspace.findCaseDetail(expediente).ifPresent(detail -> {
+                    workspace.logAudit(detail.caseId(), user.getFullName(), "Cerrar expediente",
+                        "Cerró el expediente con resolución de primera instancia");
+                    workspace.notifyUsersForCase(detail.caseId(), detail.caseNumber(), "CASE_CLOSED",
+                        "Expediente cerrado",
+                        "El expediente " + detail.caseNumber() + " fue cerrado y reportado.");
+                });
+            });
         }
         String message = outcome.reported()
             ? "Expediente cerrado. Oficialía ya registró la resolución de primera instancia."

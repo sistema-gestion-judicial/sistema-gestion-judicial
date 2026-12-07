@@ -18,6 +18,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import mx.edu.utez.judicial.audiencias.dao.HearingsDaos;
 import mx.edu.utez.judicial.audiencias.dao.board.CaseBoardDao;
+import mx.edu.utez.judicial.audiencias.dao.workspace.JdbcWorkspaceDao;
 import mx.edu.utez.judicial.audiencias.security.AuthSession;
 import mx.edu.utez.judicial.audiencias.security.CsrfTokens;
 import mx.edu.utez.judicial.audiencias.security.SessionUser;
@@ -52,12 +53,18 @@ public class CaseBoardController extends HttpServlet {
         }
         importSoon();
         CaseBoardDao board = new CaseBoardDao(HearingsDaos.database().get());
+        JdbcWorkspaceDao workspace = new JdbcWorkspaceDao(HearingsDaos.database().get());
         CaseBoardDao.Scope scope = board.scopeOf(user.get().getId());
         List<Map<String, Object>> rows = board.casesFor(scope, user.get().isAdmin()).stream()
             .map(CaseBoardController::toJson).toList();
+        int openExpertsCount = board.countOpenExpertRequests(scope, user.get().isAdmin());
+        long unreadNotifications = workspace.findNotifications(user.get().getId()).stream()
+            .filter(n -> !n.read()).count();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("ok", true);
         body.put("cases", rows);
+        body.put("openExpertsCount", openExpertsCount);
+        body.put("unreadNotifications", unreadNotifications);
         body.put("deskName", scope.deskName());
         body.put("courtCode", scope.courtCode());
         BoardJson.send(response, HttpServletResponse.SC_OK, body);
@@ -104,7 +111,17 @@ public class CaseBoardController extends HttpServlet {
             return;
         }
         String courtroom = trim(request.getParameter("sala"));
-        board.schedule(found.get(), at, courtroom == null || courtroom.isEmpty() ? null : courtroom, user.get().getId());
+        String cleanRoom = courtroom == null || courtroom.isEmpty() ? null : courtroom;
+        board.schedule(found.get(), at, cleanRoom, user.get().getId());
+        JdbcWorkspaceDao workspace = new JdbcWorkspaceDao(HearingsDaos.database().orElseThrow());
+        String actionLabel = found.get().reschedulePending() || found.get().hearingAt() != null
+            ? "Reagendar audiencia" : "Agendar audiencia";
+        String whenLabel = DAY.format(at) + " a las " + HOUR.format(at)
+            + (cleanRoom == null ? "" : " en " + cleanRoom);
+        workspace.logAudit(found.get().caseId(), user.get().getFullName(), actionLabel,
+            "Audiencia programada para el " + whenLabel);
+        workspace.notifyUsersForCase(found.get().caseId(), found.get().caseNumber(), "HEARING_SCHEDULED",
+            actionLabel, "La audiencia del expediente " + found.get().caseNumber() + " quedó para el " + whenLabel + ".");
         BoardJson.send(response, HttpServletResponse.SC_OK, Map.of("ok", true,
             "message", "Audiencia programada para el " + DAY.format(at) + " a las " + HOUR.format(at) + "."));
     }
@@ -134,16 +151,21 @@ public class CaseBoardController extends HttpServlet {
         json.put("recepcion", row.receivedDate() == null ? "" : DAY.format(row.receivedDate()));
         LocalDateTime at = row.hearingAt();
         json.put("fecha", at == null ? "" : DAY.format(at));
+        json.put("fechaIso", at == null ? "" : at.toLocalDate().toString());
         json.put("fechaCorta", at == null ? "" : at.getDayOfMonth() + " " + MONTHS[at.getMonthValue() - 1] + " " + at.getYear());
         json.put("hora", at == null ? "" : HOUR.format(at));
         json.put("sala", row.courtroom() == null ? "" : row.courtroom());
         json.put("abierto", row.open());
-        // The hearings list (Próxima / En curso / Concluida) and the agenda (Agendada / Por agendar / Concluida)
+        json.put("reagendar", row.reschedulePending());
+        // The hearings list (Próxima / En curso / Concluida) and the agenda (Agendada / Por agendar / Por reagendar / Concluida)
         String estatus;
         String estado;
         if (!row.open() || "COMPLETED".equals(row.hearingStatus())) {
             estatus = "Concluida";
             estado = "Concluida";
+        } else if (row.reschedulePending()) {
+            estatus = "IN_PROGRESS".equals(row.hearingStatus()) ? "En curso" : (at != null ? "Próxima" : "Por programar");
+            estado = "Por reagendar";
         } else if ("IN_PROGRESS".equals(row.hearingStatus())) {
             estatus = "En curso";
             estado = "Agendada";

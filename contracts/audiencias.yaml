@@ -138,6 +138,58 @@ paths:
           $ref: "#/components/responses/InvalidCredentials"
         "503":
           $ref: "#/components/responses/Unavailable"
+  /api/v1/expert-reports:
+    post:
+      summary: Recibir dictamen pericial emitido desde Peritos
+      description: |
+        Peritos envía el dictamen emitido (y opcionalmente evidencias PDF en Base64). Audiencias actualiza la
+        solicitud, guarda el PDF del dictamen y sus evidencias dentro del expediente (`case_documents`), registra
+        el movimiento en la bitácora y notifica al abogado responsable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [folio, conclusion]
+              properties:
+                folio:
+                  type: string
+                  example: PER-2026-0001
+                caseFileNumber:
+                  type: string
+                  example: DE-2026-12-00431
+                issuedAt:
+                  type: string
+                  format: date-time
+                methodology:
+                  type: string
+                answers:
+                  type: string
+                conclusion:
+                  type: string
+                evidences:
+                  type: array
+                  items:
+                    type: object
+                    required: [fileName, contentBase64]
+                    properties:
+                      fileName:
+                        type: string
+                      contentBase64:
+                        type: string
+                        format: byte
+      responses:
+        "200":
+          description: Dictamen guardado en la solicitud y en el expediente
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "403":
+          description: La clave no pertenece a Peritos (`FORBIDDEN`)
+        "404":
+          description: No existe solicitud con ese folio (`EXPERT_REQUEST_NOT_FOUND`)
+        "422":
+          description: Faltan campos obligatorios o PDF inválido (`VALIDATION_ERROR`)
   /api/v1/admins:
     post:
       summary: Registrar al administrador de este sistema (solo Oficialía)

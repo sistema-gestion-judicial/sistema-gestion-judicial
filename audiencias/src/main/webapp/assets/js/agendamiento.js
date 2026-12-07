@@ -28,10 +28,30 @@ document.addEventListener("DOMContentLoaded", () => {
         expediente: c.expediente, mesa: c.mesa, materia: c.materia, juzgado: c.juzgado, recepcion: c.recepcion,
         fecha: c.fechaCorta, iso: c.fecha, hora: c.hora, sala: c.sala, estado: c.estado
       })) : [];
+      populateSubjectFilter();
     } catch (e) {
       hearings = [];
     }
     renderRows();
+  }
+
+  function populateSubjectFilter() {
+    const select = document.getElementById("subjectFilter");
+    if (!select) return;
+    const current = select.value;
+    const matters = [...new Set(hearings.map((h) => h.materia).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+    select.replaceChildren();
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = "Materia";
+    select.append(first);
+    for (const matter of matters) {
+      const opt = document.createElement("option");
+      opt.value = matter;
+      opt.textContent = matter;
+      select.append(opt);
+    }
+    if (matters.includes(current)) select.value = current;
   }
 
   function filteredHearings() {

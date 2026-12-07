@@ -105,8 +105,9 @@
             </span>
           </button>
           <span class="profile-menu" id="profileMenu" role="menu">
-            <button type="button" role="menuitem">Mi perfil</button>
-            <button type="button" role="menuitem">Cerrar sesión</button>
+            <a href="${pageContext.request.contextPath}/logout" role="menuitem" class="profile-menu-link">
+              <button type="button" role="menuitem" class="profile-menu-btn">Cerrar sesión</button>
+            </a>
           </span>
         </div>
       </div>

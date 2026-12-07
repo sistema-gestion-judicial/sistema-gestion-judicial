@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import mx.edu.utez.judicial.audiencias.client.PeritosClient;
@@ -29,19 +30,27 @@ public class ExpertRequestService {
     private final CaseImportService cases;
     private final PeritosClient peritos;
     private final java.util.function.Function<String, java.util.Optional<java.time.LocalDateTime>> nextHearing;
+    private final BiConsumer<ExpertRequest, ExpertRequest.ExpertReport> onReportReceived;
 
     /** Without a client (no PERITOS_API_URL) the requests are kept and wait to be sent. */
     public ExpertRequestService(ExpertRequestDao requests, CaseImportService cases, PeritosClient peritos) {
-        this(requests, cases, peritos, caseNumber -> java.util.Optional.empty());
+        this(requests, cases, peritos, caseNumber -> java.util.Optional.empty(), null);
     }
 
     /** nextHearing gives the next pending hearing of a case file, which Peritos shows to the expert. */
     public ExpertRequestService(ExpertRequestDao requests, CaseImportService cases, PeritosClient peritos,
                                 java.util.function.Function<String, java.util.Optional<java.time.LocalDateTime>> nextHearing) {
+        this(requests, cases, peritos, nextHearing, null);
+    }
+
+    public ExpertRequestService(ExpertRequestDao requests, CaseImportService cases, PeritosClient peritos,
+                                java.util.function.Function<String, java.util.Optional<java.time.LocalDateTime>> nextHearing,
+                                BiConsumer<ExpertRequest, ExpertRequest.ExpertReport> onReportReceived) {
         this.requests = requests;
         this.cases = cases;
         this.peritos = peritos;
         this.nextHearing = nextHearing;
+        this.onReportReceived = onReportReceived;
     }
 
     /** The result of asking: the saved request, or the reason per field why it was not accepted. */
@@ -143,6 +152,9 @@ public class ExpertRequestService {
             PeritosClient.Status status = peritos.status(request.folio());
             requests.saveStatus(request.id(), status);
             if (status.report() != null) {
+                if (onReportReceived != null) {
+                    onReportReceived.accept(request, status.report());
+                }
                 peritos.confirmReport(request.folio());
                 requests.markReportConfirmed(request.id());
             }

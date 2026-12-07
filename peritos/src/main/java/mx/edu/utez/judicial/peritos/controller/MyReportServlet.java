@@ -15,6 +15,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import mx.edu.utez.judicial.peritos.client.AudienciasClient;
+import mx.edu.utez.judicial.peritos.dao.PeritosDaos;
 import mx.edu.utez.judicial.peritos.exception.NotFoundException;
 import mx.edu.utez.judicial.peritos.exception.ReportLockedException;
 import mx.edu.utez.judicial.peritos.filter.AuthFilter;
@@ -102,12 +104,16 @@ public class MyReportServlet extends HttpServlet {
             show(request, response, item, current, form, errors);
             return;
         }
+        ExpertReport saved;
         try {
-            reportService.save(item, user.getExpertId(), form, uploads, issue, user.getFullName());
+            saved = reportService.save(item, user.getExpertId(), form, uploads, issue, user.getFullName());
         } catch (ReportLockedException e) {
             request.getSession().setAttribute("flashError", e.getMessage());
             response.sendRedirect(request.getContextPath() + LIST);
             return;
+        }
+        if (issue && AudienciasClient.getInstance().sendReport(item.request(), saved)) {
+            PeritosDaos.reports().markDelivered(item.request().getId(), "Recibido por audiencias", "audiencias");
         }
         String folio = URLEncoder.encode(item.request().getFolio(), StandardCharsets.UTF_8);
         if (issue) {

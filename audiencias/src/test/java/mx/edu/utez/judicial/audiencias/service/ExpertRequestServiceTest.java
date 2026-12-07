@@ -233,6 +233,11 @@ class ExpertRequestServiceTest {
         }
 
         @Override
+        public Optional<ExpertRequest> findByFolio(String folio) {
+            return rows.stream().filter(row -> folio != null && folio.equals(row.folio())).findFirst();
+        }
+
+        @Override
         public List<ExpertRequest> findUnsent() {
             return rows.stream().filter(row -> !row.isSent()).toList();
         }

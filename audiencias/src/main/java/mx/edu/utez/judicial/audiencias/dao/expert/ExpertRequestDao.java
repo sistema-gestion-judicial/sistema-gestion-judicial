@@ -1,6 +1,7 @@
 package mx.edu.utez.judicial.audiencias.dao.expert;
 
 import java.util.List;
+import java.util.Optional;
 import mx.edu.utez.judicial.audiencias.client.PeritosClient;
 import mx.edu.utez.judicial.audiencias.model.expert.ExpertRequest;
 
@@ -11,6 +12,8 @@ public interface ExpertRequestDao {
     ExpertRequest insert(ExpertRequest request);
 
     List<ExpertRequest> findByCaseNumber(String caseNumber);
+
+    Optional<ExpertRequest> findByFolio(String folio);
 
     /** Not sent yet, or the last try failed. */
     List<ExpertRequest> findUnsent();
