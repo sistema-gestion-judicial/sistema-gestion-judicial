@@ -345,7 +345,13 @@
           <h2 class="modal-title" id="duplicityModalTitle">Posible demanda duplicada</h2>
         </div>
         <div class="modal-body">
-          <p class="modal-lead">Se encontró una demanda activa en otro juzgado.</p>
+          <p class="modal-lead">
+            <c:choose>
+              <c:when test="${not empty duplicityMatch.folio}">Ya hay una solicitud con estos datos:
+                <c:out value="${duplicityMatch.folio}" />.</c:when>
+              <c:otherwise>Se encontró una demanda activa en otro juzgado.</c:otherwise>
+            </c:choose>
+          </p>
           <p class="modal-lead-sub">Coincide el <c:out value="${duplicityMatch.matchText}" />, junto con la materia.</p>
           <div class="alert-mor-note mt-4">
             <dl class="field-list">

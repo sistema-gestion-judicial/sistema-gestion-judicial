@@ -116,7 +116,7 @@ public class DemandRequestCorrectionService {
 
         DuplicityWarning warning = null;
         if (partiesOrMatterChanged(current, corrected)) {
-            Optional<DuplicityMatch> match = duplicityService.findMatch(form);
+            Optional<DuplicityMatch> match = duplicityService.findMatch(form, folio);
             if (match.isPresent() && !continueDespiteWarning) {
                 return Correction.warned(match.get());
             }

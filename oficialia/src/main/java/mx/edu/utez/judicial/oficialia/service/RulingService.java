@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import mx.edu.utez.judicial.oficialia.client.HearingDeskClient;
@@ -16,6 +17,7 @@ import mx.edu.utez.judicial.oficialia.exception.AccessDeniedException;
 import mx.edu.utez.judicial.oficialia.exception.BusinessRuleException;
 import mx.edu.utez.judicial.oficialia.exception.ServiceUnavailableException;
 import mx.edu.utez.judicial.oficialia.model.DemandRequest;
+import mx.edu.utez.judicial.oficialia.model.DuplicityMatch;
 import mx.edu.utez.judicial.oficialia.model.RequestStatus;
 import mx.edu.utez.judicial.oficialia.model.RulingForm;
 import mx.edu.utez.judicial.oficialia.model.User;
@@ -31,14 +33,21 @@ public class RulingService {
     private final DemandRequestDao demandRequestDao;
     private final DemandRequestService demandRequestService;
     private final HearingDeskClient hearingDeskClient;
+    private final DuplicityService duplicityService;
     private final Clock clock;
 
     public RulingService() {
-        this(OficialiaDaos.demandRequests(), SHARED_DESK_CLIENT, Clock.systemDefaultZone());
+        this(OficialiaDaos.demandRequests(), SHARED_DESK_CLIENT, new DuplicityService(), Clock.systemDefaultZone());
     }
 
     public RulingService(DemandRequestDao demandRequestDao, HearingDeskClient hearingDeskClient, Clock clock) {
+        this(demandRequestDao, hearingDeskClient, new DuplicityService(demandRequestDao), clock);
+    }
+
+    public RulingService(DemandRequestDao demandRequestDao, HearingDeskClient hearingDeskClient,
+                         DuplicityService duplicityService, Clock clock) {
         this.demandRequestDao = demandRequestDao;
+        this.duplicityService = duplicityService;
         this.demandRequestService = new DemandRequestService(demandRequestDao);
         this.hearingDeskClient = hearingDeskClient;
         this.clock = clock;
@@ -61,6 +70,14 @@ public class RulingService {
                     + " y su estado no puede cambiar.");
         }
         return request;
+    }
+
+    /**
+     * Another active lawsuit or pending request with the same party and matter, checked again at ruling time:
+     * an equal request registered after this one never warned this one. The clerk decides; it does not block.
+     */
+    public Optional<DuplicityMatch> duplicityWarning(DemandRequest request) {
+        return duplicityService.findMatch(request);
     }
 
     /**

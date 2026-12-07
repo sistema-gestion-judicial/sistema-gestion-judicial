@@ -37,6 +37,23 @@
       </div>
       <div class="section-card-body">
       <p class="section-card-text mb-3">Revise el escrito y los anexos antes de elegir.</p>
+      <c:if test="${not empty duplicityMatch}">
+        <div class="alert alert-mor-warning d-flex gap-2 align-items-start mb-4" role="alert" data-duplicity-warning>
+          <i class="bi bi-exclamation-triangle mt-1"></i>
+          <span>
+            <strong>Posible demanda duplicada.</strong>
+            Coincide el <c:out value="${duplicityMatch.matchText}" /> y la materia con
+            <c:choose>
+              <c:when test="${not empty duplicityMatch.folio}">la solicitud
+                <c:out value="${duplicityMatch.folio}" /> (<c:out value="${duplicityMatch.instance}" />,
+                <c:out value="${duplicityMatch.courtName}" />).</c:when>
+              <c:otherwise>una demanda activa en <c:out value="${duplicityMatch.courtName}" />
+                (<c:out value="${duplicityMatch.instance}" />).</c:otherwise>
+            </c:choose>
+            Si es la misma demanda, califíquela como no procedente por duplicidad.
+          </span>
+        </div>
+      </c:if>
 
       <fieldset>
         <legend class="visually-hidden">Resultado</legend>
@@ -152,6 +169,11 @@
               <p class="mt-4 mb-0">Se generará el número de expediente y se pedirá la mesa al sistema de Audiencias.</p>
             </c:otherwise>
           </c:choose>
+          <c:if test="${not empty duplicityMatch and not isInadmissible}">
+            <p class="alert alert-mor-warning mt-4 mb-0">Atención: esta solicitud coincide con
+              <c:out value="${empty duplicityMatch.folio ? duplicityMatch.courtName : duplicityMatch.folio}" />
+              (<c:out value="${duplicityMatch.matchText}" />).</p>
+          </c:if>
           <p class="alert-mor-note mt-4">Esta acción no se puede revertir.</p>
         </div>
         <div class="modal-footer">

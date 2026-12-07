@@ -98,6 +98,13 @@ class RouteRulesTest {
     }
 
     @Test
+    void onlyTheCourtAdministratorSeesTheWorkload() {
+        assertTrue(RouteRules.canAccess("/workload", UserRole.COURT_ADMIN));
+        assertFalse(RouteRules.canAccess("/workload", UserRole.CLERK));
+        assertFalse(RouteRules.canAccess("/workload", UserRole.JUDICIAL_BODY_ADMIN));
+    }
+
+    @Test
     void theJudicialBodyAdministratorRegistersTheSystemAdministrators() {
         assertTrue(RouteRules.canAccess("/system-admins", UserRole.JUDICIAL_BODY_ADMIN));
         assertFalse(RouteRules.canAccess("/system-admins", UserRole.COURT_ADMIN));
