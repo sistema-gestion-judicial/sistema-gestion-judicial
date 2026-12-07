@@ -8,10 +8,10 @@ import jakarta.servlet.http.HttpSession;
 import mx.edu.utez.judicial.common.api.ApiJson;
 import mx.edu.utez.judicial.tocas.api.BaseApiServlet;
 import mx.edu.utez.judicial.tocas.db.Persistence;
-import mx.edu.utez.judicial.tocas.db.TocasDaos;
 import mx.edu.utez.judicial.tocas.domain.Domain;
 import mx.edu.utez.judicial.tocas.domain.Domain.SessionUser;
 import mx.edu.utez.judicial.tocas.service.BusinessException;
+import mx.edu.utez.judicial.tocas.service.AuditService;
 import mx.edu.utez.judicial.tocas.service.ThemeService;
 
 import java.io.IOException;
@@ -29,6 +29,8 @@ import java.util.Map;
 public class AdminScreenController extends BaseController {
     /** Session attribute of the admin screen's sign in (BaseApiServlet.SESSION_USER). */
     static final String SESSION_USER = "tocasUser";
+
+    private final AuditService auditService = new AuditService();
 
     /** The signed in Tocas administrator, or null. */
     public static SessionUser admin(HttpServletRequest request) {
@@ -49,7 +51,7 @@ public class AdminScreenController extends BaseController {
                 json(response, 401, error("Inicie sesión para continuar."));
                 return;
             }
-            json(response, 200, Map.of("data", generalAudit()));
+            json(response, 200, Map.of("data", auditService.generalLog()));
             return;
         }
         if (admin == null) {
@@ -88,7 +90,7 @@ public class AdminScreenController extends BaseController {
                 .forEach(e -> colors.put(e.getKey(), e.getValue().isString() ? e.getValue().asString() : null));
             Map<String, String> saved = ThemeService.asMap(ThemeService.save(colors));
             if (Persistence.isMySql()) {
-                TocasDaos.audit().log(admin.id(), "ACTUALIZAR_CONFIG_VISUAL", "visual_config", "Colores institucionales: " + saved);
+                auditService.log(admin.id(), "ACTUALIZAR_CONFIG_VISUAL", "visual_config", "Colores institucionales: " + saved);
             }
             json(response, 200, saved);
         } catch (BusinessException e) {
@@ -96,33 +98,6 @@ public class AdminScreenController extends BaseController {
         } catch (RuntimeException e) {
             json(response, 400, error("No se pudieron leer los colores."));
         }
-    }
-
-    /**
-     * Bitácora general: the system log (accounts, salas, receptions, configuration) together with the trail of
-     * every toca (hearings, calendar changes, resolutions, closings), newest first.
-     */
-    private static java.util.List<Map<String, Object>> generalAudit() {
-        java.util.List<Map<String, Object>> all = new java.util.ArrayList<>();
-        java.util.regex.Pattern folio = java.util.regex.Pattern.compile("T-\\d{6}/\\d{4}");
-        for (Domain.AuditRow a : TocasDaos.audit().list(null, null, null, 1000, 0)) {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("fechaHora", a.fechaHora() == null ? null : a.fechaHora().toString());
-            m.put("userEmail", a.userEmail());
-            m.put("accion", a.accion());
-            m.put("entidad", a.entidad());
-            java.util.regex.Matcher f = folio.matcher(a.detalle() == null ? "" : a.detalle());
-            m.put("toca", f.find() ? f.group() : null);
-            m.put("detalle", a.detalle());
-            all.add(m);
-        }
-        try {
-            all.addAll(mx.edu.utez.judicial.tocas.dao.jdbc.JdbcLegacyStore.appealAuditAll(1000));
-        } catch (RuntimeException e) {
-            // the toca trail is optional here: the system log is still shown
-        }
-        all.sort((x, y) -> String.valueOf(y.get("fechaHora")).compareTo(String.valueOf(x.get("fechaHora"))));
-        return all.size() > 1500 ? all.subList(0, 1500) : all;
     }
 
     private static Map<String, Object> error(String message) {

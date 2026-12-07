@@ -8,8 +8,7 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import mx.edu.utez.judicial.common.api.ApiJson;
-import mx.edu.utez.judicial.tocas.db.Persistence;
-import mx.edu.utez.judicial.tocas.db.TocasDaos;
+import mx.edu.utez.judicial.tocas.service.HealthService;
 
 /**
  * Lets the team, the other systems and the sidebar badge check that this application is deployed and which
@@ -17,13 +16,13 @@ import mx.edu.utez.judicial.tocas.db.TocasDaos;
  */
 @WebServlet("/api/v1/health")
 public class HealthServlet extends HttpServlet {
+    private final HealthService healthService = new HealthService();
+
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        boolean mysql = Persistence.isMySql();
-        String database = TocasDaos.configured()
-            .map(db -> TocasDaos.isReady() && db.isReachable() ? "UP" : "DOWN")
-            .orElse("NOT_CONFIGURED");
+        boolean mysql = healthService.usesMySql();
+        String database = healthService.databaseStatus();
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("system", "tocas");

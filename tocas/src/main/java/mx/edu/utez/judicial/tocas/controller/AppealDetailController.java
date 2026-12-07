@@ -19,7 +19,6 @@ public class AppealDetailController extends BaseController {
     private final AppealService appealService = new AppealService();
     private final HearingService hearingService = new HearingService();
     private final ResolutionService resolutionService = new ResolutionService();
-    private final mx.edu.utez.judicial.tocas.integration.CaseFileHistoryClient historyClient = new mx.edu.utez.judicial.tocas.integration.CaseFileHistoryClient();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -100,7 +99,7 @@ public class AppealDetailController extends BaseController {
         int totalPages = 0;
         for (CaseDocument d : docs) totalPages += d.getPages();
         request.setAttribute("docs", docs);
-        request.setAttribute("history", historyClient.history(appeal));
+        request.setAttribute("history", appealService.firstInstanceHistory(appeal));
         request.setAttribute("selectedDoc", selected);
         request.setAttribute("totalPages", totalPages);
     }
