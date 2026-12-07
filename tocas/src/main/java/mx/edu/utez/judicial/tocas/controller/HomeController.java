@@ -25,6 +25,7 @@ public class HomeController extends BaseController {
         request.setAttribute("assignedCount", appealService.countAssigned(user));
         request.setAttribute("hearingsIn15Days", hearingService.countWithinDays(user, 15));
         request.setAttribute("draftCount", resolutionService.countDrafts(user));
+        request.setAttribute("pendingResolutionCount", appealService.countPendingResolution(user));
         request.setAttribute("unreadCount", notificationService.countUnread(user));
         request.setAttribute("upcoming", hearingService.upcoming(user, 4));
         request.setAttribute("notices", notificationService.recent(user, 5));

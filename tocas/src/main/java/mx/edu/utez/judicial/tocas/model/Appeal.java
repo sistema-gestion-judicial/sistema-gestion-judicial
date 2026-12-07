@@ -17,6 +17,8 @@ public class Appeal {
     private LocalDate concludedDate;
     private Hearing nextHearing;
     private Resolution resolution;
+    /** Stage shown on screen, derived from hearings: NEW, UPCOMING, FINISHED or CONCLUDED (not stored). */
+    private String stage;
 
     public Appeal() {}
 
@@ -51,5 +53,11 @@ public class Appeal {
 
     /** Parties as shown in lists, e.g. "Paloma vs Alejandro". */
     public String getParties() { return plaintiff + " vs " + defendant; }
+    public String getStage() { return stage != null ? stage : (isConcluded() ? "CONCLUDED" : "NEW"); }
+    public void setStage(String stage) { this.stage = stage; }
+    /** Hearing already finished and the resolution not finalized yet ("Resolución pendiente"); not a toca state. */
+    private boolean resolutionPending;
+    public boolean isResolutionPending() { return resolutionPending; }
+    public void setResolutionPending(boolean resolutionPending) { this.resolutionPending = resolutionPending; }
     public boolean isConcluded() { return "CONCLUDED".equals(status); }
 }

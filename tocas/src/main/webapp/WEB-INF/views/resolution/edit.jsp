@@ -6,9 +6,9 @@
 <t:page title="Editor de resolución" subtitle="Toca ${appeal.number} · ${appeal.parties}" active="tocas" crumb="Mis tocas › ${appeal.number} › Resolución">
   <jsp:attribute name="actions">
     <button class="btn btn-outline-g" type="submit" form="editorForm" formaction="${ctx}/tocas/resolution/save">Guardar borrador</button>
-    <button class="btn btn-dark-g" type="submit" form="editorForm" formaction="${ctx}/tocas/resolution/finalize" data-confirm="¿Desea finalizar la resolución de la toca ${appeal.number}?" data-confirm-title="FINALIZAR RESOLUCIÓN" data-confirm-rows="Toca|${appeal.number};Versión del borrador|${resolution.version}" data-confirm-warning="La resolución ya no podrá editarse." data-confirm-ok="Finalizar resolución">Finalizar resolución</button>
+    <button class="btn btn-dark-g" type="submit" form="editorForm" formaction="${ctx}/tocas/resolution/finalize" data-confirm="¿Desea finalizar la resolución de la toca ${appeal.number}?" data-confirm-title="FINALIZAR RESOLUCIÓN" data-confirm-rows="Toca|${appeal.number};Versión del borrador|${resolution.version}" data-confirm-warning="La resolución ya no podrá editarse." data-confirm-ok="Finalizar resolución" ${hearingHeld ? '' : 'disabled title="Se finaliza después de concluir la ponencia"'}>Finalizar resolución</button>
   </jsp:attribute>
-  <jsp:attribute name="scripts"><script src="${ctx}/assets/js/editor.js"></script></jsp:attribute>
+  <jsp:attribute name="scripts"><script src="${ctx}/assets/js/editor.js"></script><script src="${ctx}/assets/js/richtext.js?v=${requestScope.assetV}"></script></jsp:attribute>
   <jsp:body>
   <form id="editorForm" method="post" action="${ctx}/tocas/resolution/save" data-autosave="${ctx}/api/v1/appeals/${appeal.id}/resolution/autosave">
     <input type="hidden" name="id" value="${appeal.id}">
@@ -18,24 +18,7 @@
   </form>
   <div class="editor-layout" id="editorLayout">
     <section class="panel">
-      <div class="editor-toolbar" role="toolbar" aria-label="Formato de texto">
-        <div class="tb-group">
-          <button type="button" class="tb-btn fw-bold" data-cmd="bold" aria-label="Negrita" title="Negrita">B</button>
-          <button type="button" class="tb-btn fst-italic" data-cmd="italic" aria-label="Cursiva" title="Cursiva">I</button>
-          <button type="button" class="tb-btn text-decoration-underline" data-cmd="underline" aria-label="Subrayado" title="Subrayado">U</button>
-          <span class="tb-sep"></span>
-          <button type="button" class="tb-btn" data-cmd="justifyLeft" aria-label="Alinear a la izquierda" title="Izquierda"><t:icon name="align-left" size="18"/></button>
-          <button type="button" class="tb-btn" data-cmd="justifyCenter" aria-label="Centrar" title="Centrar"><t:icon name="align-center" size="18"/></button>
-          <button type="button" class="tb-btn" data-cmd="justifyFull" aria-label="Justificar" title="Justificar"><t:icon name="align-justify" size="18"/></button>
-          <span class="tb-sep"></span>
-          <button type="button" class="tb-btn" data-cmd="insertUnorderedList" aria-label="Lista con viñetas" title="Lista con viñetas"><t:icon name="list-ul" size="18"/></button>
-          <button type="button" class="tb-btn" data-cmd="insertOrderedList" aria-label="Lista numerada" title="Lista numerada"><t:icon name="list-ol" size="18"/></button>
-        </div>
-        <div class="tb-group">
-          <button type="button" class="tb-btn tb-text" data-cmd="undo">Deshacer</button>
-          <button type="button" class="tb-btn tb-text" data-cmd="redo">Rehacer</button>
-        </div>
-      </div>
+      <t:richToolbar/>
       <div class="editor-stage"><div class="paper">
         <p class="paper-head">PODER JUDICIAL DEL ESTADO</p>
         <h3 class="paper-title">Resolución</h3>
@@ -65,7 +48,16 @@
         <a class="btn btn-outline-g w-100 mb-2" target="_blank" rel="noopener" href="${ctx}/tocas/detail?id=${appeal.id}&tab=expediente">Abrir expediente completo</a>
       </div>
       <div class="side-pane" id="panePonencias" hidden>
-        <p class="small">Consulte las ponencias registradas de esta toca.</p>
+        <c:if test="${!hearingHeld}"><div class="info-box mb-3">La resolución se finaliza después de concluir la ponencia.</div></c:if>
+        <c:forEach var="h" items="${hearings}">
+          <div class="mb-3"><p class="mb-1"><strong>${f:hearingType(h.type)}</strong> · ${f:dateNum(h.date)} · ${h.statusLabel}</p>
+            <c:choose><c:when test="${empty h.entries}"><p class="small text-muted m-0">Sin anotaciones.</p></c:when>
+            <c:otherwise><div class="log-list log-mini"><c:forEach var="e" items="${h.entries}">
+              <div class="log-item"><div class="log-head"><strong class="log-time">${f:timeSec(e.timestamp)}</strong><span class="tag tag-sage">${e.typeLabel}</span></div>
+                <div class="log-text">${e.html}</div></div>
+            </c:forEach></div></c:otherwise></c:choose></div>
+        </c:forEach>
+        <c:if test="${empty hearings}"><p class="small text-muted">La toca aún no tiene ponencias.</p></c:if>
         <a class="btn btn-outline-g w-100" target="_blank" rel="noopener" href="${ctx}/tocas/detail?id=${appeal.id}&tab=ponencias">Abrir registro de ponencias</a>
       </div>
       <div class="side-pane" id="paneEstructura" hidden>

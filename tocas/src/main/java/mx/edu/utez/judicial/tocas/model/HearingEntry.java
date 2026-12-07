@@ -24,6 +24,8 @@ public class HearingEntry {
     public String getText() { return text; }
     public void setText(String text) { this.text = text; }
     public boolean isEdited() { return edited; }
+    /** The record as HTML for the screens (formatting of the editor kept, anything else removed or escaped). */
+    public String getHtml() { return mx.edu.utez.judicial.tocas.service.RichText.toHtml(text); }
     public void setEdited(boolean edited) { this.edited = edited; }
 
     public String getTypeLabel() {

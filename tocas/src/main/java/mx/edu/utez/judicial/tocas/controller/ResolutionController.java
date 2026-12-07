@@ -26,6 +26,7 @@ import java.io.InputStream;
 public class ResolutionController extends BaseController {
     private final AppealService appealService = new AppealService();
     private final ResolutionService resolutionService = new ResolutionService();
+    private final mx.edu.utez.judicial.tocas.service.HearingService hearingService = new mx.edu.utez.judicial.tocas.service.HearingService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -37,14 +38,16 @@ public class ResolutionController extends BaseController {
             Resolution resolution = resolutionService.find(user, id);
             switch (action) {
                 case "/edit" -> {
-                    if (resolution == null || !resolution.isDraft() || appeal.isConcluded()) {
-                        flashError(request, "La resolución no se puede editar.");
+                    if (resolution == null || !resolution.isDraft() || resolutionService.isWritingLocked(appeal)) {
+                        flashError(request, resolutionService.isWritingLocked(appeal) ? resolutionService.writingLockReason(appeal) : "La resolución no se puede editar.");
                         redirect(request, response, "/tocas/detail?id=" + id + "&tab=resolucion");
                         return;
                     }
                     request.setAttribute("appeal", appeal);
                     request.setAttribute("resolution", resolution);
                     request.setAttribute("user", user);
+                    request.setAttribute("hearings", hearingService.findByAppeal(user, id));
+                    request.setAttribute("hearingHeld", resolutionService.hearingHeld(appeal));
                     render(request, response, "resolution/edit");
                 }
                 case "/preview" -> {
@@ -56,6 +59,7 @@ public class ResolutionController extends BaseController {
                     request.setAttribute("appeal", appeal);
                     request.setAttribute("resolution", resolution);
                     request.setAttribute("autoPrint", "1".equals(request.getParameter("print")));
+                    request.setAttribute("resolutionLocked", resolutionService.isWritingLocked(appeal));
                     render(request, response, "resolution/preview");
                 }
                 case "/signed" -> {

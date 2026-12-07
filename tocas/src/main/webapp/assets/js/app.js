@@ -62,3 +62,52 @@ document.addEventListener('click', function (e) {
     toggle.textContent = show ? 'Ocultar' : 'Mostrar';
   }
 });
+
+/* Panel de notificaciones de la barra superior: pestañas Todas / Sin leer, muestra las 2 más recientes. */
+(function () {
+  var menu = document.querySelector('.notif-menu');
+  if (!menu) return;
+  var MAX = 2;
+  function apply(filter) {
+    var shown = 0;
+    menu.querySelectorAll('.nm-row').forEach(function (r) {
+      var match = filter === 'all' || r.classList.contains('unread');
+      var show = match && shown < MAX;
+      r.hidden = !show; if (show) shown++;
+    });
+    var empty = menu.querySelector('.nm-empty[hidden], .nm-empty.js-empty');
+    if (empty) { empty.classList.add('js-empty'); empty.hidden = !(filter === 'unread' && shown === 0); }
+    menu.querySelectorAll('.nm-tab').forEach(function (t) {
+      var on = t.dataset.nmFilter === filter;
+      t.classList.toggle('active', on); t.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  menu.querySelectorAll('.nm-tab').forEach(function (t) {
+    t.addEventListener('click', function () { apply(t.dataset.nmFilter); });
+  });
+  apply('all');
+})();
+
+/* Mis tocas: menú de estado propio y "Quitar fechas" del rango */
+(function () {
+  var input = document.getElementById('statusInput');
+  if (input) {
+    document.querySelectorAll('.js-status-option').forEach(function (b) {
+      b.addEventListener('click', function () {
+        input.value = b.dataset.value;
+        document.getElementById('statusLabel').textContent = b.textContent;
+        document.querySelectorAll('.js-status-option').forEach(function (o) { o.classList.toggle('active', o === b); o.removeAttribute('aria-current'); });
+        b.setAttribute('aria-current', 'true');
+        var btn = b.closest('.dropdown').querySelector('.select-btn');
+        btn.setAttribute('aria-label', 'Estado: ' + b.textContent);
+        btn.focus();
+      });
+    });
+  }
+  document.querySelectorAll('.js-clear-dates').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var menu = b.closest('.range-menu');
+      menu.querySelectorAll('input[type=date]').forEach(function (i) { i.value = ''; });
+    });
+  });
+})();

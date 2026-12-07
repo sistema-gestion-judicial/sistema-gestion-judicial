@@ -30,6 +30,8 @@ public class AgendaController extends BaseController {
             if (selected != null) month = selected.withDayOfMonth(1);
         }
         if (selected != null && !selected.withDayOfMonth(1).equals(month)) selected = null;
+        // days with only concluded tocas (or nothing) cannot be selected, not even through the URL
+        if (selected != null && !hearingService.hasOpenHearing(user, selected)) selected = null;
         LocalDate next = month.plusMonths(1);
 
         request.setAttribute("monthStart", month);

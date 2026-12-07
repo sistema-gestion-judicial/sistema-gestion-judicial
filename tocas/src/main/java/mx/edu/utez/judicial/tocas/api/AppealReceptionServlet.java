@@ -20,8 +20,8 @@ import mx.edu.utez.judicial.tocas.domain.TocasException;
 /**
  * Receives a case file (shape of CaseFile in contracts/oficialia.yaml) sent to Segunda Instancia.
  * POST /api/v1/appeals, header X-Api-Key checked against TOCAS_API_KEY (when that variable is set).
- * The sala comes as salaId or as the chamberCode of GET /api/v1/chambers; without either, the first sala of the
- * subject matter. A case file already received answers 409 TOCA_ALREADY_RECEIVED, so a retry never opens two tocas.
+ * The sala comes as salaId or as the chamberCode of GET /api/v1/chambers; without either, the automatic assignment
+ * (fewest active tocas of the state, see ChamberOptions.leastLoaded). A case file already received answers 409 TOCA_ALREADY_RECEIVED, so a retry never opens two tocas.
  */
 @WebServlet("/api/v1/appeals")
 public class AppealReceptionServlet extends BaseApiServlet {
@@ -58,12 +58,15 @@ public class AppealReceptionServlet extends BaseApiServlet {
                 throw invalid("chamberCode");
             }
         }
-        if (salaId != null) {
-            sala = TocasDaos.salas().findById(salaId).orElseThrow(() -> new TocasException(404, "SALA_NOT_FOUND", "La sala no existe."));
-        } else {
-            Optional<Sala> auto = TocasDaos.salas().findForMateria(materia);
-            sala = auto.orElseThrow(() -> new TocasException(422, "NO_SALA_FOR_SUBJECT_MATTER", "No hay una sala registrada para la materia " + materia + "."));
+        // The sala GET /api/v1/chambers offered (the automatic one); without it, or when it no longer exists, the
+        // automatic assignment is made here: the forewarned sala or the one with the fewest active tocas of the state,
+        // whatever the subject matter or the district. A case file is never turned away for want of a sala of its matter.
+        Optional<Sala> chosen = salaId == null ? Optional.empty() : TocasDaos.salas().findById(salaId);
+        if (chosen.isEmpty()) {
+            Integer forewarned = TocasDaos.tocas().salaOfExpediente(expediente).orElse(null);
+            chosen = ChamberOptions.pick(TocasDaos.salas().list(), forewarned, TocasDaos.tocas().activeCountBySala());
         }
+        sala = chosen.orElseThrow(() -> new TocasException(422, "NO_SALA_FOR_SUBJECT_MATTER", "Tocas aún no tiene salas registradas."));
         List<NewDocument> docs = new ArrayList<>();
         if (b.get("documents") instanceof List<?> list) {
             for (Object o : list) {

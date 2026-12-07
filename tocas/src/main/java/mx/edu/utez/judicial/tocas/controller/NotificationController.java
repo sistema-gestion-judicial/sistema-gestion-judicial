@@ -21,7 +21,7 @@ public class NotificationController extends BaseController {
         if ("/open".equals(request.getPathInfo())) {
             Notification n = notificationService.open(user, intParam(request, "id", 0));
             if (n != null && n.getAppealId() > 0) {
-                String tab = n.getType().startsWith("HEARING") ? "ponencias" : "resumen";
+                String tab = n.getType().startsWith("HEARING") ? "ponencias" : "RESOLUTION_PENDING".equals(n.getType()) ? "resolucion" : "resumen";
                 redirect(request, response, "/tocas/detail?id=" + n.getAppealId() + "&tab=" + tab);
             } else {
                 redirect(request, response, "/notifications");
@@ -45,6 +45,10 @@ public class NotificationController extends BaseController {
         if ("/read-all".equals(request.getPathInfo())) {
             notificationService.markAllRead(currentUser(request));
         }
-        redirect(request, response, "/notifications");
+        // Back to the screen the top bar panel was opened from; only local paths (no open redirect)
+        String back = request.getParameter("back");
+        boolean local = back != null && back.startsWith("/") && !back.startsWith("//")
+                && back.chars().noneMatch(ch -> ch == '\\' || ch < 0x20);
+        redirect(request, response, local ? back : "/notifications");
     }
 }

@@ -55,8 +55,12 @@ public class Hearing {
 
     /** Upcoming hearing that already has annotations. */
     public boolean isInProgress() { return "UPCOMING".equals(status) && !entries.isEmpty(); }
-    public String getStatusLabel() { return isDone() ? "Finalizada" : isInProgress() ? "En curso" : "Próxima"; }
+    /** Still pending although its date already passed: it stays open until the magistrate concludes or reschedules it. */
+    public boolean isOverdue() { return "UPCOMING".equals(status) && date != null && date.isBefore(mx.edu.utez.judicial.tocas.service.AppClock.today()); }
+    public String getStatusLabel() { return isDone() ? "Concluida" : isInProgress() ? "En curso" : isOverdue() ? "Atrasada" : "Próxima"; }
 
     public boolean isUpcoming() { return "UPCOMING".equals(status); }
+    /** Scheduled for a later day: nothing can be recorded yet (the record opens on its day). */
+    public boolean isBeforeItsDay() { return date != null && date.isAfter(mx.edu.utez.judicial.tocas.service.AppClock.today()); }
     public boolean isDone() { return "DONE".equals(status); }
 }

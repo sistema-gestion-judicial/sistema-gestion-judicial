@@ -33,12 +33,24 @@ public class AppealService {
         return appeal;
     }
 
+    /**
+     * "Resolución pendiente": the toca is still open, a hearing was already held and the resolution is not finalized.
+     * It is only a mark to find these tocas; the toca state stays Próxima until it is concluded.
+     */
+    public static boolean isResolutionPending(Appeal a, List<Hearing> hearings, Resolution resolution) {
+        return !a.isConcluded() && HearingService.hasFinishedHearing(hearings) && (resolution == null || !resolution.isFinalized());
+    }
+
+    /** How many tocas of the judge are waiting for their resolution (Inicio, "Por resolver"). */
+    public int countPendingResolution(User user) {
+        return search(user, "", "PENDING", null, null, 1).getTotal();
+    }
+
     public PageResult<Appeal> search(User user, String query, String status, LocalDate from, LocalDate to, int page) {
         LocalDate today = AppClock.today();
         String needle = query == null ? "" : query.trim().toLowerCase();
         List<Appeal> filtered = new ArrayList<>();
         for (Appeal a : appealDao.findByOwner(user.getId())) {
-            if (!status.isEmpty() && !status.equals(a.getStatus())) continue;
             if (from != null && a.getReceivedDate().isBefore(from)) continue;
             if (to != null && a.getReceivedDate().isAfter(to)) continue;
             String haystack = (a.getNumber() + " " + a.getOriginCourt() + " " + a.getPlaintiff() + " " + a.getDefendant()).toLowerCase();
@@ -50,9 +62,15 @@ public class AppealService {
         Map<Integer, List<Hearing>> hearingsByAppeal = hearingDao.findByAppeals(ids);
         Map<Integer, Resolution> resolutionsByAppeal = resolutionDao.findByAppeals(ids);
         for (Appeal a : filtered) {
-            a.setNextHearing(nextHearing(hearingsByAppeal.getOrDefault(a.getId(), List.of()), today));
+            List<Hearing> mine = hearingsByAppeal.getOrDefault(a.getId(), List.of());
+            a.setNextHearing(nextHearing(mine, today));
             a.setResolution(resolutionsByAppeal.get(a.getId()));
+            a.setStage(HearingService.stageOf(a, mine, a.getResolution()));
+            a.setResolutionPending(isResolutionPending(a, mine, a.getResolution()));
         }
+        // status filter = stage: NEW, UPCOMING or CONCLUDED; PENDING = "Por resolver" (a mark, not a state)
+        if ("PENDING".equals(status)) filtered.removeIf(a -> !a.isResolutionPending());
+        else if (!status.isEmpty()) filtered.removeIf(a -> !status.equals(a.getStage()));
         filtered.sort((x, y) -> {
             Hearing hx = x.getNextHearing();
             Hearing hy = y.getNextHearing();
@@ -75,7 +93,7 @@ public class AppealService {
     private Hearing nextHearing(List<Hearing> hearings, LocalDate today) {
         Hearing best = null;
         for (Hearing h : hearings) {
-            if (!"UPCOMING".equals(h.getStatus()) || h.getDate().isBefore(today)) continue;
+            if (!"UPCOMING".equals(h.getStatus())) continue;
             if (best == null || h.getDate().isBefore(best.getDate())) best = h;
         }
         return best;
@@ -88,7 +106,19 @@ public class AppealService {
     }
 
     public List<AuditEntry> audit(Appeal appeal) {
-        return auditDao.findByAppeal(appeal.getId());
+        List<AuditEntry> list = new ArrayList<>(auditDao.findByAppeal(appeal.getId()));
+        if (list.stream().noneMatch(e -> "Recibir toca".equals(e.getAction())) && appeal.getReceivedDate() != null) {
+            // Every toca starts with its reception; when no record of it exists, show it from the reception date
+            AuditEntry e = new AuditEntry();
+            e.setAppealId(appeal.getId());
+            e.setTimestamp(appeal.getReceivedDate().atStartOfDay());
+            e.setDateOnly(true);
+            e.setUsername("Oficialía de Partes");
+            e.setAction("Recibir toca");
+            e.setDetail("Recibida en " + appeal.getRoomName());
+            list.add(e);
+        }
+        return list;
     }
 
     /** Concludes the appeal. Requires a finalized resolution and the signed PDF. */
@@ -103,6 +133,19 @@ public class AppealService {
         }
         if (!r.isSigned()) {
             throw new BusinessException("Debe cargar el PDF firmado antes de concluir la toca.");
+        }
+        List<Hearing> hearings = hearingDao.findByAppeal(appealId);
+        Hearing pending = HearingService.pendingHearing(hearings);
+        if (pending != null) {
+            throw new BusinessException("La " + FormatUtils.hearingType(pending.getType()) + " del " + FormatUtils.dateNum(pending.getDate())
+                    + " sigue pendiente. Conclúyala antes de concluir la toca.");
+        }
+        List<Hearing> missing = HearingService.missingSignedActs(hearings, documentDao.findByAppeal(appeal));
+        if (!missing.isEmpty()) {
+            Hearing m = missing.get(0);
+            throw new BusinessException("Falta subir el acta firmada de la " + FormatUtils.hearingType(m.getType()) + " del "
+                    + FormatUtils.dateNum(m.getDate()) + (missing.size() > 1 ? " y de otras " + (missing.size() - 1) + " ponencias" : "")
+                    + ". Súbala desde la ponencia, en «Acta firmada».");
         }
         appeal.setStatus("CONCLUDED");
         appeal.setConcludedDate(AppClock.today());
@@ -125,27 +168,34 @@ public class AppealService {
         List<TimelineStep> steps = new ArrayList<>();
         steps.add(step("Toca recibida", FormatUtils.dateNum(appeal.getReceivedDate()), true, null));
 
-        LocalDate routed = appeal.getReceivedDate();
-        for (AuditEntry e : auditDao.findByAppeal(appeal.getId())) {
-            if ("Turnar a ponencia".equals(e.getAction())) routed = e.getTimestamp().toLocalDate();
+        // A new toca is only received; it is "turned to a hearing" when its first hearing is scheduled
+        if (hearings.isEmpty()) {
+            steps.add(step("Turnada a ponencia", "Pendiente", false, null));
+        } else {
+            LocalDate routed = null;
+            for (AuditEntry e : auditDao.findByAppeal(appeal.getId())) {
+                if (!"Turnar a ponencia".equals(e.getAction()) && !"Agendar ponencia".equals(e.getAction())) continue;
+                LocalDate d = e.getTimestamp().toLocalDate();
+                if (routed == null || d.isBefore(routed)) routed = d;
+            }
+            steps.add(step("Turnada a ponencia", FormatUtils.dateNum(routed != null ? routed : appeal.getReceivedDate()), true, null));
         }
-        steps.add(step("Turnada a ponencia", FormatUtils.dateNum(routed), true, null));
 
         Hearing upcoming = null;
         Hearing lastDone = null;
         for (Hearing h : hearings) {
-            if ("UPCOMING".equals(h.getStatus()) && !h.getDate().isBefore(today)) {
+            if ("UPCOMING".equals(h.getStatus())) {
                 if (upcoming == null || h.getDate().isBefore(upcoming.getDate())) upcoming = h;
             } else if (lastDone == null || h.getDate().isAfter(lastDone.getDate())) {
                 lastDone = h;
             }
         }
         if (upcoming != null) {
-            steps.add(step(FormatUtils.hearingType(upcoming.getType()), FormatUtils.dateNum(upcoming.getDate()), false, "Próxima"));
+            steps.add(step(FormatUtils.hearingType(upcoming.getType()), FormatUtils.dateNum(upcoming.getDate()), false, upcoming.getStatusLabel()));
         } else if (lastDone != null) {
-            steps.add(step(FormatUtils.hearingType(lastDone.getType()), FormatUtils.dateNum(lastDone.getDate()), true, null));
+            steps.add(step(FormatUtils.hearingType(lastDone.getType()), "Celebrada el " + FormatUtils.dateNum(lastDone.getDate()), true, null));
         } else {
-            steps.add(step("Ponencia", "Pendiente", false, null));
+            steps.add(step("1.ª ponencia", "Sin agendar", false, null));
         }
 
         boolean resolved = resolution != null && resolution.isFinalized();

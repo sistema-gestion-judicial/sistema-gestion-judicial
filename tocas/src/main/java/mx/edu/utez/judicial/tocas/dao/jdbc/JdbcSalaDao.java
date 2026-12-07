@@ -55,6 +55,11 @@ public class JdbcSalaDao {
 
     public void update(int id, String nombre, String ubicacion, String materia, Integer titularId, String estado, LocalDate fechaLibre,
                        String distrito) {
+        Integer current = findById(id).map(Sala::magistradoTitularId).orElse(null);
+        if (!java.util.Objects.equals(current, titularId)) {
+            if (current != null) throw fixed();
+            checkFree(titularId, id);
+        }
         Tx.update(db, "UPDATE salas SET nombre = ?, ubicacion = ?, materia = ?, magistrado_titular_id = ?, estado = ?, "
             + "fecha_libre = ?, distrito = ? WHERE id = ?", ps -> {
                 ps.setString(1, nombre);
@@ -65,6 +70,35 @@ public class JdbcSalaDao {
                 Rs.setDate(ps, 6, fechaLibre);
                 ps.setString(7, distrito);
                 ps.setInt(8, id);
+            });
+        if (titularId != null && current == null) inheritTocas(id, titularId);
+    }
+
+    /** A magistrate is titular of one sala and does not change it (only a baja frees the sala). */
+    private static mx.edu.utez.judicial.tocas.domain.TocasException fixed() {
+        return new mx.edu.utez.judicial.tocas.domain.TocasException(409, "MAGISTRATE_FIXED",
+            "La sala ya tiene magistrado titular. Un magistrado no cambia de sala; la sala solo queda libre si su titular se da de baja.");
+    }
+
+    private void checkFree(Integer magistradoId, int salaId) {
+        if (magistradoId == null) return;
+        for (Sala other : list()) {
+            if (other.id() != salaId && magistradoId.equals(other.magistradoTitularId())) {
+                throw new mx.edu.utez.judicial.tocas.domain.TocasException(409, "MAGISTRATE_FIXED",
+                    "El magistrado ya es titular de la " + other.nombre() + ". Un magistrado no cambia de sala.");
+            }
+        }
+    }
+
+    /**
+     * The new titular takes the open tocas of the sala that have no magistrate (received while the sala had none)
+     * or whose magistrate was given a baja, so no toca is left waiting and nobody redistributes them by hand.
+     */
+    private void inheritTocas(int salaId, int magistradoId) {
+        Tx.update(db, "UPDATE tocas SET magistrado_id = ? WHERE sala_id = ? AND estado <> 'CONCLUIDA' AND "
+            + "(magistrado_id IS NULL OR magistrado_id IN (SELECT id FROM (SELECT id FROM users WHERE active = FALSE) x))", ps -> {
+                ps.setInt(1, magistradoId);
+                ps.setInt(2, salaId);
             });
     }
 
@@ -82,8 +116,12 @@ public class JdbcSalaDao {
         Tx.update(db, "DELETE FROM salas WHERE id = ?", ps -> ps.setInt(1, id));
     }
 
-    /** Makes the magistrate titular of the sala (and frees any other sala he held), in one transaction. */
+    /** Makes the magistrate titular of a sala without one; he must not hold another sala (he never changes sala). */
     public void setTitular(int salaId, int magistradoId) {
+        Integer current = findById(salaId).map(Sala::magistradoTitularId).orElse(null);
+        if (current != null && current == magistradoId) return;
+        if (current != null) throw fixed();
+        checkFree(magistradoId, salaId);
         Tx.write(db, c -> {
             Tx.exec(c, "UPDATE salas SET magistrado_titular_id = NULL WHERE magistrado_titular_id = ?", ps -> ps.setInt(1, magistradoId));
             Tx.exec(c, "UPDATE salas SET magistrado_titular_id = ? WHERE id = ?", ps -> {
@@ -92,6 +130,7 @@ public class JdbcSalaDao {
             });
             return null;
         });
+        inheritTocas(salaId, magistradoId);
     }
 
     public void clearTitular(int magistradoId) {

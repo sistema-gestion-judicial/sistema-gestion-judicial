@@ -138,7 +138,7 @@ public final class JdbcLegacyStore {
     // ---------------------------------------------------------------- documents
 
     public static List<CaseDocument> documents(int tocaId) {
-        return Tx.list(db(), "SELECT d.id, d.instancia, d.titulo, d.paginas, COALESCE(d.fecha, t.fecha_recepcion) AS doc_fecha, "
+        return Tx.list(db(), "SELECT d.id, d.instancia, d.titulo, d.paginas, d.url_pdf, COALESCE(d.fecha, t.fecha_recepcion) AS doc_fecha, "
             + "t.juzgado_origen, s.nombre AS sala_nombre FROM toca_documents d JOIN tocas t ON t.id = d.toca_id "
             + "JOIN salas s ON s.id = t.sala_id WHERE d.toca_id = ? ORDER BY doc_fecha, d.id",
             ps -> ps.setInt(1, tocaId), rs -> {
@@ -151,8 +151,32 @@ public final class JdbcLegacyStore {
                 boolean first = "PRIMERA_INSTANCIA".equals(rs.getString("instancia"));
                 d.setInstance(first ? "FIRST" : "APPEAL");
                 d.setCourt(first ? rs.getString("juzgado_origen") : rs.getString("sala_nombre"));
+                String url = rs.getString("url_pdf");
+                // only web links: never javascript:, data: or file paths coming from another system
+                if (url != null && url.trim().matches("(?i)https?://[^\\s]+")) d.setUrl(url.trim());
+                java.util.regex.Matcher act = url == null ? null : SIGNED_ACT.matcher(url.trim());
+                if (act != null && act.matches()) {
+                    d.setHearingId(Integer.parseInt(act.group(1)));
+                    d.setLocalFile("hearing/" + act.group(1) + "/" + act.group(2));
+                }
                 return d;
             });
+    }
+
+    /** url_pdf of a signed hearing record uploaded in Tocas: local:hearing/{hearingId}/{uuid}.pdf */
+    private static final java.util.regex.Pattern SIGNED_ACT =
+        java.util.regex.Pattern.compile("local:hearing/(\\d+)/([0-9a-f-]{36}\\.pdf)");
+
+    /** Adds a second instance document to the toca (the signed hearing record). */
+    public static void addDocument(int tocaId, String title, int pages, String url, java.time.LocalDate date) {
+        Tx.read(db(), c -> Tx.insert(c, "INSERT INTO toca_documents (toca_id, instancia, titulo, paginas, url_pdf, fecha) "
+            + "VALUES (?, 'SEGUNDA_INSTANCIA', ?, ?, ?, ?)", ps -> {
+                ps.setInt(1, tocaId);
+                ps.setString(2, title);
+                ps.setInt(3, pages);
+                ps.setString(4, url);
+                ps.setObject(5, date);
+            }));
     }
 
     // ---------------------------------------------------------------- hearings
@@ -300,6 +324,45 @@ public final class JdbcLegacyStore {
     // ---------------------------------------------------------------- audit trail of a toca (bitácora)
 
     public static List<AuditEntry> auditByAppeal(int appealId) {
+        List<AuditEntry> list = new ArrayList<>(auditRows(appealId));
+        boolean received = list.stream().anyMatch(e -> "Recibir toca".equals(e.getAction()));
+        if (!received) {
+            // A toca received through POST /api/v1/appeals is logged in the general audit_log (folio · expediente);
+            // show that reception, with its real time, as the first entry of the toca's own trail
+            Tx.list(db(), "SELECT a.id, a.fecha_hora, t.expediente_origen, s.nombre AS sala FROM audit_log a "
+                + "JOIN tocas t ON t.id = ? JOIN salas s ON s.id = t.sala_id "
+                + "WHERE a.accion = 'RECIBIR_TOCA' AND a.detalle LIKE CONCAT(t.folio, ' ·%') ORDER BY a.fecha_hora LIMIT 1",
+                ps -> ps.setInt(1, appealId), rs -> {
+                    AuditEntry e = new AuditEntry();
+                    e.setId(-rs.getInt("id"));
+                    e.setAppealId(appealId);
+                    e.setTimestamp(Rs.dateTime(rs, "fecha_hora"));
+                    e.setUsername("Oficialía de Partes");
+                    e.setAction("Recibir toca");
+                    e.setDetail("Recibida en " + rs.getString("sala") + " · expediente " + rs.getString("expediente_origen"));
+                    return e;
+                }).forEach(list::add);
+        }
+        return list;
+    }
+
+    /** The trail of every toca (what magistrates did), newest first, for the general audit log of the administrator. */
+    public static List<java.util.Map<String, Object>> appealAuditAll(int limit) {
+        return Tx.list(db(), "SELECT a.occurred_at, a.username, a.accion, a.detalle, t.folio FROM appeal_audit a "
+            + "JOIN tocas t ON t.id = a.toca_id ORDER BY a.occurred_at DESC, a.id DESC LIMIT ?", ps -> ps.setInt(1, limit), rs -> {
+                java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+                java.time.LocalDateTime at = Rs.dateTime(rs, "occurred_at");
+                m.put("fechaHora", at == null ? null : at.toString());
+                m.put("userEmail", rs.getString("username"));
+                m.put("accion", rs.getString("accion"));
+                m.put("entidad", "tocas");
+                m.put("toca", rs.getString("folio"));
+                m.put("detalle", rs.getString("detalle"));
+                return m;
+            });
+    }
+
+    private static List<AuditEntry> auditRows(int appealId) {
         return Tx.list(db(), "SELECT id, toca_id, occurred_at, username, accion, detalle FROM appeal_audit WHERE toca_id = ? "
             + "ORDER BY occurred_at DESC, id DESC", ps -> ps.setInt(1, appealId), rs -> {
                 AuditEntry e = new AuditEntry();

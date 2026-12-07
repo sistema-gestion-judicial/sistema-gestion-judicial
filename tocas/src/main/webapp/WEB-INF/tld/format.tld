@@ -76,6 +76,11 @@
     <function-signature>java.lang.String hearingType(java.lang.String)</function-signature>
   </function>
   <function>
+    <name>appealStage</name>
+    <function-class>mx.edu.utez.judicial.tocas.service.FormatUtils</function-class>
+    <function-signature>java.lang.String appealStage(java.lang.String)</function-signature>
+  </function>
+  <function>
     <name>appealStatus</name>
     <function-class>mx.edu.utez.judicial.tocas.service.FormatUtils</function-class>
     <function-signature>java.lang.String appealStatus(java.lang.String)</function-signature>

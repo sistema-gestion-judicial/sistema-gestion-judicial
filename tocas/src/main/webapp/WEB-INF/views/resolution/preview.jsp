@@ -5,7 +5,7 @@
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <t:appealPage appeal="${appeal}" tab="resolucion">
   <jsp:attribute name="actions">
-    <a class="btn btn-outline-g" href="${ctx}${resolution.draft ? '/tocas/resolution/edit?id=' : '/tocas/detail?tab=resolucion&id='}${appeal.id}">Volver a la resolución</a>
+    <a class="btn btn-outline-g" href="${ctx}${resolution.draft && !resolutionLocked ? '/tocas/resolution/edit?id=' : '/tocas/detail?tab=resolucion&id='}${appeal.id}">Volver a la resolución</a>
     <button class="btn btn-dark-g" type="button" id="printBtn">Imprimir</button>
   </jsp:attribute>
   <jsp:attribute name="scripts"><script src="${ctx}/assets/js/preview.js"></script></jsp:attribute>
