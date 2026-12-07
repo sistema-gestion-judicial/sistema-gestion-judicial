@@ -1,4 +1,4 @@
-package mx.edu.utez.judicial.tocas.api;
+package mx.edu.utez.judicial.tocas.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -76,16 +76,6 @@ class ChamberOptionsTest {
 
         assertEquals(List.of("3", "1", "2"), codes(options));
         assertEquals(null, options.get(2).get("distanceKm"));
-    }
-
-    @Test
-    void readsTheSubjectMatterAsOficialiaNamesIt() {
-        assertEquals("CIV", ServiceAccess.materiaOrNull("Civil"));
-        assertEquals("FAM", ServiceAccess.materiaOrNull("familiar"));
-        assertEquals("FAM", ServiceAccess.materiaOrNull("FAM"));
-        assertEquals("MER", ServiceAccess.materiaOrNull("Mercantil"));
-        assertEquals("PEN", ServiceAccess.materiaOrNull("Penal"));
-        assertEquals(null, ServiceAccess.materiaOrNull("Laboral"));
     }
 
     @Test

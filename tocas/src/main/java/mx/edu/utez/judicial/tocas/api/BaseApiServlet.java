@@ -7,7 +7,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -22,22 +21,17 @@ import mx.edu.utez.judicial.common.api.ApiError;
 import mx.edu.utez.judicial.common.api.ApiJson;
 import mx.edu.utez.judicial.tocas.db.DataAccessException;
 import mx.edu.utez.judicial.tocas.db.Persistence;
-import mx.edu.utez.judicial.tocas.db.TocasDaos;
 import mx.edu.utez.judicial.tocas.domain.Domain;
 import mx.edu.utez.judicial.tocas.domain.Domain.SessionUser;
-import mx.edu.utez.judicial.tocas.domain.Domain.UserRow;
 import mx.edu.utez.judicial.tocas.domain.TocasException;
-import mx.edu.utez.judicial.tocas.service.PasswordHasher;
 
 /** Shared plumbing for the JSON servlets: errors, session roles, body parsing and validation. */
 public abstract class BaseApiServlet extends HttpServlet {
     protected static final Logger LOG = Logger.getLogger("tocas.api");
     protected static final String SESSION_USER = "tocasUser";
-    /** Present while the signed-in user still has a generated password: only /api/v1/auth works until it is changed. */
+    /** Present while the signed-in user still has a generated password: the API refuses until it is changed. */
     public static final String MUST_CHANGE_PASSWORD = "tocasMustChangePassword";
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
-    private static final String PW_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     @Override
     protected void service(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -102,7 +96,7 @@ public abstract class BaseApiServlet extends HttpServlet {
         }
         if (req.getSession(false).getAttribute(MUST_CHANGE_PASSWORD) != null) {
             throw new TocasException(403, "PASSWORD_CHANGE_REQUIRED",
-                "Su contraseña es temporal. Cámbiela (POST /api/v1/auth/password) para continuar.");
+                "Su contraseña es temporal. Cámbiela para continuar.");
         }
         if (!Arrays.asList(roles).contains(u.role())) {
             throw new TocasException(403, "FORBIDDEN", "Su rol no tiene permiso para esta operación.");
@@ -222,55 +216,5 @@ public abstract class BaseApiServlet extends HttpServlet {
         String e = reqStr(b, k).toLowerCase();
         if (!EMAIL.matcher(e).matches()) throw invalid(k);
         return e;
-    }
-
-    protected static void checkPassword(String pw) {
-        boolean letter = pw.chars().anyMatch(Character::isLetter);
-        boolean digit = pw.chars().anyMatch(Character::isDigit);
-        if (pw.length() < 8 || !letter || !digit) {
-            throw new TocasException(400, "VALIDATION_ERROR", "La contraseña debe tener 8 caracteres o más, con letras y números.");
-        }
-    }
-
-    protected static String generatePassword() {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 10; i++) sb.append(PW_CHARS.charAt(RANDOM.nextInt(PW_CHARS.length())));
-        sb.append(RANDOM.nextInt(10)).append(RANDOM.nextInt(10));
-        return sb.toString();
-    }
-
-    protected static Map<String, Object> createUser(Map<String, Object> b, String role, SessionUser actor) {
-        String email = email(b, "email");
-        String name = reqStr(b, "fullName");
-        String pw = optStr(b, "password");
-        boolean generated = pw == null;
-        if (generated) pw = generatePassword(); else checkPassword(pw);
-        String salt = PasswordHasher.newSalt();
-        int id = TocasDaos.users().insert(email, name, role, PasswordHasher.hash(pw, salt), salt);
-        if (generated) TocasDaos.users().requirePasswordChange(id);
-        TocasDaos.audit().log(actor.id(), "CREAR_USUARIO", "users", "id " + id + " · " + email + " · " + role);
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("user", TocasDaos.users().findById(id).orElseThrow());
-        if (generated) out.put("temporaryPassword", pw);
-        return out;
-    }
-
-    protected static UserRow updateUser(Map<String, Object> b, int id, String forcedRole, SessionUser actor) {
-        UserRow cur = TocasDaos.users().findById(id).orElseThrow(() -> new TocasException(404, "USER_NOT_FOUND", "Usuario no encontrado."));
-        if (forcedRole != null && !forcedRole.equals(cur.role())) {
-            throw new TocasException(404, "USER_NOT_FOUND", "Usuario no encontrado.");
-        }
-        String email = b.containsKey("email") ? email(b, "email") : cur.email();
-        String name = b.containsKey("fullName") ? reqStr(b, "fullName") : cur.fullName();
-        String role = forcedRole != null ? forcedRole
-            : b.containsKey("role") ? oneOf(optStr(b, "role"), "role", Domain.ROLES.toArray(new String[0])) : cur.role();
-        boolean active = optBool(b, "active", cur.active());
-        if (!active && id == actor.id()) {
-            throw new TocasException(409, "CANNOT_DEACTIVATE_SELF", "No puede darse de baja a sí mismo.");
-        }
-        TocasDaos.users().update(id, email, name, role, active);
-        if (!active && Domain.MAGISTRADO.equals(role)) TocasDaos.salas().clearTitular(id);
-        TocasDaos.audit().log(actor.id(), active ? "ACTUALIZAR_USUARIO" : "BAJA_USUARIO", "users", "id " + id + " · " + email);
-        return TocasDaos.users().findById(id).orElseThrow();
     }
 }

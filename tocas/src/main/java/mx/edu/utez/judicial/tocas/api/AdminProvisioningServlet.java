@@ -3,13 +3,12 @@ package mx.edu.utez.judicial.tocas.api;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import mx.edu.utez.judicial.tocas.domain.Domain;
+import mx.edu.utez.judicial.tocas.service.AccountService;
+
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import mx.edu.utez.judicial.tocas.db.TocasDaos;
-import mx.edu.utez.judicial.tocas.domain.Domain;
-import mx.edu.utez.judicial.tocas.domain.TocasException;
-import mx.edu.utez.judicial.tocas.service.PasswordHasher;
 
 /**
  * POST /api/v1/admins {fullName, email}, with X-Api-Key (TOCAS_API_KEY, the key Oficialía uses): the administrator
@@ -18,22 +17,14 @@ import mx.edu.utez.judicial.tocas.service.PasswordHasher;
  */
 @WebServlet("/api/v1/admins")
 public class AdminProvisioningServlet extends BaseApiServlet {
+    private final AccountService accountService = new AccountService();
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         ServiceAccess.checkApiKey(req);
         Map<String, Object> b = body(req);
         String email = email(b, "email");
-        String name = reqStr(b, "fullName");
-        if (TocasDaos.users().findCredentials(email).isPresent()) {
-            throw new TocasException(409, "EMAIL_TAKEN", "Ya existe una cuenta con ese correo.");
-        }
-        String password = generatePassword();
-        String salt = PasswordHasher.newSalt();
-        int id = TocasDaos.users().insert(email, name, Domain.ADMIN_TOCAS, PasswordHasher.hash(password, salt), salt);
-        TocasDaos.users().requirePasswordChange(id);
-        TocasDaos.audit().log(null, "CREAR_USUARIO", "users",
-            "id " + id + " · " + email + " · " + Domain.ADMIN_TOCAS + " · registrado desde Oficialía");
+        String password = accountService.provisionAdmin(email, reqStr(b, "fullName"));
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("email", email);
         data.put("role", Domain.ADMIN_TOCAS);

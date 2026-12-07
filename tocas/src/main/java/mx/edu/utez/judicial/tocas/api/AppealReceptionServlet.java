@@ -8,23 +8,21 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.regex.Pattern;
-import mx.edu.utez.judicial.tocas.db.TocasDaos;
 import mx.edu.utez.judicial.tocas.domain.Domain.NewDocument;
-import mx.edu.utez.judicial.tocas.domain.Domain.NewToca;
-import mx.edu.utez.judicial.tocas.domain.Domain.Sala;
 import mx.edu.utez.judicial.tocas.domain.Domain.Toca;
+import mx.edu.utez.judicial.tocas.service.AppealReceptionService;
 import mx.edu.utez.judicial.tocas.domain.TocasException;
 
 /**
  * Receives a case file (shape of CaseFile in contracts/oficialia.yaml) sent to Segunda Instancia.
  * POST /api/v1/appeals, header X-Api-Key checked against TOCAS_API_KEY (when that variable is set).
  * The sala comes as salaId or as the chamberCode of GET /api/v1/chambers; without either, the automatic assignment
- * (fewest active tocas of the state, see ChamberOptions.leastLoaded). A case file already received answers 409 TOCA_ALREADY_RECEIVED, so a retry never opens two tocas.
+ * (fewest active tocas of the state, see AppealReceptionService). A case file already received answers 409 TOCA_ALREADY_RECEIVED, so a retry never opens two tocas.
  */
 @WebServlet("/api/v1/appeals")
 public class AppealReceptionServlet extends BaseApiServlet {
+    private final AppealReceptionService receptionService = new AppealReceptionService();
     private static final Pattern CASE_NUMBER = Pattern.compile("^DE-\\d{4}-\\d{2}-\\d{5}$");
 
     @Override
@@ -43,12 +41,7 @@ public class AppealReceptionServlet extends BaseApiServlet {
         String actor = partyName(optionalNested(b, "plaintiff"));
         String demandado = partyName(optionalNested(b, "defendant"));
         LocalDate recibido = optDate(b, "receivedDate");
-        if (recibido == null) recibido = LocalDate.now();
 
-        if (TocasDaos.tocas().existsExpediente(expediente)) {
-            throw new TocasException(409, "TOCA_ALREADY_RECEIVED", "El expediente " + expediente + " ya fue recibido.");
-        }
-        Sala sala;
         Integer salaId = optInt(b, "salaId");
         if (salaId == null && optStr(b, "chamberCode") != null) {
             // Oficialía sends the code that GET /api/v1/chambers gave it
@@ -58,15 +51,6 @@ public class AppealReceptionServlet extends BaseApiServlet {
                 throw invalid("chamberCode");
             }
         }
-        // The sala GET /api/v1/chambers offered (the automatic one); without it, or when it no longer exists, the
-        // automatic assignment is made here: the forewarned sala or the one with the fewest active tocas of the state,
-        // whatever the subject matter or the district. A case file is never turned away for want of a sala of its matter.
-        Optional<Sala> chosen = salaId == null ? Optional.empty() : TocasDaos.salas().findById(salaId);
-        if (chosen.isEmpty()) {
-            Integer forewarned = TocasDaos.tocas().salaOfExpediente(expediente).orElse(null);
-            chosen = ChamberOptions.pick(TocasDaos.salas().list(), forewarned, TocasDaos.tocas().activeCountBySala());
-        }
-        sala = chosen.orElseThrow(() -> new TocasException(422, "NO_SALA_FOR_SUBJECT_MATTER", "Tocas aún no tiene salas registradas."));
         List<NewDocument> docs = new ArrayList<>();
         if (b.get("documents") instanceof List<?> list) {
             for (Object o : list) {
@@ -78,8 +62,7 @@ public class AppealReceptionServlet extends BaseApiServlet {
                     reqStr(d, "title"), pages == null ? 0 : pages, optStr(d, "url"), optDate(d, "date")));
             }
         }
-        Toca toca = TocasDaos.tocas().receive(new NewToca(expediente, materia, juzgado, actor, demandado, sala.id(),
-            sala.magistradoTitularId(), recibido), docs);
+        Toca toca = receptionService.receive(expediente, materia, juzgado, actor, demandado, recibido, salaId, docs);
         send(resp, 201, toca);
     }
 
