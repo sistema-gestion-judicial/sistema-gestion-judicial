@@ -92,9 +92,10 @@ public class DemandRequestRuleServlet extends HttpServlet {
         return null;
     }
 
-    private static void show(HttpServletRequest request, HttpServletResponse response, DemandRequest demandRequest,
+    private void show(HttpServletRequest request, HttpServletResponse response, DemandRequest demandRequest,
             RulingForm form) throws ServletException, IOException {
         request.setAttribute("demandRequest", demandRequest);
+        rulingService.duplicityWarning(demandRequest).ifPresent(match -> request.setAttribute("duplicityMatch", match));
         request.setAttribute("form", form);
         request.setAttribute("maxReasonLength", RulingForm.MAX_REASON_LENGTH);
         request.setAttribute("maxObservationsLength", RulingForm.MAX_OBSERVATIONS_LENGTH);

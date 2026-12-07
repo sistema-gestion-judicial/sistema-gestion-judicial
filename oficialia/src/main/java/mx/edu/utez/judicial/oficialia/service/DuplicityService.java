@@ -19,8 +19,9 @@ import mx.edu.utez.judicial.oficialia.model.RequestStatus;
 
 /**
  * Looks for an active lawsuit in any court with the same RFC or CURP in the same role and the same matter.
- * Active lawsuits are the admissible requests of SCD-2026 plus sample lawsuits of other courts,
- * until the shared database of the 30 courts is available.
+ * Active lawsuits are the admissible requests of SCD-2026, the requests still waiting to be ruled (so two equal
+ * requests registered before either is ruled warn each other), plus sample lawsuits of other courts, until the
+ * shared database of the 30 courts is available.
  */
 public class DuplicityService {
 
@@ -43,16 +44,16 @@ public class DuplicityService {
     }
 
     /**
-     * Admissible requests count as active lawsuits as soon as they are ruled (RF 3.5), until another system
-     * reports that their case file concluded (DFR 3.6).
+     * Pending requests count from the moment they are registered. Admissible requests count as active lawsuits
+     * as soon as they are ruled (RF 3.5), until another system reports that their case file concluded (DFR 3.6).
      */
     public DuplicityService(DemandRequestDao demandRequestDao, CaseFileDao caseFileDao) {
         this.activeDemands = () -> {
             List<ActiveDemand> demands = new ArrayList<>(OTHER_COURTS);
             Map<String, CaseFileState> states = caseFileDao.findStates();
             demandRequestDao.findAll().stream()
-                    .filter(request -> request.getStatus() == RequestStatus.ADMISSIBLE)
-                    .filter(request -> !isConcluded(states.get(request.getCaseFileNumber())))
+                    .filter(request -> request.isPending() || (request.getStatus() == RequestStatus.ADMISSIBLE
+                            && !isConcluded(states.get(request.getCaseFileNumber()))))
                     .map(DuplicityService::toActiveDemand)
                     .forEach(demands::add);
             return demands;
@@ -69,22 +70,54 @@ public class DuplicityService {
     }
 
     public Optional<DuplicityMatch> findMatch(DuplicityCheckForm form) {
+        return findMatch(form, null);
+    }
+
+    /**
+     * Same check, leaving out the request with the given folio: a request being corrected is not a duplicate
+     * of itself.
+     */
+    public Optional<DuplicityMatch> findMatch(DuplicityCheckForm form, String excludedFolio) {
+        String plaintiffId = form.isPlaintiffAnonymous() ? null : form.getPlaintiffId();
+        String defendantId = form.isDefendantUnknown() ? null : form.getDefendantId();
+        return findMatch(form.getMatter(), plaintiffId, defendantId, excludedFolio);
+    }
+
+    /**
+     * Checks a registered request against every other active lawsuit, so the clerk is warned again when ruling
+     * it: the equal request may have been registered after this one.
+     */
+    public Optional<DuplicityMatch> findMatch(DemandRequest request) {
+        return findMatch(request.getMatter(), request.getPlaintiff().getPersonId(),
+                request.getDefendant().getPersonId(), request.getFolio());
+    }
+
+    private Optional<DuplicityMatch> findMatch(String matter, String plaintiffId, String defendantId,
+                                               String excludedFolio) {
         for (ActiveDemand demand : activeDemands.get()) {
-            if (!demand.getMatter().equalsIgnoreCase(form.getMatter())) {
+            if (demand.getFolio() != null && demand.getFolio().equals(excludedFolio)) {
                 continue;
             }
-            if (!form.isPlaintiffAnonymous() && form.getPlaintiffId().equals(demand.getPlaintiffId())) {
+            if (matter == null || !demand.getMatter().equalsIgnoreCase(matter)) {
+                continue;
+            }
+            if (sameId(plaintiffId, demand.getPlaintiffId())) {
                 return Optional.of(new DuplicityMatch(demand, PartyRole.PLAINTIFF));
             }
-            if (!form.isDefendantUnknown() && form.getDefendantId().equals(demand.getDefendantId())) {
+            if (sameId(defendantId, demand.getDefendantId())) {
                 return Optional.of(new DuplicityMatch(demand, PartyRole.DEFENDANT));
             }
         }
         return Optional.empty();
     }
 
+    private static boolean sameId(String id, String otherId) {
+        return id != null && !id.isBlank() && id.trim().equalsIgnoreCase(otherId == null ? "" : otherId.trim());
+    }
+
     private static ActiveDemand toActiveDemand(DemandRequest request) {
-        return new ActiveDemand(request.getCourtName(), request.getMatter(), "Primera instancia",
-                request.getPlaintiff().getPersonId(), request.getDefendant().getPersonId());
+        String instance = request.isPending() ? "Solicitud sin calificar" : "Primera instancia";
+        return new ActiveDemand(request.getCourtName(), request.getMatter(), instance,
+                request.getPlaintiff().getPersonId(), request.getDefendant().getPersonId(), request.getFolio());
     }
 }
